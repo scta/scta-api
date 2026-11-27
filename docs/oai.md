@@ -44,7 +44,7 @@ The old code answered everything with a 200 and built XML by string concatenatio
   full harvest. (The old service returned everything for any `from`, so a harvester that filtered by
   datestamp saw nothing new either.) A real datestamp per record (e.g. the last change of its EDF in
   scta-projectfiles, or the build date when its description changed) would fix this, at the cost of one
-  re-harvest of the records whose datestamp moves. To decide.
+  re-harvest of the records whose datestamp moves. **Decided 2026-11-27: keep the fixed datestamps for now.**
 - **`scta:sententia`** is listed but empty: the graph has no `hasExpression` on `sententia`. Kept because
   the old ListSets advertised it.
 - **Caching.** SPARQL results are cached for the life of the process (as for `/nav`), so records added by
