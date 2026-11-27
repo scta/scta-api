@@ -70,7 +70,10 @@ paragraph was requested.
   (in this data it sits between words); with punctuation kept, no space before `, . ; : ? ! ) ]`, and
   quotations marked `"..."`; with punctuation stripped, everything but letters and digits becomes a space.
 - **Units:** the outermost `<p>`s only. A `<p>` inside another `<p>` or inside a dropped element (a
-  note) isn't its own unit. (These shouldn't validate against the LombardPress schema and are probably old data.)
+  note) isn't its own unit. (These shouldn't validate against the LombardPress schema and are probably old data.
+  A scan of all local texts on 2026-11-27 found 2 nested `<p>`s among 1,019,650 paragraphs in 35,412 files,
+  both inside another `<p>`: `bHY6yh/bHY6yh-d81323/cod-pol7d7_bHY6yh-d81323.xml` and
+  `bonaventurecommentary/bb-l1d19p2a1q2/bb-l1d19p2a1q2.xml`.)
   An element with no `<p>`s (e.g. a structureElement) is itself the unit.
 - **A `<p>` with no `xml:id`** gets a temporary id `tmp:<item>:<n>` (n = position in that document's units),
   marked `"temporaryId": true` in JSON. The data isn't fixed here.
