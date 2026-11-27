@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from scta_text_service.extract import Options, clean, paragraphs
+from scta_api.extract import Options, clean, paragraphs
 
 FIX = Path(__file__).parent / "fixtures" / "item.xml"
 

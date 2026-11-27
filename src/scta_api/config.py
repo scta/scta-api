@@ -11,7 +11,9 @@ SPARQL_URL = os.environ.get("SCTA_SPARQL_URL", "https://sparql.scta.info/ds/quer
 # The deployed eXist app, used only by the parity checks.
 EXIST_BASE = os.environ.get("SCTA_EXIST_BASE", "https://exist.scta.info/exist/apps/scta-app")
 
-# Base URL for links in responses. Unset: built from the request, honoring the X-Forwarded-Proto/Host/
-# Prefix headers that Traefik sets (its stripprefix middleware sends the stripped /api/text/v1 as
-# X-Forwarded-Prefix).
-PUBLIC_BASE = os.environ.get("SCTA_PUBLIC_BASE")
+# Origin for links in responses ("https://scta.info"). Unset: taken from the request and the
+# X-Forwarded-Proto/Host headers Traefik sends.
+PUBLIC_ORIGIN = os.environ.get("SCTA_PUBLIC_ORIGIN")
+
+# Which APIs (routers) this deployment serves, comma-separated. Default: all.
+APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "text,legacy").split(",") if a.strip()]

@@ -1,60 +1,43 @@
-"""HTTP layer.
-
-- The SCTA text API, at `/` and `/texts/{id}`. Deployed behind `https://scta.info/api/text/v1`, with
-  Traefik stripping that prefix (the same pattern as scta-interpretation at /api/interpretation/v1).
-- The legacy eXist routes at their old paths (`/exist/apps/scta-app/...`), for a Traefik rule on
-  exist.scta.info.
-- DTS: later.
-"""
+"""The SCTA text API, v1: /api/text/v1/texts/{id} and /api/text/v1/nav/{id}."""
 
 import csv
 import io
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
-from . import config, legacy, nav, text
-from .resolve import NotFound, resolve
+from .. import nav, text
+from ..resolve import NotFound, resolve
+from ..web import origin
 
-app = FastAPI(title="SCTA text service")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+PREFIX = "/api/text/v1"
+router = APIRouter(prefix=PREFIX, tags=["text"])
 
 FORMATS = {"json": "application/json", "csv": "text/csv", "txt": "text/plain", "xml": "application/tei+xml"}
 
 
-@app.get("/health")
-def health():
-    return {"ok": True}
+def base(request: Request) -> str:
+    return origin(request) + PREFIX
 
 
-def base_url(request: Request) -> str:
-    if config.PUBLIC_BASE:
-        return config.PUBLIC_BASE.rstrip("/")
-    h = request.headers
-    scheme = h.get("x-forwarded-proto", request.url.scheme)
-    host = h.get("x-forwarded-host", h.get("host", request.url.netloc))
-    return f"{scheme}://{host}{h.get('x-forwarded-prefix', '').rstrip('/')}"
-
-
-@app.get("/")
+@router.get("/")
 def index(request: Request):
-    base = base_url(request)
+    b = base(request)
     return {
         "service": "SCTA text API",
         "version": "v1",
         "description": "The text of any SCTA resource (work, collection, item, division, paragraph; expression, "
                        "manifestation or transcription), by its SCTA id. An expression means its canonical "
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
-        "texts": f"{base}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
-        "nav": f"{base}/nav/{{id}}{{?children}}",
-        "examples": [f"{base}/nav/scta",
-                     f"{base}/nav/plaoulcommentary",
-                     f"{base}/nav/plaoulcommentary?children=items",
-                     f"{base}/texts/plaoulcommentary?format=csv",
-                     f"{base}/texts/lectio1/reims/transcription",
-                     f"{base}/texts/l1-cpspfs?format=txt&punctuation=strip"],
+        "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
+        "nav": f"{b}/nav/{{id}}{{?children}}",
+        "examples": [f"{b}/nav/scta",
+                     f"{b}/nav/plaoulcommentary",
+                     f"{b}/nav/plaoulcommentary?children=items",
+                     f"{b}/texts/plaoulcommentary?format=csv",
+                     f"{b}/texts/lectio1/reims/transcription",
+                     f"{b}/texts/l1-cpspfs?format=txt&punctuation=strip"],
         "parameters": {
             "format": {"values": list(FORMATS), "default": "json (or from the Accept header)"},
             "profile": {"values": text.PROFILES, "default": "plain"},
@@ -79,7 +62,7 @@ def _format(fmt: str | None, accept: str) -> str:
     return "json"
 
 
-@app.get("/texts/{the_id:path}")
+@router.get("/texts/{the_id:path}")
 def texts(
     the_id: str,
     request: Request,
@@ -130,7 +113,7 @@ def texts(
     })
 
 
-def _entry(n: nav.Node, base: str) -> dict:
+def _entry(n: nav.Node, b: str) -> dict:
     e = {"id": n.id, "title": n.title, "type": n.type}
     if n.structure_type:
         e["structureType"] = n.structure_type
@@ -138,43 +121,27 @@ def _entry(n: nav.Node, base: str) -> dict:
         e["level"] = n.level
     if n.canonical:
         e["canonical"] = True
-    e["nav"] = f"{base}/nav/{n.id}"
+    e["nav"] = f"{b}/nav/{n.id}"
     if n.type in nav.TEXT_TYPES:
-        e["text"] = f"{base}/texts/{n.id}"
+        e["text"] = f"{b}/texts/{n.id}"
     return e
 
 
-@app.get("/nav/{the_id:path}")
+@router.get("/nav/{the_id:path}")
 def navigation(the_id: str, request: Request,
                children: Literal["parts", "items", "expressions"] = "parts"):
     the_id = the_id.strip("/")
-    base = base_url(request)
+    b = base(request)
     try:
         node = nav.node(the_id)
     except NotFound:
         raise HTTPException(404, f"no SCTA resource {the_id}") from None
-    out = _entry(node, base)
+    out = _entry(node, b)
     p = nav.parent(the_id)
-    out["parent"] = _entry(p, base) if p else None
+    out["parent"] = _entry(p, b) if p else None
     out["childrenType"] = children
-    out["children"] = [_entry(c, base) for c in nav.children(the_id, children)]
+    out["children"] = [_entry(c, b) for c in nav.children(the_id, children)]
     vs = nav.versions(the_id, node.type)
     if vs:
-        out["manifestations" if node.type == "expression" else "transcriptions"] = [_entry(v, base) for v in vs]
+        out["manifestations" if node.type == "expression" else "transcriptions"] = [_entry(v, b) for v in vs]
     return out
-
-
-# --- legacy eXist routes ---------------------------------------------------------------------
-
-EXIST = "/exist/apps/scta-app"
-
-
-@app.get(EXIST + "/csv/{transcription_id:path}", response_class=PlainTextResponse)
-def legacy_csv(transcription_id: str, quote: str = "true", pct: str = "false", format: str = "json"):
-    return legacy.csv(transcription_id, quote, pct, format)
-
-
-@app.get(EXIST + "/doc/csv-canonical.xq", response_class=PlainTextResponse)
-def legacy_csv_canonical(eid: str = Query("plaoulreportatio"), quote: str = "true", pct: str = "false",
-                         format: str = "json"):
-    return legacy.csv_canonical(eid, quote, pct, format)

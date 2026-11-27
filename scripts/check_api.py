@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from scta_text_service import legacy, text  # noqa: E402
-from scta_text_service.extract import Options  # noqa: E402
-from scta_text_service.resolve import resolve  # noqa: E402
+from scta_api import legacy, text  # noqa: E402
+from scta_api.extract import Options  # noqa: E402
+from scta_api.resolve import resolve  # noqa: E402
 
 
 def legacy_rows(kind: str, the_id: str) -> list[tuple[str, str]]:

@@ -5,9 +5,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from scta_text_service import app as app_module
-from scta_text_service import text
-from scta_text_service.resolve import Resolution, Unit
+from scta_api import app as app_module
+from scta_api.routers import text as text_router
+from scta_api import text
+from scta_api.resolve import Resolution, Unit
 
 FIX = Path(__file__).parent / "fixtures" / "item.xml"
 
@@ -54,22 +55,22 @@ def test_ampersand_and_pilcrow():
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(app_module, "resolve", lambda the_id: res())
+    monkeypatch.setattr(text_router, "resolve", lambda the_id: res())
     return TestClient(app_module.app)
 
 
 def test_formats(client):
-    j = client.get("/texts/item1").json()
+    j = client.get("/api/text/v1/texts/item1").json()
     assert j["units"][2] == {"id": "tmp:item1:2", "item": "item1", "transcription": "item1/critical/transcription",
                              "text": "Sine id.", "temporaryId": True}
-    csv_ = client.get("/texts/item1?format=csv").text.splitlines()
+    csv_ = client.get("/api/text/v1/texts/item1?format=csv").text.splitlines()
     assert csv_[0] == "id,toplevel,item,transcription,text"
     # <choice><corr>malum</corr><orig>malus</orig></choice> contributes nothing: orig is always dropped and
     # corr outside a <lem> is too (the inherited eXist rules; an open question in docs/api-design.md)
     assert csv_[2].endswith('"Dico quod bonum ""Ego sum qui sum""."')
-    assert client.get("/texts/item1", headers={"Accept": "text/plain"}).text.splitlines()[0] == units_txt0()
-    assert client.get("/texts/item1?format=xml").text.startswith("<?xml")
-    assert client.get("/texts/item1?format=pdf").status_code == 400
+    assert client.get("/api/text/v1/texts/item1", headers={"Accept": "text/plain"}).text.splitlines()[0] == units_txt0()
+    assert client.get("/api/text/v1/texts/item1?format=xml").text.startswith("<?xml")
+    assert client.get("/api/text/v1/texts/item1?format=pdf").status_code == 400
 
 
 def units_txt0():

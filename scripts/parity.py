@@ -17,7 +17,7 @@ import re
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from scta_text_service import config, legacy  # noqa: E402
+from scta_api import config, legacy  # noqa: E402
 
 
 _TMP = re.compile(r"^tmp:[^,]*,", re.M)

@@ -1,6 +1,6 @@
 # API design
 
-The service has one core and two public APIs on top of it, plus compatibility aliases:
+The text side of scta-api: one core and two public APIs on top of it, plus compatibility aliases:
 
 ```
                 ┌─ SCTA text API   (SCTA's own model; implemented, v1)
@@ -15,11 +15,11 @@ The service has one core and two public APIs on top of it, plus compatibility al
 
 ## Where it lives
 
-`https://scta.info/api/text/v1/...`, following the convention started by scta-interpretation
-(`/api/interpretation/v1`): a Traefik `PathPrefix` rule on scta.info with a higher priority than
-sctasite's catch-all, and a `stripprefix` middleware, so the app's own routes start at `/`. A `v2` can
-run next to `v1` later. The legacy routes need separate Traefik rules on `exist.scta.info` (and later
-`scta.info/csv`) without prefix stripping.
+`https://scta.info/api/text/v1/...`, following the `/api/<service>/v1` convention started by
+scta-interpretation. Unlike scta-interpretation, scta-api serves its full paths itself (several APIs share
+the app, so stripping each prefix would make their roots collide): a Traefik `PathPrefix(`/api/text/v1`)`
+rule on scta.info, with a higher priority than sctasite's catch-all and no `stripprefix`. A `v2` can run
+next to `v1` later. The legacy routes need separate rules on `exist.scta.info` (and later `scta.info/csv`).
 
 ## The SCTA text API (v1)
 
@@ -86,9 +86,9 @@ parts (books, …) → items → divisions → paragraphs. Manifestations and tr
 - Children are in `totalOrderNumber` order; transcriptions and manifestations use their expression's.
 - Every entry links to `/nav`, and to `/texts` when it has text (work groups don't).
 - An expression lists its manifestations, and a manifestation its transcriptions, with the canonical one marked.
-- Links use `SCTA_PUBLIC_BASE` if set; otherwise they're built from the request and the
-  `X-Forwarded-Proto/Host/Prefix` headers Traefik sends, so they come out as `https://scta.info/api/text/v1/...`
-  when deployed and `http://localhost:8010/...` locally.
+- Links use `SCTA_PUBLIC_ORIGIN` if set; otherwise they're built from the request and the
+  `X-Forwarded-Proto/Host` headers Traefik sends, so they come out as `https://scta.info/api/text/v1/...`
+  when deployed and `http://localhost:8010/api/text/v1/...` locally.
 - The graph sometimes names a child it knows nothing else about (e.g. `lectio56` in
   `plaoulcommentary?children=items`: no type, no title, no text). Such children are listed last, as type
   `resource`, without a text link.

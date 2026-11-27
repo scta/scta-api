@@ -1,20 +1,24 @@
-# scta-text-service
+# scta-api
 
-Delivers SCTA text without eXist. It replaces the text routes of scta-app (exist.scta.info). See
-`../REDESIGN.md` for why, and `../CLAUDE.md` for where this fits in the ecosystem.
-
-One core, two public APIs, plus compatibility aliases:
+Several SCTA APIs in one app, each a router over a shared core. It replaces scta-app (eXist) and
+parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where this fits in the ecosystem.
+(Started as scta-text-service; renamed 2026-11-27 when OAI-PMH and the resource API were added to its scope.)
 
 - **core**: `sparql.py` (SPARQL client), `resolve.py` (SCTA id → TEI documents/elements, through the
-  graph's `hasDocument`), `extract.py` (the TEI → text element rules).
-- **SCTA text API** (`text.py`, `nav.py`, `app.py`): `/texts/{id}` gives any SCTA id's text as units
-  (paragraphs) under a named profile, in json/csv/txt/xml. `/nav/{id}` gives structure: the resource,
-  parent, children and manifestations, each linking to `/nav` and `/texts`. Public at `https://scta.info/api/text/v1/`
-  (Traefik strips the prefix, like scta-interpretation). Design and decisions: `docs/api-design.md`.
-- **DTS 1.0**: next, after the text API. The first sketch is in `docs/api-design.md`.
-- **legacy** (`legacy.py`): the old eXist CSV routes at their old paths, reproduced byte for byte
-  (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new API**.
-  "CSV" is an output format, not the name of an API.
+  graph's `hasDocument`), `extract.py` (the TEI → text element rules), `nav.py` (the hasPart tree),
+  `text.py` (text units under a profile), `web.py` (link origin).
+- **routers** (`routers/`), each serving its full public path:
+  - `text.py` at `/api/text/v1`: `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
+    json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
+    and `/texts`. Design and decisions: `docs/api-design.md`.
+  - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes, reproduced byte for byte
+    (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.
+    "CSV" is an output format, not the name of an API.
+  - Planned: OAI-PMH (`/oai`), the resource API (the data behind `scta.info/resource/<id>`), then DTS.
+- **`SCTA_APIS`** (comma-separated, default all) chooses which routers a deployment serves, so an API can
+  later run as its own Nomad job from the same image. `app.py` refuses unknown names.
+- Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
+  origin (`X-Forwarded-Proto/Host`, or `SCTA_PUBLIC_ORIGIN`).
 
 ## Data
 
@@ -28,7 +32,7 @@ One core, two public APIs, plus compatibility aliases:
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
-.venv/bin/uvicorn scta_text_service.app:app --reload --port 8010
+.venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/text/v1/
 ```
 
 ## Checking the text API

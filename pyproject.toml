@@ -1,5 +1,5 @@
 [project]
-name = "scta-text-service"
+name = "scta-api"
 version = "0.1.0"
 description = "Text delivery for the SCTA: an SCTA-native text API, DTS, and the legacy eXist CSV routes"
 requires-python = ">=3.12"

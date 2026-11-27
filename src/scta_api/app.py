@@ -1,0 +1,46 @@
+"""scta-api: several SCTA APIs in one app, each a router over the shared core.
+
+The app serves its full public paths (`/api/text/v1/...`, the legacy `/exist/apps/scta-app/...`, and
+later `/api/resource/v1/...`, `/oai`, DTS). Traefik routes those prefixes here and strips nothing.
+
+`SCTA_APIS` chooses which routers a deployment turns on (default: all). One Nomad job can serve
+everything; if one API needs its own scaling or isolation, a second job runs the same image with a
+different SCTA_APIS and gets its own Traefik rules.
+"""
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import config
+from .routers import legacy, text
+from .web import origin
+
+ROUTERS = {
+    "text": text.router,      # /api/text/v1: /texts, /nav
+    "legacy": legacy.router,  # /exist/apps/scta-app: the old eXist CSV routes
+}
+
+unknown = set(config.APIS) - ROUTERS.keys()
+if unknown:
+    raise RuntimeError(f"SCTA_APIS names unknown APIs: {', '.join(sorted(unknown))}; known: {', '.join(ROUTERS)}")
+
+app = FastAPI(title="scta-api")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+for name in config.APIS:
+    app.include_router(ROUTERS[name])
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "apis": config.APIS}
+
+
+@app.get("/")
+def root(request: Request):
+    o = origin(request)
+    apis = {}
+    if "text" in config.APIS:
+        apis["text"] = f"{o}{text.PREFIX}/"
+    if "legacy" in config.APIS:
+        apis["legacy"] = f"{o}{legacy.EXIST}/ (old eXist CSV routes)"
+    return {"service": "scta-api", "apis": apis}
