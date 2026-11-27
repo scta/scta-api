@@ -1,7 +1,7 @@
 # The SCTA resource API, v1: contract
 
 What the SCTA graph says about one resource, for linked-data clients and for the HTML catalogue client
-(scta-site2). This file is the contract between them: change it before changing either side.
+(scta-catalogue). This file is the contract between them: change it before changing either side.
 Example responses (real data, 2026-11-27) are in `docs/examples/resource/`.
 
 ## URLs
@@ -21,7 +21,7 @@ The URI answers **at itself, with 200, no redirect**, in the representation the 
 
 | Accept | Gets |
 | --- | --- |
-| `text/html` (browsers name it explicitly) | the catalogue page, rendered by scta-site2 (this app proxies it) |
+| `text/html` (browsers name it explicitly) | the catalogue page, rendered by scta-catalogue (this app proxies it) |
 | `application/ld+json`, `application/json` | JSON-LD (below) |
 | `text/turtle` | Turtle |
 | `application/rdf+xml` (or `application/xml`) | RDF/XML |
@@ -58,7 +58,7 @@ ordered structure use `sctap:totalOrderNumber`/`sctap:sectionOrderNumber` on the
 `/api/corpus/v1/nav/{id}`. There is no paging: the biggest descriptions seen (a codex's surfaces, a work
 group's expressions) are a few hundred values.
 
-## The JSON-LD shape (what scta-site2 relies on)
+## The JSON-LD shape (what scta-catalogue relies on)
 
 ```json
 {
@@ -129,7 +129,7 @@ GET /api/resource/v1/incoming/peter-plaoul?property=role:AUT&type=sctar:expressi
 ## Open
 
 - Catalogue views that need more than one hop (an author's top-level works, not every part) may want
-  dedicated endpoints once scta-site2 shows what it needs.
+  dedicated endpoints once scta-catalogue shows what it needs.
 - Caching: descriptions change only with the nightly build; an ETag/cache keyed on the build is planned
   (REDESIGN.md, Idea 2).
 - Other URI spaces under `http://scta.info/` (e.g. `/property/…`) are not served yet.

@@ -2,7 +2,7 @@
 
 `/resource/{id}` answers at the URI itself, with no redirect: RDF syntaxes are chosen by the Accept header
 (200, `Vary: Accept`, `Content-Location` naming the format-specific URL, `Link: rel=alternate` for the others).
-A browser (text/html) gets the catalogue page, rendered by the HTML client at SCTA_HTML_ORIGIN (scta-site2);
+A browser (text/html) gets the catalogue page, rendered by the HTML client at SCTA_HTML_ORIGIN (scta-catalogue);
 this app only proxies it. The API URLs give the same descriptions with the format in the URL, for clients
 that can't set headers.
 """
@@ -180,12 +180,16 @@ async def _html(request: Request, the_id: str) -> Response:
                             f"<h1>{_esc(title)}</h1><p>No HTML client is configured (SCTA_HTML_ORIGIN). "
                             f"The description:</p><ul>{links}</ul>",
                             headers={"Link": _alternates(request, the_id)})
-    async with httpx.AsyncClient(timeout=60) as client:
-        r = await client.get(f"{config.HTML_ORIGIN.rstrip('/')}/resource/{the_id}",
-                             params=dict(request.query_params),
-                             headers={"X-Forwarded-Host": request.headers.get("x-forwarded-host", request.url.netloc),
-                                      "X-Forwarded-Proto": request.headers.get("x-forwarded-proto", request.url.scheme),
-                                      "Accept": "text/html"})
+    try:
+        async with httpx.AsyncClient(timeout=60) as client:
+            r = await client.get(f"{config.HTML_ORIGIN.rstrip('/')}/resource/{the_id}",
+                                 params=dict(request.query_params),
+                                 headers={"X-Forwarded-Host": request.headers.get("x-forwarded-host", request.url.netloc),
+                                          "X-Forwarded-Proto": request.headers.get("x-forwarded-proto", request.url.scheme),
+                                          "Accept": "text/html"})
+    except httpx.HTTPError:
+        raise HTTPException(502, "the HTML catalogue (SCTA_HTML_ORIGIN) is unreachable; the data is at "
+                                 + _api_url(request, the_id)) from None
     return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type", "text/html"),
                     headers={"Link": _alternates(request, the_id)})
 
