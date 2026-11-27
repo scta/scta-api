@@ -88,12 +88,13 @@ works, about 6,000 paragraphs (`scripts/check_api.py`).
       dropped) and `<reg>` (orig is dropped). Later: options to prefer `corr` or `sic`, and `orig` or `reg`.
       In a sample of 2,000 files, `orig`/`reg` appeared 1,371 times and `sic`/`corr` 17 times.
 - [ ] More profiles? e.g. one that keeps notes, or a normalized one for NLP.
-- [ ] How the deployed service gets the TEI files (see "Deployment: access to the texts" below).
+- [x] How the deployed service gets the TEI files: its own copy kept in sync by a GitHub webhook (decided
+      2026-11-27; see "Deployment: access to the texts" below).
 - [ ] Precompute per-work outputs nightly (fast bulk downloads for scta-scikit), or rely on caching?
 - [ ] Should the top-level listing that scta-scikit reads from `scta.info/csv/scta` move here or to DTS's
       Collection endpoint?
 
-## Deployment: access to the texts (open)
+## Deployment: access to the texts
 
 The app reads files from `$SCTA_TEXTS_DIR` (about 290 repos, 3.3 GB as git clones). Options:
 
@@ -110,7 +111,12 @@ The app reads files from `$SCTA_TEXTS_DIR` (about 290 repos, 3.3 GB as git clone
    No volume and runs on any node, but a cold whole-work request makes about 140 fetches, freshness
    depends on cache expiry, and GitHub becomes a runtime dependency.
 
-Leaning: 1, with the sync as a small separate periodic job, so the service itself stays read-only.
+**Decided (2026-11-27): option 1, kept in sync by a GitHub webhook, which mirrors how eXist does it today.**
+A push to a scta-texts repo triggers a refresh of that repo's copy. A periodic full refresh can catch
+missed webhooks. Because the copy is only derived data (GitHub is the source), it doesn't strictly
+need a host-mounted volume: the container can download all the text files from GitHub when it starts
+and keep them in its own storage. A host volume is fine too (it saves the download on restarts).
+Either way, the service treats the folder as read-only data it can always rebuild. **Not built yet.**
 
 ## DTS 1.0 (next; published 2026-02-13, https://dtsapi.org/specifications/versions/v1.0/)
 
