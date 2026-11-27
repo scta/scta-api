@@ -1,4 +1,8 @@
-"""The SCTA text API, v1: /api/text/v1/texts/{id} and /api/text/v1/nav/{id}."""
+"""The SCTA corpus API, v1: the texts as a body of texts.
+
+/api/corpus/v1/texts/{id} (the text) and /api/corpus/v1/nav/{id} (the structure); later /search.
+(Was the "text API" at /api/text/v1 until 2026-11-27; renamed before anything depended on it.)
+"""
 
 import csv
 import io
@@ -11,8 +15,8 @@ from .. import nav, text
 from ..resolve import NotFound, resolve
 from ..web import origin
 
-PREFIX = "/api/text/v1"
-router = APIRouter(prefix=PREFIX, tags=["text"])
+PREFIX = "/api/corpus/v1"
+router = APIRouter(prefix=PREFIX, tags=["corpus"])
 
 FORMATS = {"json": "application/json", "csv": "text/csv", "txt": "text/plain", "xml": "application/tei+xml"}
 
@@ -25,7 +29,7 @@ def base(request: Request) -> str:
 def index(request: Request):
     b = base(request)
     return {
-        "service": "SCTA text API",
+        "service": "SCTA corpus API",
         "version": "v1",
         "description": "The text of any SCTA resource (work, collection, item, division, paragraph; expression, "
                        "manifestation or transcription), by its SCTA id. An expression means its canonical "

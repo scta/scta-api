@@ -1,6 +1,6 @@
 """scta-api: several SCTA APIs in one app, each a router over the shared core.
 
-The app serves its full public paths (`/api/text/v1/...`, the legacy `/exist/apps/scta-app/...`, and
+The app serves its full public paths (`/api/corpus/v1/...`, the legacy `/exist/apps/scta-app/...`, and
 later `/api/resource/v1/...`, `/oai`, DTS). Traefik routes those prefixes here and strips nothing.
 
 `SCTA_APIS` chooses which routers a deployment turns on (default: all). One Nomad job can serve
@@ -12,11 +12,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .routers import legacy, oai, resource, text
+from .routers import corpus, legacy, oai, resource
 from .web import origin
 
 ROUTERS = {
-    "text": text.router,      # /api/text/v1: /texts, /nav
+    "corpus": corpus.router,  # /api/corpus/v1: /texts, /nav (later /search)
     "legacy": legacy.router,  # /exist/apps/scta-app: the old eXist CSV routes
     "oai": oai.router,        # /oai: OAI-PMH (Dublin Core records of the scta work group's expressions)
     "resource": (resource.api, resource.deref),  # /api/resource/v1, and the SCTA URIs /resource/{id}
@@ -44,8 +44,8 @@ def health():
 def root(request: Request):
     o = origin(request)
     apis = {}
-    if "text" in config.APIS:
-        apis["text"] = f"{o}{text.PREFIX}/"
+    if "corpus" in config.APIS:
+        apis["corpus"] = f"{o}{corpus.PREFIX}/"
     if "legacy" in config.APIS:
         apis["legacy"] = f"{o}{legacy.EXIST}/ (old eXist CSV routes)"
     if "resource" in config.APIS:

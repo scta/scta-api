@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scta_api import app as app_module
-from scta_api.routers import text as text_router
+from scta_api.routers import corpus as corpus_router
 from scta_api import nav
 from scta_api.resolve import NotFound
 
@@ -29,27 +29,27 @@ def client(monkeypatch):
 
 
 def test_nav_shape(client):
-    j = client.get("/api/text/v1/nav/work1").json()
-    assert j["text"] == "http://testserver/api/text/v1/texts/work1"
+    j = client.get("/api/corpus/v1/nav/work1").json()
+    assert j["text"] == "http://testserver/api/corpus/v1/texts/work1"
     assert j["parent"] == {"id": "sententiae", "title": "Sentences Commentaries", "type": "workGroup",
-                           "nav": "http://testserver/api/text/v1/nav/sententiae"}  # a work group has no text link
-    assert j["children"][0]["nav"] == "http://testserver/api/text/v1/nav/book1"
+                           "nav": "http://testserver/api/corpus/v1/nav/sententiae"}  # a work group has no text link
+    assert j["children"][0]["nav"] == "http://testserver/api/corpus/v1/nav/book1"
     assert "text" not in j["children"][1]  # dangling child: no text link
     assert j["manifestations"][0]["canonical"] is True
     assert j["childrenType"] == "parts"
 
 
 def test_links_behind_the_traefik_prefix(client):
-    j = client.get("/api/text/v1/nav/work1", headers={"x-forwarded-proto": "https", "x-forwarded-host": "scta.info"}).json()
-    assert j["nav"] == "https://scta.info/api/text/v1/nav/work1"
-    assert j["text"] == "https://scta.info/api/text/v1/texts/work1"
+    j = client.get("/api/corpus/v1/nav/work1", headers={"x-forwarded-proto": "https", "x-forwarded-host": "scta.info"}).json()
+    assert j["nav"] == "https://scta.info/api/corpus/v1/nav/work1"
+    assert j["text"] == "https://scta.info/api/corpus/v1/texts/work1"
 
 
 def test_nav_errors(client):
-    assert client.get("/api/text/v1/nav/missing").status_code == 404
-    assert client.get("/api/text/v1/nav/work1?children=bogus").status_code == 422
+    assert client.get("/api/corpus/v1/nav/missing").status_code == 404
+    assert client.get("/api/corpus/v1/nav/work1?children=bogus").status_code == 422
 
 
 def test_root_and_health(client):
-    assert client.get("/health").json()["apis"] == ["text", "legacy", "oai", "resource"]
-    assert client.get("/").json()["apis"]["text"] == "http://testserver/api/text/v1/"
+    assert client.get("/health").json()["apis"] == ["corpus", "legacy", "oai", "resource"]
+    assert client.get("/").json()["apis"]["corpus"] == "http://testserver/api/corpus/v1/"

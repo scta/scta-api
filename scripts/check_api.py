@@ -1,4 +1,4 @@
-"""Check the new text API against the legacy output (itself byte-identical to eXist, see parity.py).
+"""Check the corpus API's /texts against the legacy output (itself byte-identical to eXist, see parity.py).
 
     .venv/bin/python scripts/check_api.py canonical plaoulcommentary ...   # vs csv-canonical.xq?eid=
     .venv/bin/python scripts/check_api.py csv lectio1/critical/transcription ...   # vs /csv/<id>

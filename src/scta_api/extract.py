@@ -1,7 +1,7 @@
 """TEI -> plain text.
 
 The rules are a port of `render`/`recurse` in scta-app's doc/csv.xq and doc/csv-canonical.xq,
-so the output can be checked against exist.scta.info. They are the *legacy* rules; the new text API
+so the output can be checked against exist.scta.info. They are the *legacy* rules; the corpus API
 may grow other profiles (see docs/api-design.md).
 """
 

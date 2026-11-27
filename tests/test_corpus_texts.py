@@ -1,4 +1,4 @@
-"""The text API's profile and formats, on a local fixture (no SPARQL: the resolution is built by hand)."""
+"""The corpus API's /texts: profile and formats, on a local fixture (no SPARQL: the resolution is built by hand)."""
 
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scta_api import app as app_module
-from scta_api.routers import text as text_router
+from scta_api.routers import corpus as corpus_router
 from scta_api import text
 from scta_api.resolve import Resolution, Unit
 
@@ -55,22 +55,22 @@ def test_ampersand_and_pilcrow():
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(text_router, "resolve", lambda the_id: res())
+    monkeypatch.setattr(corpus_router, "resolve", lambda the_id: res())
     return TestClient(app_module.app)
 
 
 def test_formats(client):
-    j = client.get("/api/text/v1/texts/item1").json()
+    j = client.get("/api/corpus/v1/texts/item1").json()
     assert j["units"][2] == {"id": "tmp:item1:2", "item": "item1", "transcription": "item1/critical/transcription",
                              "text": "Sine id.", "temporaryId": True}
-    csv_ = client.get("/api/text/v1/texts/item1?format=csv").text.splitlines()
+    csv_ = client.get("/api/corpus/v1/texts/item1?format=csv").text.splitlines()
     assert csv_[0] == "id,toplevel,item,transcription,text"
     # <choice><corr>malum</corr><orig>malus</orig></choice> contributes nothing: orig is always dropped and
     # corr outside a <lem> is too (the inherited eXist rules; an open question in docs/api-design.md)
     assert csv_[2].endswith('"Dico quod bonum ""Ego sum qui sum""."')
-    assert client.get("/api/text/v1/texts/item1", headers={"Accept": "text/plain"}).text.splitlines()[0] == units_txt0()
-    assert client.get("/api/text/v1/texts/item1?format=xml").text.startswith("<?xml")
-    assert client.get("/api/text/v1/texts/item1?format=pdf").status_code == 400
+    assert client.get("/api/corpus/v1/texts/item1", headers={"Accept": "text/plain"}).text.splitlines()[0] == units_txt0()
+    assert client.get("/api/corpus/v1/texts/item1?format=xml").text.startswith("<?xml")
+    assert client.get("/api/corpus/v1/texts/item1?format=pdf").status_code == 400
 
 
 def units_txt0():

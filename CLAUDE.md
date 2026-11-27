@@ -9,7 +9,7 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions),
   `web.py` (link origin).
 - **routers** (`routers/`), each serving its full public path:
-  - `text.py` at `/api/text/v1`: `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
+  - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
     and `/texts`. Design and decisions: `docs/api-design.md`.
   - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes, reproduced byte for byte
@@ -40,10 +40,10 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
-.venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/text/v1/
+.venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/corpus/v1/
 ```
 
-## Checking the text API
+## Checking the corpus API's /texts
 
 ```bash
 .venv/bin/python scripts/check_api.py canonical plaoulcommentary            # vs the legacy whole-work output

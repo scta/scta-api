@@ -1,4 +1,4 @@
-"""The SCTA text API's core: a Resolution -> a list of text units (paragraphs), under a named profile.
+"""The corpus API's text core: a Resolution -> a list of text units (paragraphs), under a named profile.
 
 Separate from `extract.py`'s legacy behavior on purpose. Today the `plain` profile uses the same
 element rules as the old eXist routes (which TEI elements count as text), but it differs in the clean-up:

@@ -16,7 +16,7 @@ EXIST_BASE = os.environ.get("SCTA_EXIST_BASE", "https://exist.scta.info/exist/ap
 PUBLIC_ORIGIN = os.environ.get("SCTA_PUBLIC_ORIGIN")
 
 # Which APIs (routers) this deployment serves, comma-separated. Default: all.
-APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "text,legacy,oai,resource").split(",") if a.strip()]
+APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource").split(",") if a.strip()]
 
 # The HTML client (scta-site2) that renders catalogue pages for /resource/{id} when a browser asks for
 # text/html. Unset: a minimal built-in page.

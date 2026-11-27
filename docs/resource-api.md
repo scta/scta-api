@@ -54,8 +54,8 @@ was found in LombardPress or the scta repos; worth a look in the access logs bef
 
 Not included: triples about the resource from elsewhere (incoming links; see `/incoming`), and order.
 RDF values are unordered: `dcterms:hasPart` lists parts sorted by IRI, not in reading order. For the
-ordered structure use `sctap:totalOrderNumber`/`sctap:sectionOrderNumber` on the parts, or the text API's
-`/api/text/v1/nav/{id}`. There is no paging: the biggest descriptions seen (a codex's surfaces, a work
+ordered structure use `sctap:totalOrderNumber`/`sctap:sectionOrderNumber` on the parts, or the corpus API's
+`/api/corpus/v1/nav/{id}`. There is no paging: the biggest descriptions seen (a codex's surfaces, a work
 group's expressions) are a few hundred values.
 
 ## The JSON-LD shape (what scta-site2 relies on)

@@ -1,10 +1,12 @@
 # API design
 
-The text side of scta-api: one core and two public APIs on top of it, plus compatibility aliases:
+The text side of scta-api: one core and two public APIs on top of it, plus compatibility aliases.
+(The corpus API was called the "text API", at `/api/text/v1`, until 2026-11-27. It was renamed when `/nav`
+was added and `/search` was planned: it serves the texts as a body of texts, not only text.)
 
 ```
-                ┌─ SCTA text API   (SCTA's own model; implemented, v1)
- core ──────────┼─ DTS 1.0         (the community standard; next, after the text API)
+                ┌─ SCTA corpus API (SCTA's own model; implemented, v1: /texts, /nav; later /search)
+ core ──────────┼─ DTS 1.0         (the community standard, at its own path /api/dts/v1; next)
  resolve + read └─ legacy aliases  (the old eXist CSV URLs; see legacy-routes.md)
 ```
 
@@ -15,16 +17,16 @@ The text side of scta-api: one core and two public APIs on top of it, plus compa
 
 ## Where it lives
 
-`https://scta.info/api/text/v1/...`, following the `/api/<service>/v1` convention started by
+`https://scta.info/api/corpus/v1/...`, following the `/api/<service>/v1` convention started by
 scta-interpretation. Unlike scta-interpretation, scta-api serves its full paths itself (several APIs share
-the app, so stripping each prefix would make their roots collide): a Traefik `PathPrefix(`/api/text/v1`)`
+the app, so stripping each prefix would make their roots collide): a Traefik `PathPrefix(`/api/corpus/v1`)`
 rule on scta.info, with a higher priority than sctasite's catch-all and no `stripprefix`. A `v2` can run
 next to `v1` later. The legacy routes need separate rules on `exist.scta.info` (and later `scta.info/csv`).
 
-## The SCTA text API (v1)
+## The SCTA corpus API (v1)
 
 DTS is generic: a client that knows nothing about the SCTA walks collections and citation trees. The
-SCTA text API is the opposite: **it assumes the SCTA model and makes the common SCTA requests one call.**
+SCTA corpus API is the opposite: **it assumes the SCTA model and makes the common SCTA requests one call.**
 
 1. **Address by SCTA id, at any level:** a work, collection, item, division, or paragraph (block); an
    expression, manifestation, or transcription. The client never needs to know file names or folders.
@@ -87,8 +89,8 @@ parts (books, …) → items → divisions → paragraphs. Manifestations and tr
 - Every entry links to `/nav`, and to `/texts` when it has text (work groups don't).
 - An expression lists its manifestations, and a manifestation its transcriptions, with the canonical one marked.
 - Links use `SCTA_PUBLIC_ORIGIN` if set; otherwise they're built from the request and the
-  `X-Forwarded-Proto/Host` headers Traefik sends, so they come out as `https://scta.info/api/text/v1/...`
-  when deployed and `http://localhost:8010/api/text/v1/...` locally.
+  `X-Forwarded-Proto/Host` headers Traefik sends, so they come out as `https://scta.info/api/corpus/v1/...`
+  when deployed and `http://localhost:8010/api/corpus/v1/...` locally.
 - The graph sometimes names a child it knows nothing else about (e.g. `lectio56` in
   `plaoulcommentary?children=items`: no type, no title, no text). Such children are listed last, as type
   `resource`, without a text link.
@@ -155,7 +157,9 @@ Either way, the service treats the folder as read-only data it can always rebuil
 ## DTS 1.0 (next; published 2026-02-13, https://dtsapi.org/specifications/versions/v1.0/)
 
 All four endpoints are required: Entry (the root; it gives the URI templates of the others), Collection,
-Navigation, and Document. A first sketch of how it maps onto the SCTA, to discuss once the text API is settled:
+Navigation, and Document. A first sketch of how it maps onto the SCTA, to discuss once the corpus API is settled. DTS keeps its own path
+(`/api/dts/v1`) rather than going under corpus: it is an external standard with its own shape, so the
+corpus API stays free to follow the SCTA model. Both share the core:
 
 | DTS | SCTA |
 | --- | --- |
