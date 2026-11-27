@@ -84,13 +84,33 @@ works, about 6,000 paragraphs (`scripts/check_api.py`).
 
 ### Open questions
 
-- [ ] `<choice><sic>…</sic><corr>…</corr></choice>` (outside a `<lem>`) keeps the *uncorrected* reading,
-      because corr is dropped. Rare (17 in a sample of 2,000 files; `orig`/`reg` is used about 80 times more
-      often, and there the regularized form is kept). Keep the corr instead?
+- [x] `<choice>` readings (decided 2026-11-27): for now `plain` shows `<sic>` (corr outside a `<lem>` is
+      dropped) and `<reg>` (orig is dropped). Later: options to prefer `corr` or `sic`, and `orig` or `reg`.
+      In a sample of 2,000 files, `orig`/`reg` appeared 1,371 times and `sic`/`corr` 17 times.
 - [ ] More profiles? e.g. one that keeps notes, or a normalized one for NLP.
+- [ ] How the deployed service gets the TEI files (see "Deployment: access to the texts" below).
 - [ ] Precompute per-work outputs nightly (fast bulk downloads for scta-scikit), or rely on caching?
 - [ ] Should the top-level listing that scta-scikit reads from `scta.info/csv/scta` move here or to DTS's
       Collection endpoint?
+
+## Deployment: access to the texts (open)
+
+The app reads files from `$SCTA_TEXTS_DIR` (about 290 repos, 3.3 GB as git clones). Options:
+
+1. **Its own read-only copy on a host volume, refreshed nightly** (`git pull` of each repo, or the
+   GitHub tarballs that scta-rdf downloads) or by a GitHub webhook, which is what eXist does today.
+   Simple and fast. The job is pinned to the node(s) that have the volume.
+2. **Share scta-rdf's copy.** The nightly build already downloads every text repo, but into
+   `/home/scta-rdf/data/scta-texts` *inside* the scta-rdf container, not onto a host volume. It would have
+   to become a host volume first, and the text service would then depend on scta-rdf's schedule and node
+   (08, which is nearly full).
+3. **Bake the texts into the image** (scta-interpretation's pattern). Without `.git` it's smaller, but still
+   gigabytes, rebuilt and pulled on every text change. Probably too heavy.
+4. **Fetch from GitHub on demand** (the `hasDocument` URLs are GitHub raw URLs), with a disk cache.
+   No volume and runs on any node, but a cold whole-work request makes about 140 fetches, freshness
+   depends on cache expiry, and GitHub becomes a runtime dependency.
+
+Leaning: 1, with the sync as a small separate periodic job, so the service itself stays read-only.
 
 ## DTS 1.0 (next; published 2026-02-13, https://dtsapi.org/specifications/versions/v1.0/)
 
