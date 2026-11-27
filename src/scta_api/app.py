@@ -12,12 +12,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .routers import legacy, text
+from .routers import legacy, oai, text
 from .web import origin
 
 ROUTERS = {
     "text": text.router,      # /api/text/v1: /texts, /nav
     "legacy": legacy.router,  # /exist/apps/scta-app: the old eXist CSV routes
+    "oai": oai.router,        # /oai: OAI-PMH (Dublin Core records of the scta work group's expressions)
 }
 
 unknown = set(config.APIS) - ROUTERS.keys()
@@ -43,4 +44,6 @@ def root(request: Request):
         apis["text"] = f"{o}{text.PREFIX}/"
     if "legacy" in config.APIS:
         apis["legacy"] = f"{o}{legacy.EXIST}/ (old eXist CSV routes)"
+    if "oai" in config.APIS:
+        apis["oai"] = f"{o}{oai.PATH}?verb=Identify"
     return {"service": "scta-api", "apis": apis}

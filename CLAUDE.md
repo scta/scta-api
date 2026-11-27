@@ -14,7 +14,10 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes, reproduced byte for byte
     (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.
     "CSV" is an output format, not the name of an API.
-  - Planned: OAI-PMH (`/oai`), the resource API (the data behind `scta.info/resource/<id>`), then DTS.
+  - `oai.py` at `/oai`: OAI-PMH 2.0 (Dublin Core records of the `scta` work group's expressions). Identifiers,
+    setSpec, format and datestamps are kept exactly as scta-site served them, for WorldCat; the protocol bugs
+    are fixed (`docs/oai.md`). Check against the live service: `scripts/oai_parity.py`.
+  - Planned: the resource API (the data behind `scta.info/resource/<id>`), then DTS.
 - **`SCTA_APIS`** (comma-separated, default all) chooses which routers a deployment serves, so an API can
   later run as its own Nomad job from the same image. `app.py` refuses unknown names.
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
