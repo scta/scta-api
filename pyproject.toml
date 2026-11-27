@@ -1,0 +1,19 @@
+[project]
+name = "scta-text-service"
+version = "0.1.0"
+description = "Text delivery for the SCTA: an SCTA-native text API, DTS, and the legacy eXist CSV routes"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "uvicorn[standard]", "httpx", "lxml", "regex"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

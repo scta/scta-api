@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+  <text>
+    <body>
+      <div xml:id="d1">
+        <head>Quaestio 1</head>
+        <p xml:id="p1">
+          Quaero utrum <app><lem>Deus</lem><rdg>deus noster</rdg></app> sit<note>A note.</note>, et<lb/> sic patet.
+        </p>
+        <p xml:id="p2">Dico quod <app><lem><corr>bonum</corr></lem></app> <choice><corr>malum</corr><orig>malus</orig></choice> <quote>Ego sum qui sum</quote><bibl>Ex 3,14</bibl>.</p>
+        <div xml:id="d2">
+          <p>Sine id.</p>
+        </div>
+      </div>
+    </body>
+  </text>
+</TEI>
