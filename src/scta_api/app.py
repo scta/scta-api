@@ -12,13 +12,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .routers import legacy, oai, text
+from .routers import legacy, oai, resource, text
 from .web import origin
 
 ROUTERS = {
     "text": text.router,      # /api/text/v1: /texts, /nav
     "legacy": legacy.router,  # /exist/apps/scta-app: the old eXist CSV routes
     "oai": oai.router,        # /oai: OAI-PMH (Dublin Core records of the scta work group's expressions)
+    "resource": (resource.api, resource.deref),  # /api/resource/v1, and the SCTA URIs /resource/{id}
 }
 
 unknown = set(config.APIS) - ROUTERS.keys()
@@ -26,9 +27,12 @@ if unknown:
     raise RuntimeError(f"SCTA_APIS names unknown APIs: {', '.join(sorted(unknown))}; known: {', '.join(ROUTERS)}")
 
 app = FastAPI(title="scta-api")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"],
+                   expose_headers=["Link", "Content-Location"])
 for name in config.APIS:
-    app.include_router(ROUTERS[name])
+    routers = ROUTERS[name]
+    for r in routers if isinstance(routers, tuple) else (routers,):
+        app.include_router(r)
 
 
 @app.get("/health")
@@ -44,6 +48,8 @@ def root(request: Request):
         apis["text"] = f"{o}{text.PREFIX}/"
     if "legacy" in config.APIS:
         apis["legacy"] = f"{o}{legacy.EXIST}/ (old eXist CSV routes)"
+    if "resource" in config.APIS:
+        apis["resource"] = f"{o}{resource.PREFIX}/"
     if "oai" in config.APIS:
         apis["oai"] = f"{o}{oai.PATH}?verb=Identify"
     return {"service": "scta-api", "apis": apis}

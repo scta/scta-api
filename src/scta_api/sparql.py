@@ -10,6 +10,22 @@ SCTA = "http://scta.info/resource/"
 SCTAP = "http://scta.info/property/"
 
 
+class NotFound(Exception):
+    """No such SCTA resource (or an id that can't be one)."""
+
+
+BAD_ID_CHARS = frozenset('<>"{}|^`\\ \t\n\r')
+
+
+def iri(the_id: str) -> str:
+    """`<http://scta.info/resource/{id}>` for a SPARQL query. Raises NotFound for an id that isn't a valid IRI
+    path, so a request can't change the query."""
+    the_id = the_id.strip("/")
+    if not the_id or BAD_ID_CHARS & set(the_id):
+        raise NotFound(the_id)
+    return f"<{SCTA}{the_id}>"
+
+
 def select(query: str) -> list[dict[str, str]]:
     """Run a SELECT query; return one dict per row, {variable: value} (unbound variables left out)."""
     return list(_select(query))

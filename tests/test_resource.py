@@ -1,0 +1,89 @@
+"""Resource descriptions and content negotiation, with SPARQL replaced by fixed rows."""
+
+import pytest
+import rdflib
+from fastapi.testclient import TestClient
+from rdflib.compare import isomorphic
+
+from scta_api import app as app_module
+from scta_api import resource
+from scta_api.routers.resource import negotiate
+
+S = "http://scta.info/resource/"
+TRIPLES = [
+    {"p": resource.RDF_TYPE, "o": S + "expression", "iri": "true"},
+    {"p": resource.DC_TITLE, "o": "Lectio 1", "iri": "false", "dt": "http://www.w3.org/2001/XMLSchema#string"},
+    {"p": "http://purl.org/dc/terms/isPartOf", "o": S + "book1", "iri": "true"},
+    {"p": "http://www.loc.gov/loc.terms/relators/AUT", "o": S + "plaoul", "iri": "true"},
+    {"p": "http://www.w3.org/2002/07/owl#sameAs", "o": "http://www.wikidata.org/entity/Q1", "iri": "true"},
+    {"p": "http://scta.info/property/note", "o": "Latina", "iri": "false", "lang": "la"},
+]
+TITLES = [{"o": S + "book1", "t": "Book  1\n"}, {"o": S + "plaoul", "t": "Peter Plaoul"}]
+
+
+@pytest.fixture
+def client(monkeypatch):
+    def select(q):
+        if "<http://scta.info/resource/lectio1> ?p ?o }" in q:
+            return TRIPLES
+        if "FILTER(isIRI(?o))" in q and "lectio1" in q:
+            return TITLES
+        if "?s <http://www.loc.gov/loc.terms/relators/AUT> <http://scta.info/resource/plaoul>" in q:
+            return [{"s": S + f"w{i}", "p": "http://www.loc.gov/loc.terms/relators/AUT", "t": f"W{i}"} for i in range(3)]
+        return []
+    monkeypatch.setattr(resource, "select", select)
+    return TestClient(app_module.app)
+
+
+def test_jsonld_shape(client):
+    j = client.get("/api/resource/v1/resources/lectio1").json()
+    assert j["@id"] == S + "lectio1" and j["@type"] == ["sctar:expression"]
+    assert j["dc:title"] == ["Lectio 1"]
+    assert j["dcterms:isPartOf"] == [{"@id": S + "book1", "dc:title": ["Book 1"]}]
+    assert j["owl:sameAs"] == [{"@id": "http://www.wikidata.org/entity/Q1"}]
+    assert j["sctap:note"] == [{"@value": "Latina", "@language": "la"}]
+    assert all(j["@context"][k] == {"@container": "@set"} for k in j if not k.startswith("@"))
+
+
+def test_formats_are_one_graph(client):
+    graphs = []
+    for f, parser in [("jsonld", "json-ld"), ("ttl", "turtle"), ("rdf", "xml"), ("nt", "nt")]:
+        g = rdflib.Graph()
+        g.parse(data=client.get(f"/api/resource/v1/resources/lectio1?format={f}").text, format=parser)
+        graphs.append(g)
+    assert len(graphs[0]) == len(TRIPLES) + len(TITLES)
+    assert all(isomorphic(graphs[0], g) for g in graphs)
+
+
+@pytest.mark.parametrize("accept,media", [
+    (None, "application/ld+json"),
+    ("*/*", "application/ld+json"),
+    ("text/turtle", "text/turtle"),
+    ("application/json", "application/json"),
+    ("text/turtle;q=0.5, application/rdf+xml", "application/rdf+xml"),
+    ("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "text/html"),
+])
+def test_dereference(client, accept, media):
+    r = client.get("/resource/lectio1", headers={"Accept": accept} if accept else {})
+    assert r.status_code == 200 and r.headers["content-type"].startswith(media)
+    assert "Accept" in r.headers["vary"] and 'rel="alternate"' in r.headers["link"]
+    if media != "text/html":
+        assert r.headers["content-location"].startswith("http://testserver/api/resource/v1/resources/lectio1?format=")
+
+
+def test_dereference_errors(client):
+    assert client.get("/resource/lectio1", headers={"Accept": "image/png"}).status_code == 406
+    assert client.get("/resource/nothing", headers={"Accept": "text/turtle"}).status_code == 404
+    assert client.get("/resource/a%3E%20%3Fp", headers={"Accept": "text/turtle"}).status_code == 404
+
+
+def test_incoming_paging(client):
+    j = client.get("/api/resource/v1/incoming/plaoul?property=role:AUT&limit=2").json()
+    assert [i["@id"] for i in j["items"]] == [S + "w0", S + "w1"]
+    assert j["next"].endswith("?limit=2&offset=2&property=role:AUT")
+    assert client.get("/api/resource/v1/incoming/plaoul?property=not%20an%20iri").status_code == 400
+
+
+def test_negotiate_without_html():
+    assert negotiate("text/html", html=False) is None
+    assert negotiate("text/html, */*;q=0.1", html=False) == "jsonld"

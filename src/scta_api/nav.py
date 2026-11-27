@@ -63,7 +63,7 @@ _FIELDS = f"""
 
 
 def node(the_id: str) -> Node:
-    rows = sparql.select(f"SELECT ?x ?title ?type ?st ?level WHERE {{ BIND(<{R}{the_id}> AS ?x) {_FIELDS} }} LIMIT 1")
+    rows = sparql.select(f"SELECT ?x ?title ?type ?st ?level WHERE {{ BIND({sparql.iri(the_id)} AS ?x) {_FIELDS} }} LIMIT 1")
     if not rows or ("type" not in rows[0] and "title" not in rows[0]):
         raise NotFound(the_id)
     return _node(rows[0])
@@ -71,7 +71,7 @@ def node(the_id: str) -> Node:
 
 def parent(the_id: str) -> Node | None:
     rows = sparql.select(f"""SELECT ?x ?title ?type ?st ?level WHERE {{
-  <{R}{the_id}> <http://purl.org/dc/terms/isPartOf> ?x . {_FIELDS} }} LIMIT 1""")
+  {sparql.iri(the_id)} <http://purl.org/dc/terms/isPartOf> ?x . {_FIELDS} }} LIMIT 1""")
     return _node(rows[0]) if rows else None
 
 
@@ -79,7 +79,7 @@ def children(the_id: str, kind: str = "parts") -> list[Node]:
     if kind not in CHILDREN:
         raise ValueError(f"unknown children={kind!r}; use one of {', '.join(CHILDREN)}")
     rows = sparql.select(f"""SELECT ?x ?title ?type ?st ?level ?order WHERE {{
-  <{R}{the_id}> {CHILDREN[kind]} ?x . {_FIELDS} }} ORDER BY (!BOUND(?order)) ?order ?x""")
+  {sparql.iri(the_id)} {CHILDREN[kind]} ?x . {_FIELDS} }} ORDER BY (!BOUND(?order)) ?order ?x""")
     seen, out = set(), []
     for row in rows:  # several rdf:types or titles can repeat a row
         if row["x"] not in seen:
@@ -97,8 +97,8 @@ def versions(the_id: str, kind: str) -> list[Node]:
     else:
         return []
     rows = sparql.select(f"""SELECT ?x ?title ?type ?st ?level ?canonical WHERE {{
-  <{R}{the_id}> {has} ?x . {_FIELDS}
-  BIND(EXISTS {{ <{R}{the_id}> {canon} ?x }} AS ?canonical) }} ORDER BY ?x""")
+  {sparql.iri(the_id)} {has} ?x . {_FIELDS}
+  BIND(EXISTS {{ {sparql.iri(the_id)} {canon} ?x }} AS ?canonical) }} ORDER BY ?x""")
     seen, out = set(), []
     for row in rows:
         if row["x"] not in seen:

@@ -1,0 +1,1057 @@
+{
+  "@context": {
+    "sctar": "http://scta.info/resource/",
+    "sctap": "http://scta.info/property/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "ldp": "http://www.w3.org/ns/ldp#",
+    "role": "http://www.loc.gov/loc.terms/relators/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dc:description": {
+      "@container": "@set"
+    },
+    "dc:title": {
+      "@container": "@set"
+    },
+    "dcterms:hasPart": {
+      "@container": "@set"
+    },
+    "dcterms:isPartOf": {
+      "@container": "@set"
+    },
+    "ldp:inbox": {
+      "@container": "@set"
+    },
+    "role:AUT": {
+      "@container": "@set"
+    },
+    "sctap:dtsurn": {
+      "@container": "@set"
+    },
+    "sctap:hasCanonicalManifestation": {
+      "@container": "@set"
+    },
+    "sctap:hasManifestation": {
+      "@container": "@set"
+    },
+    "sctap:hasStructureItem": {
+      "@container": "@set"
+    },
+    "sctap:level": {
+      "@container": "@set"
+    },
+    "sctap:longTitle": {
+      "@container": "@set"
+    },
+    "sctap:questionListEditor": {
+      "@container": "@set"
+    },
+    "sctap:questionListEncoder": {
+      "@container": "@set"
+    },
+    "sctap:questionListSource": {
+      "@container": "@set"
+    },
+    "sctap:rcsid": {
+      "@container": "@set"
+    },
+    "sctap:shortId": {
+      "@container": "@set"
+    },
+    "sctap:slug": {
+      "@container": "@set"
+    },
+    "sctap:structureType": {
+      "@container": "@set"
+    }
+  },
+  "@id": "http://scta.info/resource/plaoulcommentary",
+  "@type": [
+    "sctar:expression"
+  ],
+  "dc:description": [
+    "No Description Available"
+  ],
+  "dc:title": [
+    "Sentences Commentary"
+  ],
+  "dcterms:hasPart": [
+    {
+      "@id": "http://scta.info/resource/deIncarnatione",
+      "dc:title": [
+        "de Incarnatione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deCaritate",
+      "dc:title": [
+        "de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deFide",
+      "dc:title": [
+        "de Fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deFruitione",
+      "dc:title": [
+        "de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deLibertate",
+      "dc:title": [
+        "de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deNotitia",
+      "dc:title": [
+        "de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deTrinitate",
+      "dc:title": [
+        "de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-principia",
+      "dc:title": [
+        "Principia"
+      ]
+    }
+  ],
+  "dcterms:isPartOf": [
+    {
+      "@id": "http://scta.info/resource/sententiae",
+      "dc:title": [
+        "Sentences Commentaries"
+      ]
+    }
+  ],
+  "ldp:inbox": [
+    {
+      "@id": "http://inbox.scta.info/notifications?resourceid=http://scta.info/resource/plaoulcommentary"
+    }
+  ],
+  "role:AUT": [
+    {
+      "@id": "http://scta.info/resource/peter-plaoul",
+      "dc:title": [
+        "Peter Plaoul"
+      ]
+    }
+  ],
+  "sctap:dtsurn": [
+    ""
+  ],
+  "sctap:hasCanonicalManifestation": [
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/critical",
+      "dc:title": [
+        "Sentences Commentary, Critical Edition (Born Digital)"
+      ]
+    }
+  ],
+  "sctap:hasManifestation": [
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/cod-mmppdi",
+      "dc:title": [
+        "Sentences Commentary, France, Montmorot, ms 32"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/critical",
+      "dc:title": [
+        "Sentences Commentary, Critical Edition (Born Digital)"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/reims",
+      "dc:title": [
+        "Sentences Commentary, Reims"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/sorb",
+      "dc:title": [
+        "Sentences Commentary, Sorbonne"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/svict",
+      "dc:title": [
+        "Sentences Commentary, St. Victor"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/vat",
+      "dc:title": [
+        "Sentences Commentary, Vatican"
+      ]
+    }
+  ],
+  "sctap:hasStructureItem": [
+    {
+      "@id": "http://scta.info/resource/lectio1",
+      "dc:title": [
+        "Lectio 1, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio10",
+      "dc:title": [
+        "Lectio 10, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio100",
+      "dc:title": [
+        "Lectio 100, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio101",
+      "dc:title": [
+        "Lectio 101, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio102",
+      "dc:title": [
+        "Lectio 102, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio103",
+      "dc:title": [
+        "Lectio 103, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio104",
+      "dc:title": [
+        "Lectio 104, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio105",
+      "dc:title": [
+        "Lectio 105, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio106",
+      "dc:title": [
+        "Lectio 106, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio107",
+      "dc:title": [
+        "Lectio 107, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio108",
+      "dc:title": [
+        "Lectio 108, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio109",
+      "dc:title": [
+        "Lectio 109, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio11",
+      "dc:title": [
+        "Lectio 11, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio110",
+      "dc:title": [
+        "Lectio 110, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio111",
+      "dc:title": [
+        "Lectio 111, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio112",
+      "dc:title": [
+        "Lectio 112, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio113",
+      "dc:title": [
+        "Lectio 113, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio114",
+      "dc:title": [
+        "Lectio 114, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio115",
+      "dc:title": [
+        "Lectio 115, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio116",
+      "dc:title": [
+        "Lectio 116, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio117",
+      "dc:title": [
+        "Lectio 117, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio118",
+      "dc:title": [
+        "Lectio 118, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio119",
+      "dc:title": [
+        "Lectio 119, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio12",
+      "dc:title": [
+        "Lectio 12, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio120",
+      "dc:title": [
+        "Lectio 120, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio121",
+      "dc:title": [
+        "Lectio 121, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio122",
+      "dc:title": [
+        "Lectio 122, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio123",
+      "dc:title": [
+        "Lectio 123, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio124",
+      "dc:title": [
+        "Lectio 124, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio125",
+      "dc:title": [
+        "Lectio 125, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio126",
+      "dc:title": [
+        "Lectio 126, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio127",
+      "dc:title": [
+        "Lectio 127, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio128",
+      "dc:title": [
+        "Lectio 128, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio129",
+      "dc:title": [
+        "Lectio 129, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio13",
+      "dc:title": [
+        "Lectio 13, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio130",
+      "dc:title": [
+        "Lectio 130, de Incarnatione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio131",
+      "dc:title": [
+        "Lectio 131, de Incarnatione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio132",
+      "dc:title": [
+        "Lectio 132, de Incarnatione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio133",
+      "dc:title": [
+        "Lectio 133, de Incarnatione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio134",
+      "dc:title": [
+        "Lectio 134, de Incarnatione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio14",
+      "dc:title": [
+        "Lectio 14, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio15",
+      "dc:title": [
+        "Lectio 15, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio16",
+      "dc:title": [
+        "Lectio 16, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio17",
+      "dc:title": [
+        "Lectio 17, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio18",
+      "dc:title": [
+        "Lectio 18, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio19",
+      "dc:title": [
+        "Lectio 19, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio2",
+      "dc:title": [
+        "Lectio 2, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio20",
+      "dc:title": [
+        "Lectio 20, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio21",
+      "dc:title": [
+        "Lectio 21, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio22",
+      "dc:title": [
+        "Lectio 22, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio23",
+      "dc:title": [
+        "Lectio 23, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio24",
+      "dc:title": [
+        "Lectio 24, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio25",
+      "dc:title": [
+        "Lectio 25, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio26",
+      "dc:title": [
+        "Lectio 26, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio27",
+      "dc:title": [
+        "Lectio 27, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio28",
+      "dc:title": [
+        "Lectio 28, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio29",
+      "dc:title": [
+        "Lectio 29, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio3",
+      "dc:title": [
+        "Lectio 3, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio30",
+      "dc:title": [
+        "Lectio 30, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio31",
+      "dc:title": [
+        "Lectio 31, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio32",
+      "dc:title": [
+        "Lectio 32, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio33",
+      "dc:title": [
+        "Lectio 33, de Notitia"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio34",
+      "dc:title": [
+        "Lectio 34, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio35",
+      "dc:title": [
+        "Lectio 35, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio36",
+      "dc:title": [
+        "Lectio 36, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio37",
+      "dc:title": [
+        "Lectio 37, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio38",
+      "dc:title": [
+        "Lectio 38, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio39",
+      "dc:title": [
+        "Lectio 39, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio4",
+      "dc:title": [
+        "Lectio 4, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio40",
+      "dc:title": [
+        "Lectio 40, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio41",
+      "dc:title": [
+        "Lectio 41, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio42",
+      "dc:title": [
+        "Lectio 42, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio43",
+      "dc:title": [
+        "Lectio 43, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio44",
+      "dc:title": [
+        "Lectio 44, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio45",
+      "dc:title": [
+        "Lectio 45, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio46",
+      "dc:title": [
+        "Lectio 46, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio47",
+      "dc:title": [
+        "Lectio 47, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio48",
+      "dc:title": [
+        "Lectio 48, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio49",
+      "dc:title": [
+        "Lectio 49, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio5",
+      "dc:title": [
+        "Lectio 5, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio50",
+      "dc:title": [
+        "Lectio 50, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio51",
+      "dc:title": [
+        "Lectio 51, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio52",
+      "dc:title": [
+        "Lectio 52, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio53",
+      "dc:title": [
+        "Lectio 53, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio54",
+      "dc:title": [
+        "Lectio 54, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio55",
+      "dc:title": [
+        "Lectio 55, de Fruitione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio56"
+    },
+    {
+      "@id": "http://scta.info/resource/lectio57",
+      "dc:title": [
+        "Lectio 57, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio58",
+      "dc:title": [
+        "Lectio 58, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio59",
+      "dc:title": [
+        "Lectio 59, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio6",
+      "dc:title": [
+        "Lectio 6, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio60",
+      "dc:title": [
+        "Lectio 60, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio61",
+      "dc:title": [
+        "Lectio 61, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio62",
+      "dc:title": [
+        "Lectio 62, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio63",
+      "dc:title": [
+        "Lectio 63, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio64",
+      "dc:title": [
+        "Lectio 64, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio65",
+      "dc:title": [
+        "Lectio 65, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio66",
+      "dc:title": [
+        "Lectio 66, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio67",
+      "dc:title": [
+        "Lectio 67, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio68",
+      "dc:title": [
+        "Lectio 68, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio69",
+      "dc:title": [
+        "Lectio 69, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio7",
+      "dc:title": [
+        "Lectio 7, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio70",
+      "dc:title": [
+        "Lectio 70, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio71",
+      "dc:title": [
+        "Lectio 71, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio72",
+      "dc:title": [
+        "Lectio 72, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio73",
+      "dc:title": [
+        "Lectio 73, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio74",
+      "dc:title": [
+        "Lectio 74, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio75",
+      "dc:title": [
+        "Lectio 75, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio76",
+      "dc:title": [
+        "Lectio 76, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio77",
+      "dc:title": [
+        "Lectio 77, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio78",
+      "dc:title": [
+        "Lectio 78, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio79",
+      "dc:title": [
+        "Lectio 79, de Trinitate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio8",
+      "dc:title": [
+        "Lectio 8, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio80",
+      "dc:title": [
+        "Lectio 80, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio81",
+      "dc:title": [
+        "Lectio 81, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio82",
+      "dc:title": [
+        "Lectio 82, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio83",
+      "dc:title": [
+        "Lectio 83, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio84",
+      "dc:title": [
+        "Lectio 84, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio85",
+      "dc:title": [
+        "Lectio 85, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio86",
+      "dc:title": [
+        "Lectio 86, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio87",
+      "dc:title": [
+        "Lectio 87, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio88",
+      "dc:title": [
+        "Lectio 88, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio89",
+      "dc:title": [
+        "Lectio 89, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio9",
+      "dc:title": [
+        "Lectio 9, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio90",
+      "dc:title": [
+        "Lectio 90, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio91",
+      "dc:title": [
+        "Lectio 91, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio92",
+      "dc:title": [
+        "Lectio 92, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio93",
+      "dc:title": [
+        "Lectio 93, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio94",
+      "dc:title": [
+        "Lectio 94, de Caritate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio95",
+      "dc:title": [
+        "Lectio 95, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio96",
+      "dc:title": [
+        "Lectio 96, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio97",
+      "dc:title": [
+        "Lectio 97, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio98",
+      "dc:title": [
+        "Lectio 98, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio99",
+      "dc:title": [
+        "Lectio 99, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/principiumI",
+      "dc:title": [
+        "Principium I"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/principiumII",
+      "dc:title": [
+        "Principium II"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/principiumIII",
+      "dc:title": [
+        "Principium III"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/principiumIV",
+      "dc:title": [
+        "Principium IV"
+      ]
+    }
+  ],
+  "sctap:level": [
+    "1"
+  ],
+  "sctap:longTitle": [
+    "Sentences Commentary"
+  ],
+  "sctap:questionListEditor": [
+    "Jeffrey C. Witt"
+  ],
+  "sctap:questionListEncoder": [
+    "Jeffrey C. Witt"
+  ],
+  "sctap:questionListSource": [
+    "Manuscripta Article"
+  ],
+  "sctap:rcsid": [
+    "100849"
+  ],
+  "sctap:shortId": [
+    "plaoulcommentary"
+  ],
+  "sctap:slug": [
+    "pp"
+  ],
+  "sctap:structureType": [
+    {
+      "@id": "http://scta.info/resource/structureCollection"
+    }
+  ]
+}

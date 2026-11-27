@@ -51,5 +51,5 @@ def test_nav_errors(client):
 
 
 def test_root_and_health(client):
-    assert client.get("/health").json()["apis"] == ["text", "legacy", "oai"]
+    assert client.get("/health").json()["apis"] == ["text", "legacy", "oai", "resource"]
     assert client.get("/").json()["apis"]["text"] == "http://testserver/api/text/v1/"

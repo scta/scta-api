@@ -17,14 +17,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config, sparql
+from .sparql import NotFound  # noqa: F401  (re-exported)
 
 R = "http://scta.info/resource/"
 P = "http://scta.info/property/"
 _DOC = re.compile(r"^https?://github\.com/scta-texts/([^/]+)/raw/[^/]+/([^#]+)(?:#(.+))?$")
 
 
-class NotFound(Exception):
-    pass
 
 
 @dataclass(frozen=True)
@@ -64,7 +63,7 @@ def local_path(document: str) -> tuple[Path | None, str | None]:
 
 
 def _info(the_id: str) -> dict:
-    s = f"<{R}{the_id}>"
+    s = sparql.iri(the_id)
     rows = sparql.select(f"""
 SELECT ?type ?st ?level ?toplevel ?ctrans ?mctrans ?item ?doc ?expr ?exprTop WHERE {{
   {s} a ?type ; <{P}structureType> ?st .
@@ -83,7 +82,7 @@ SELECT ?type ?st ?level ?toplevel ?ctrans ?mctrans ?item ?doc ?expr ?exprTop WHE
 
 
 def _doc_of(transcription_id: str) -> dict:
-    s = f"<{R}{transcription_id}>"
+    s = sparql.iri(transcription_id)
     rows = sparql.select(f"""
 SELECT ?doc ?item WHERE {{
   {s} <{P}hasDocument> ?doc .
@@ -134,7 +133,7 @@ def resolve(the_id: str) -> Resolution:
     if kind == "expression":
         rows = sparql.select(f"""
 SELECT ?i ?t ?doc ?o WHERE {{
-  <{R}{the_id}> <{P}hasStructureItem> ?i .
+  {sparql.iri(the_id)} <{P}hasStructureItem> ?i .
   ?i <{P}hasCanonicalManifestation>/<{P}hasCanonicalTranscription> ?t .
   OPTIONAL {{ ?t <{P}hasDocument> ?doc }}
   OPTIONAL {{ ?i <{P}totalOrderNumber> ?o }}

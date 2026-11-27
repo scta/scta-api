@@ -1,0 +1,375 @@
+{
+  "@context": {
+    "sctar": "http://scta.info/resource/",
+    "sctap": "http://scta.info/property/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "ldp": "http://www.w3.org/ns/ldp#",
+    "role": "http://www.loc.gov/loc.terms/relators/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dc:language": {
+      "@container": "@set"
+    },
+    "dc:title": {
+      "@container": "@set"
+    },
+    "dcterms:isPartOf": {
+      "@container": "@set"
+    },
+    "ldp:inbox": {
+      "@container": "@set"
+    },
+    "role:AUT": {
+      "@container": "@set"
+    },
+    "sctap:hasCanonicalTranscription": {
+      "@container": "@set"
+    },
+    "sctap:hasSlug": {
+      "@container": "@set"
+    },
+    "sctap:hasStructureBlock": {
+      "@container": "@set"
+    },
+    "sctap:hasTranscription": {
+      "@container": "@set"
+    },
+    "sctap:isManifestationOf": {
+      "@container": "@set"
+    },
+    "sctap:isPartOfTopLevelManifestation": {
+      "@container": "@set"
+    },
+    "sctap:level": {
+      "@container": "@set"
+    },
+    "sctap:shortId": {
+      "@container": "@set"
+    },
+    "sctap:structureType": {
+      "@container": "@set"
+    }
+  },
+  "@id": "http://scta.info/resource/lectio1/critical",
+  "@type": [
+    "sctar:manifestation"
+  ],
+  "dc:language": [
+    "la"
+  ],
+  "dc:title": [
+    "Lectio 1, De fide [Critical]"
+  ],
+  "dcterms:isPartOf": [
+    {
+      "@id": "http://scta.info/resource/pp-deFide/critical",
+      "dc:title": [
+        "de Fide Critical Edition (Born Digital)"
+      ]
+    }
+  ],
+  "ldp:inbox": [
+    {
+      "@id": "http://inbox.scta.info/notifications?resourceid=http://scta.info/resource/lectio1/critical"
+    }
+  ],
+  "role:AUT": [
+    {
+      "@id": "http://scta.info/resource/peter-plaoul",
+      "dc:title": [
+        "Peter Plaoul"
+      ]
+    }
+  ],
+  "sctap:hasCanonicalTranscription": [
+    {
+      "@id": "http://scta.info/resource/lectio1/critical/transcription",
+      "dc:title": [
+        "Lectio 1, de Fide"
+      ]
+    }
+  ],
+  "sctap:hasSlug": [
+    "critical"
+  ],
+  "sctap:hasStructureBlock": [
+    {
+      "@id": "http://scta.info/resource/l1-acfefv/critical",
+      "dc:title": [
+        "Resource l1-acfefv in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-airqip/critical",
+      "dc:title": [
+        "Resource l1-airqip in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ampeno/critical",
+      "dc:title": [
+        "Resource l1-ampeno in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-apaeis/critical",
+      "dc:title": [
+        "Resource l1-apaeis in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-chpnpn/critical",
+      "dc:title": [
+        "Resource l1-chpnpn in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/critical",
+      "dc:title": [
+        "Resource l1-cpspfs in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ctindr/critical",
+      "dc:title": [
+        "Resource l1-ctindr in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eehnhf/critical",
+      "dc:title": [
+        "Resource l1-eehnhf in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eipdlt/critical",
+      "dc:title": [
+        "Resource l1-eipdlt in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsfss/critical",
+      "dc:title": [
+        "Resource l1-eqsfss in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsosp/critical",
+      "dc:title": [
+        "Resource l1-eqsosp in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsqre/critical",
+      "dc:title": [
+        "Resource l1-eqsqre in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-equeri/critical",
+      "dc:title": [
+        "Resource l1-equeri in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-itfeii/critical",
+      "dc:title": [
+        "Resource l1-itfeii in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ivafes/critical",
+      "dc:title": [
+        "Resource l1-ivafes in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-osqrnr/critical",
+      "dc:title": [
+        "Resource l1-osqrnr in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pirfes/critical",
+      "dc:title": [
+        "Resource l1-pirfes in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pivqep/critical",
+      "dc:title": [
+        "Resource l1-pivqep in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pqeqra/critical",
+      "dc:title": [
+        "Resource l1-pqeqra in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pveain/critical",
+      "dc:title": [
+        "Resource l1-pveain in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qailaa/critical",
+      "dc:title": [
+        "Resource l1-qailaa in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qeeppn/critical",
+      "dc:title": [
+        "Resource l1-qeeppn in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qpehio/critical",
+      "dc:title": [
+        "Resource l1-qpehio in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qqsdai/critical",
+      "dc:title": [
+        "Resource l1-qqsdai in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qrpcdi/critical",
+      "dc:title": [
+        "Resource l1-qrpcdi in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qsqfrf/critical",
+      "dc:title": [
+        "Resource l1-qsqfrf in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-rahrah/critical",
+      "dc:title": [
+        "Resource l1-rahrah in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-scoesi/critical",
+      "dc:title": [
+        "Resource l1-scoesi in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-scosec/critical",
+      "dc:title": [
+        "Resource l1-scosec in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-senpht/critical",
+      "dc:title": [
+        "Resource l1-senpht in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-shoatd/critical",
+      "dc:title": [
+        "Resource l1-shoatd in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-spciaf/critical",
+      "dc:title": [
+        "Resource l1-spciaf in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqfes/critical",
+      "dc:title": [
+        "Resource l1-ssqfes in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqper/critical",
+      "dc:title": [
+        "Resource l1-ssqper in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqsdd/critical",
+      "dc:title": [
+        "Resource l1-ssqsdd in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-strefm/critical",
+      "dc:title": [
+        "Resource l1-strefm in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-tsqnee/critical",
+      "dc:title": [
+        "Resource l1-tsqnee in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-tvaaec/critical",
+      "dc:title": [
+        "Resource l1-tvaaec in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-uaqriv/critical",
+      "dc:title": [
+        "Resource l1-uaqriv in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-usaafe/critical",
+      "dc:title": [
+        "Resource l1-usaafe in Critical"
+      ]
+    }
+  ],
+  "sctap:hasTranscription": [
+    {
+      "@id": "http://scta.info/resource/lectio1/critical/transcription",
+      "dc:title": [
+        "Lectio 1, de Fide"
+      ]
+    }
+  ],
+  "sctap:isManifestationOf": [
+    {
+      "@id": "http://scta.info/resource/lectio1",
+      "dc:title": [
+        "Lectio 1, De fide"
+      ]
+    }
+  ],
+  "sctap:isPartOfTopLevelManifestation": [
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/critical",
+      "dc:title": [
+        "Sentences Commentary, Critical Edition (Born Digital)"
+      ]
+    }
+  ],
+  "sctap:level": [
+    "3"
+  ],
+  "sctap:shortId": [
+    "lectio1/critical"
+  ],
+  "sctap:structureType": [
+    {
+      "@id": "http://scta.info/resource/structureItem"
+    }
+  ]
+}

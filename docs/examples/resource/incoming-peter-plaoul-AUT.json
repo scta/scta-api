@@ -1,0 +1,60 @@
+{
+  "@context": {
+    "sctar": "http://scta.info/resource/",
+    "sctap": "http://scta.info/property/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "ldp": "http://www.w3.org/ns/ldp#",
+    "role": "http://www.loc.gov/loc.terms/relators/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dc:title": {
+      "@container": "@set"
+    }
+  },
+  "@id": "http://scta.info/resource/peter-plaoul",
+  "property": "role:AUT",
+  "type": "sctar:expression",
+  "limit": 5,
+  "offset": 0,
+  "items": [
+    {
+      "@id": "http://scta.info/resource/deIncarnatione",
+      "property": "role:AUT",
+      "dc:title": [
+        "de Incarnatione"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1",
+      "property": "role:AUT",
+      "dc:title": [
+        "Lectio 1, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio10",
+      "property": "role:AUT",
+      "dc:title": [
+        "Lectio 10, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio100",
+      "property": "role:AUT",
+      "dc:title": [
+        "Lectio 100, de Libertate"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio101",
+      "property": "role:AUT",
+      "dc:title": [
+        "Lectio 101, de Libertate"
+      ]
+    }
+  ],
+  "next": "https://scta.info/api/resource/v1/incoming/peter-plaoul?limit=5&offset=5&property=role:AUT&type=sctar:expression"
+}

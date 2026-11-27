@@ -4,9 +4,10 @@ Several SCTA APIs in one app, each a router over a shared core. It replaces scta
 parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where this fits in the ecosystem.
 (Started as scta-text-service; renamed 2026-11-27 when OAI-PMH and the resource API were added to its scope.)
 
-- **core**: `sparql.py` (SPARQL client), `resolve.py` (SCTA id → TEI documents/elements, through the
+- **core**: `sparql.py` (SPARQL client; `sparql.iri(id)` is the only way an id goes into a query), `resolve.py` (SCTA id → TEI documents/elements, through the
   graph's `hasDocument`), `extract.py` (the TEI → text element rules), `nav.py` (the hasPart tree),
-  `text.py` (text units under a profile), `web.py` (link origin).
+  `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions),
+  `web.py` (link origin).
 - **routers** (`routers/`), each serving its full public path:
   - `text.py` at `/api/text/v1`: `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
@@ -17,7 +18,11 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   - `oai.py` at `/oai`: OAI-PMH 2.0 (Dublin Core records of the `scta` work group's expressions). Identifiers,
     setSpec, format and datestamps are kept exactly as scta-site served them, for WorldCat; the protocol bugs
     are fixed (`docs/oai.md`). Check against the live service: `scripts/oai_parity.py`.
-  - Planned: the resource API (the data behind `scta.info/resource/<id>`), then DTS.
+  - `resource.py` at `/api/resource/v1` (`/resources/{id}` in JSON-LD/Turtle/RDF-XML/N-Triples, `/incoming/{id}`)
+    **and the SCTA URIs themselves**, `/resource/{id}`: 200 with content negotiation, no redirect; text/html is
+    proxied to the HTML client at `SCTA_HTML_ORIGIN` (scta-site2). The JSON-LD shape is a contract with
+    scta-site2: `docs/resource-api.md`, examples in `docs/examples/resource/`. Change the doc first.
+  - Planned: DTS.
 - **`SCTA_APIS`** (comma-separated, default all) chooses which routers a deployment serves, so an API can
   later run as its own Nomad job from the same image. `app.py` refuses unknown names.
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's

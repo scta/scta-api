@@ -24,7 +24,7 @@ class Target:
 
 
 def _csv_query(tid: str) -> str:
-    s = f"<{R}{tid}>"
+    s = sparql.iri(tid)
     return f"""
   SELECT ?type ?item ?topLevelTranscription ?level
   WHERE {{
@@ -37,7 +37,7 @@ def _csv_query(tid: str) -> str:
 
 
 def _canonical_query(eid: str) -> str:
-    s = f"<{R}{eid}>"
+    s = sparql.iri(eid)
     item = (f"?eitem <{P}longTitle> ?itemTitle . ?eitem <{P}hasCanonicalManifestation> ?mitem . "
             f"?mitem <{P}hasCanonicalTranscription> ?item . ?eitem <{P}totalOrderNumber> ?totalOrder .")
     return f"""
@@ -98,10 +98,18 @@ def _render(targets: list[Target], opts: Options, fmt: str) -> str:
 def csv(transcription_id: str, quote: str = "true", pct: str = "false", fmt: str = "json") -> str:
     """GET /csv/<transcriptionid> (csv.xq). `fmt` is the XQuery's `format`: only 'text' changes anything."""
     opts = Options(quotes=quote == "true", punctuation=pct == "true")
-    return _render(_targets(transcription_id, sparql.select(_csv_query(transcription_id))), opts, fmt)
+    try:
+        rows = sparql.select(_csv_query(transcription_id))
+    except sparql.NotFound:  # an id that can't be an IRI: no rows, as for any unknown id
+        rows = []
+    return _render(_targets(transcription_id, rows), opts, fmt)
 
 
 def csv_canonical(eid: str, quote: str = "true", pct: str = "false", fmt: str = "json") -> str:
     """GET /doc/csv-canonical.xq?eid= (csv-canonical.xq). In practice it only works for top-level expressions."""
     opts = Options(quotes=quote == "true", punctuation=pct == "true", amp_to_et=True)
-    return _render(_targets(eid, sparql.select(_canonical_query(eid))), opts, fmt)
+    try:
+        rows = sparql.select(_canonical_query(eid))
+    except sparql.NotFound:  # an id that can't be an IRI: no rows, as for any unknown id
+        rows = []
+    return _render(_targets(eid, rows), opts, fmt)

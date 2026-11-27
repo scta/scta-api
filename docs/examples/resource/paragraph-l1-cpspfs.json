@@ -1,0 +1,315 @@
+{
+  "@context": {
+    "sctar": "http://scta.info/resource/",
+    "sctap": "http://scta.info/property/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "ldp": "http://www.w3.org/ns/ldp#",
+    "role": "http://www.loc.gov/loc.terms/relators/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dc:title": {
+      "@container": "@set"
+    },
+    "dcterms:isPartOf": {
+      "@container": "@set"
+    },
+    "ldp:inbox": {
+      "@container": "@set"
+    },
+    "sctap:expressionType": {
+      "@container": "@set"
+    },
+    "sctap:hasCanonicalManifestation": {
+      "@container": "@set"
+    },
+    "sctap:hasManifestation": {
+      "@container": "@set"
+    },
+    "sctap:hasStructureElement": {
+      "@container": "@set"
+    },
+    "sctap:isMemberOf": {
+      "@container": "@set"
+    },
+    "sctap:isPartOfStructureItem": {
+      "@container": "@set"
+    },
+    "sctap:isPartOfTopLevelExpression": {
+      "@container": "@set"
+    },
+    "sctap:isRelatedTo": {
+      "@container": "@set"
+    },
+    "sctap:level": {
+      "@container": "@set"
+    },
+    "sctap:longTitle": {
+      "@container": "@set"
+    },
+    "sctap:mentions": {
+      "@container": "@set"
+    },
+    "sctap:next": {
+      "@container": "@set"
+    },
+    "sctap:paragraphNumber": {
+      "@container": "@set"
+    },
+    "sctap:previous": {
+      "@container": "@set"
+    },
+    "sctap:quotes": {
+      "@container": "@set"
+    },
+    "sctap:sectionOrderNumber": {
+      "@container": "@set"
+    },
+    "sctap:shortId": {
+      "@container": "@set"
+    },
+    "sctap:status": {
+      "@container": "@set"
+    },
+    "sctap:structureType": {
+      "@container": "@set"
+    },
+    "sctap:totalOrderNumber": {
+      "@container": "@set"
+    }
+  },
+  "@id": "http://scta.info/resource/l1-cpspfs",
+  "@type": [
+    "sctar:expression"
+  ],
+  "dc:title": [
+    "Paragraph l1-cpspfs"
+  ],
+  "dcterms:isPartOf": [
+    {
+      "@id": "http://scta.info/resource/l1-Dd1e126",
+      "dc:title": [
+        "Quaestio"
+      ]
+    }
+  ],
+  "ldp:inbox": [
+    {
+      "@id": "http://inbox.scta.info/notifications?resourceid=http://scta.info/resource/l1-cpspfs"
+    }
+  ],
+  "sctap:expressionType": [
+    {
+      "@id": "http://scta.info/resource/paragraph"
+    }
+  ],
+  "sctap:hasCanonicalManifestation": [
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/critical",
+      "dc:title": [
+        "Resource l1-cpspfs in Critical"
+      ]
+    }
+  ],
+  "sctap:hasManifestation": [
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/cod-mmppdi",
+      "dc:title": [
+        "Resource l1-cpspfs in France, Montmorot, ms 32"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/critical",
+      "dc:title": [
+        "Resource l1-cpspfs in Critical"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/reims",
+      "dc:title": [
+        "Resource l1-cpspfs in Reims"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/sorb",
+      "dc:title": [
+        "Resource l1-cpspfs in Sorbonne"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/svict",
+      "dc:title": [
+        "Resource l1-cpspfs in St. Victor"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/vat",
+      "dc:title": [
+        "Resource l1-cpspfs in Vatican"
+      ]
+    }
+  ],
+  "sctap:hasStructureElement": [
+    {
+      "@id": "http://scta.info/resource/l1-Nadfsfs",
+      "dc:title": [
+        "Structure Element l1-Nadfsfs"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-Qmdtmoc",
+      "dc:title": [
+        "Structure Element l1-Qmdtmoc"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-Rd1e136",
+      "dc:title": [
+        "Structure Element l1-Rd1e136"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1-N-2",
+      "dc:title": [
+        "Structure Element lectio1-N-2"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1-R-2",
+      "dc:title": [
+        "Structure Element lectio1-R-2"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1-T-1",
+      "dc:title": [
+        "Structure Element lectio1-T-1"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1-T-2",
+      "dc:title": [
+        "Structure Element lectio1-T-2"
+      ]
+    }
+  ],
+  "sctap:isMemberOf": [
+    {
+      "@id": "http://scta.info/resource/l1-Dd1e126",
+      "dc:title": [
+        "Quaestio"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1",
+      "dc:title": [
+        "Lectio 1, De fide"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary",
+      "dc:title": [
+        "Sentences Commentary"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deFide",
+      "dc:title": [
+        "de Fide"
+      ]
+    }
+  ],
+  "sctap:isPartOfStructureItem": [
+    {
+      "@id": "http://scta.info/resource/lectio1",
+      "dc:title": [
+        "Lectio 1, De fide"
+      ]
+    }
+  ],
+  "sctap:isPartOfTopLevelExpression": [
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary",
+      "dc:title": [
+        "Sentences Commentary"
+      ]
+    }
+  ],
+  "sctap:isRelatedTo": [
+    {
+      "@id": "http://scta.info/resource/ppr-l1-cpspfs",
+      "dc:title": [
+        "Paragraph ppr-l1-cpspfs"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/ppra-l1-cpspfs",
+      "dc:title": [
+        "Paragraph ppra-l1-cpspfs"
+      ]
+    }
+  ],
+  "sctap:level": [
+    "5"
+  ],
+  "sctap:longTitle": [
+    "Commentarius in libros Sententiarum, de Fide, Lectio 1, de Fide, Quaestio, Paragraph l1-cpspfs"
+  ],
+  "sctap:mentions": [
+    {
+      "@id": "http://scta.info/resource/Lombard",
+      "dc:title": [
+        "Peter Lombard"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/Sentences"
+    }
+  ],
+  "sctap:next": [
+    {
+      "@id": "http://scta.info/resource/l1-eipdlt",
+      "dc:title": [
+        "Paragraph l1-eipdlt"
+      ]
+    }
+  ],
+  "sctap:paragraphNumber": [
+    "1"
+  ],
+  "sctap:previous": [
+    {
+      "@id": "http://scta.info/resource/",
+      "dc:title": [
+        "Liber 1"
+      ]
+    }
+  ],
+  "sctap:quotes": [
+    {
+      "@id": "http://scta.info/resource/pll1prol-qifacc",
+      "dc:title": [
+        "Paragraph pll1prol-qifacc"
+      ]
+    }
+  ],
+  "sctap:sectionOrderNumber": [
+    "0001"
+  ],
+  "sctap:shortId": [
+    "l1-cpspfs"
+  ],
+  "sctap:status": [
+    "draft"
+  ],
+  "sctap:structureType": [
+    {
+      "@id": "http://scta.info/resource/structureBlock"
+    }
+  ],
+  "sctap:totalOrderNumber": [
+    "0001"
+  ]
+}

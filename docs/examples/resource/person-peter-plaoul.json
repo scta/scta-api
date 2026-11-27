@@ -1,0 +1,111 @@
+{
+  "@context": {
+    "sctar": "http://scta.info/resource/",
+    "sctap": "http://scta.info/property/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "ldp": "http://www.w3.org/ns/ldp#",
+    "role": "http://www.loc.gov/loc.terms/relators/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dc:description": {
+      "@container": "@set"
+    },
+    "dc:title": {
+      "@container": "@set"
+    },
+    "owl:sameAs": {
+      "@container": "@set"
+    },
+    "sctap:dateOfBirth": {
+      "@container": "@set"
+    },
+    "sctap:dateOfDeath": {
+      "@container": "@set"
+    },
+    "sctap:hasInstance": {
+      "@container": "@set"
+    },
+    "sctap:personType": {
+      "@container": "@set"
+    },
+    "sctap:shortId": {
+      "@container": "@set"
+    }
+  },
+  "@id": "http://scta.info/resource/peter-plaoul",
+  "@type": [
+    "sctar:person"
+  ],
+  "dc:description": [
+    "Bishop of Senlis; philosopher"
+  ],
+  "dc:title": [
+    "Peter Plaoul"
+  ],
+  "owl:sameAs": [
+    {
+      "@id": "http://dbpedia.org/resource/Peter_Plaoul"
+    },
+    {
+      "@id": "http://www.wikidata.org/entity/Q7176408"
+    }
+  ],
+  "sctap:dateOfBirth": [
+    "1353"
+  ],
+  "sctap:dateOfDeath": [
+    "1415"
+  ],
+  "sctap:hasInstance": [
+    {
+      "@id": "http://scta.info/resource/lectio134-N-30",
+      "dc:title": [
+        "Structure Element lectio134-N-30"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/lectio55-N-10",
+      "dc:title": [
+        "Structure Element lectio55-N-10"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/ppr-lectio26-N-27",
+      "dc:title": [
+        "Structure Element ppr-lectio26-N-27"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/ppr-lectio43-N-7",
+      "dc:title": [
+        "Structure Element ppr-lectio43-N-7"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/ppr-lectio55-N-9",
+      "dc:title": [
+        "Structure Element ppr-lectio55-N-9"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/ppra-lectio55-N-5",
+      "dc:title": [
+        "Structure Element ppra-lectio55-N-5"
+      ]
+    }
+  ],
+  "sctap:personType": [
+    {
+      "@id": "http://scta.info/resource/scholastic",
+      "dc:title": [
+        "Scholastic"
+      ]
+    }
+  ],
+  "sctap:shortId": [
+    "peter-plaoul"
+  ]
+}

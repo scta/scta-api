@@ -1,0 +1,402 @@
+{
+  "@context": {
+    "sctar": "http://scta.info/resource/",
+    "sctap": "http://scta.info/property/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "ldp": "http://www.w3.org/ns/ldp#",
+    "role": "http://www.loc.gov/loc.terms/relators/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dc:title": {
+      "@container": "@set"
+    },
+    "ldp:inbox": {
+      "@container": "@set"
+    },
+    "role:AUT": {
+      "@container": "@set"
+    },
+    "role:EDT": {
+      "@container": "@set"
+    },
+    "sctap:hasDocument": {
+      "@container": "@set"
+    },
+    "sctap:hasStructureBlock": {
+      "@container": "@set"
+    },
+    "sctap:hasXML": {
+      "@container": "@set"
+    },
+    "sctap:hash": {
+      "@container": "@set"
+    },
+    "sctap:isHeadTranscription": {
+      "@container": "@set"
+    },
+    "sctap:isPartOfTopLevelTranscription": {
+      "@container": "@set"
+    },
+    "sctap:isTranscriptionOf": {
+      "@container": "@set"
+    },
+    "sctap:isVersionDefault": {
+      "@container": "@set"
+    },
+    "sctap:level": {
+      "@container": "@set"
+    },
+    "sctap:plaintext": {
+      "@container": "@set"
+    },
+    "sctap:shortId": {
+      "@container": "@set"
+    },
+    "sctap:status": {
+      "@container": "@set"
+    },
+    "sctap:structureType": {
+      "@container": "@set"
+    },
+    "sctap:transcriptionType": {
+      "@container": "@set"
+    },
+    "sctap:versionLabel": {
+      "@container": "@set"
+    },
+    "sctap:versionOrderNumber": {
+      "@container": "@set"
+    }
+  },
+  "@id": "http://scta.info/resource/lectio1/critical/transcription",
+  "@type": [
+    "sctar:transcription"
+  ],
+  "dc:title": [
+    "Lectio 1, de Fide"
+  ],
+  "ldp:inbox": [
+    {
+      "@id": "http://inbox.scta.info/notifications?resourceid=http://scta.info/resource/lectio1/critical/transcription"
+    }
+  ],
+  "role:AUT": [
+    {
+      "@id": "http://scta.info/resource/peter-plaoul",
+      "dc:title": [
+        "Peter Plaoul"
+      ]
+    }
+  ],
+  "role:EDT": [
+    "Jeffrey C. Witt"
+  ],
+  "sctap:hasDocument": [
+    {
+      "@id": "https://github.com/scta-texts/plaoulcommentary/raw/master/lectio1/lectio1.xml"
+    }
+  ],
+  "sctap:hasStructureBlock": [
+    {
+      "@id": "http://scta.info/resource/l1-acfefv/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-acfefv/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-airqip/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-airqip/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ampeno/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-ampeno/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-apaeis/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-apaeis/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-chpnpn/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-chpnpn/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-cpspfs/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ctindr/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-ctindr/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eehnhf/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-eehnhf/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eipdlt/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-eipdlt/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsfss/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-eqsfss/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsosp/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-eqsosp/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsqre/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-eqsqre/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-equeri/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-equeri/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-itfeii/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-itfeii/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ivafes/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-ivafes/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-osqrnr/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-osqrnr/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pirfes/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-pirfes/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pivqep/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-pivqep/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pqeqra/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-pqeqra/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pveain/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-pveain/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qailaa/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-qailaa/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qeeppn/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-qeeppn/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qpehio/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-qpehio/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qqsdai/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-qqsdai/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qrpcdi/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-qrpcdi/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qsqfrf/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-qsqfrf/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-rahrah/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-rahrah/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-scoesi/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-scoesi/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-scosec/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-scosec/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-senpht/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-senpht/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-shoatd/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-shoatd/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-spciaf/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-spciaf/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqfes/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-ssqfes/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqper/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-ssqper/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqsdd/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-ssqsdd/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-strefm/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-strefm/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-tsqnee/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-tsqnee/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-tvaaec/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-tvaaec/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-uaqriv/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-uaqriv/critical/transcription"
+      ]
+    },
+    {
+      "@id": "http://scta.info/resource/l1-usaafe/critical/transcription",
+      "dc:title": [
+        "Paragraph l1-usaafe/critical/transcription"
+      ]
+    }
+  ],
+  "sctap:hasXML": [
+    {
+      "@id": "http://exist.scta.info/exist/apps/scta-app/document/lectio1/critical/transcription"
+    }
+  ],
+  "sctap:hash": [
+    "transcription"
+  ],
+  "sctap:isHeadTranscription": [
+    "true"
+  ],
+  "sctap:isPartOfTopLevelTranscription": [
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary/critical/transcription",
+      "dc:title": [
+        "Sentences Commentary, Critical Edition (Born Digital), transcription"
+      ]
+    }
+  ],
+  "sctap:isTranscriptionOf": [
+    {
+      "@id": "http://scta.info/resource/lectio1/critical",
+      "dc:title": [
+        "Lectio 1, De fide [Critical]"
+      ]
+    }
+  ],
+  "sctap:isVersionDefault": [
+    "true"
+  ],
+  "sctap:level": [
+    "3"
+  ],
+  "sctap:plaintext": [
+    {
+      "@id": "http://scta.lombardpress.org/text/plaintext/lectio1/critical/transcription"
+    }
+  ],
+  "sctap:shortId": [
+    "lectio1/critical/transcription"
+  ],
+  "sctap:status": [
+    "draft"
+  ],
+  "sctap:structureType": [
+    {
+      "@id": "http://scta.info/resource/structureItem"
+    }
+  ],
+  "sctap:transcriptionType": [
+    "critical"
+  ],
+  "sctap:versionLabel": [
+    "head-dev"
+  ],
+  "sctap:versionOrderNumber": [
+    "0001"
+  ]
+}
