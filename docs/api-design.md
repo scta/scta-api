@@ -39,10 +39,16 @@ SCTA text API is the opposite: **it assumes the SCTA model and makes the common 
 5. **What counts as "the text" is a named profile.** Only `plain` exists so far. Options:
    `quotes=include|exclude`, `punctuation=keep|strip`.
 6. **Bulk is allowed:** a whole work in one request (all of Plaoul, 4,532 paragraphs, takes about 1.5 s).
-7. **Browsing the hierarchy is DTS's job**, not this API's. This API answers "give me the text of X".
+7. **`/texts` always returns text and `/nav` always returns structure** (decided 2026-11-27). This revises an
+   earlier idea that browsing belonged only to DTS. `/nav` is the SCTA-shaped way to walk the archive and find
+   the ids to ask `/texts` for. It replaces what the old `scta.info/csv/<id>` JSON listings did under a
+   misleading name. DTS's Navigation can later be built on the same code.
 
 ```
 GET /                       → description of the API (parameters, examples)
+GET /nav/{id}               → the resource, its parent, its children, its manifestations/transcriptions
+GET /nav/{id}?children=items        → every structure item of a work (the old scta.info/csv/<work> listing)
+GET /nav/scta?children=expressions  → every work in the archive (the old scta.info/csv/scta listing)
 GET /texts/{id}             → json
 GET /texts/{id}?format=csv&punctuation=strip&quotes=exclude
 GET /texts/l1-cpspfs/reims/transcription?format=xml
@@ -58,6 +64,34 @@ JSON:
              "text": "Circa prologum Sententiarum ..."}],
   "missing": ["<documents the graph lists but the local clones don't have>"] }
 ```
+
+### `/nav`
+
+The graph's `dcterms:hasPart`/`isPartOf` form one tree at every level: `scta` → work groups → works →
+parts (books, …) → items → divisions → paragraphs. Manifestations and transcriptions have parallel trees.
+
+```json
+{ "id": "plaoulcommentary", "title": "Sentences Commentary", "type": "expression",
+  "structureType": "structureCollection", "level": 1,
+  "nav": ".../nav/plaoulcommentary", "text": ".../texts/plaoulcommentary",
+  "parent": {"id": "sententiae", "title": "Sentences Commentaries", "type": "workGroup", "nav": ".../nav/sententiae"},
+  "childrenType": "parts",
+  "children": [{"id": "pp-principia", "title": "Principia", "type": "expression", "structureType": "structureCollection",
+                "level": 2, "nav": "...", "text": "..."}, ...],
+  "manifestations": [{"id": "plaoulcommentary/critical", "canonical": true, "nav": "...", "text": "..."}, ...] }
+```
+
+- `children=parts` (default): the direct parts. `items`: every structure item of a work or collection.
+  `expressions`: every work of a work group.
+- Children are in `totalOrderNumber` order; transcriptions and manifestations use their expression's.
+- Every entry links to `/nav`, and to `/texts` when it has text (work groups don't).
+- An expression lists its manifestations, and a manifestation its transcriptions, with the canonical one marked.
+- Links use `SCTA_PUBLIC_BASE` if set; otherwise they're built from the request and the
+  `X-Forwarded-Proto/Host/Prefix` headers Traefik sends, so they come out as `https://scta.info/api/text/v1/...`
+  when deployed and `http://localhost:8010/...` locally.
+- The graph sometimes names a child it knows nothing else about (e.g. `lectio56` in
+  `plaoulcommentary?children=items`: no type, no title, no text). Such children are listed last, as type
+  `resource`, without a text link.
 
 A unit's `transcription` is the item-level transcription it was read from, even when a division or
 paragraph was requested.

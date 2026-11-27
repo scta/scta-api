@@ -15,13 +15,12 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
-from . import legacy, text
+from . import config, legacy, nav, text
 from .resolve import NotFound, resolve
 
 app = FastAPI(title="SCTA text service")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 
-PUBLIC_BASE = "https://scta.info/api/text/v1"
 FORMATS = {"json": "application/json", "csv": "text/csv", "txt": "text/plain", "xml": "application/tei+xml"}
 
 
@@ -30,23 +29,41 @@ def health():
     return {"ok": True}
 
 
+def base_url(request: Request) -> str:
+    if config.PUBLIC_BASE:
+        return config.PUBLIC_BASE.rstrip("/")
+    h = request.headers
+    scheme = h.get("x-forwarded-proto", request.url.scheme)
+    host = h.get("x-forwarded-host", h.get("host", request.url.netloc))
+    return f"{scheme}://{host}{h.get('x-forwarded-prefix', '').rstrip('/')}"
+
+
 @app.get("/")
-def index():
+def index(request: Request):
+    base = base_url(request)
     return {
         "service": "SCTA text API",
         "version": "v1",
         "description": "The text of any SCTA resource (work, collection, item, division, paragraph; expression, "
                        "manifestation or transcription), by its SCTA id. An expression means its canonical "
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
-        "texts": f"{PUBLIC_BASE}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
-        "examples": [f"{PUBLIC_BASE}/texts/plaoulcommentary?format=csv",
-                     f"{PUBLIC_BASE}/texts/lectio1/reims/transcription",
-                     f"{PUBLIC_BASE}/texts/l1-cpspfs?format=txt&punctuation=strip"],
+        "texts": f"{base}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
+        "nav": f"{base}/nav/{{id}}{{?children}}",
+        "examples": [f"{base}/nav/scta",
+                     f"{base}/nav/plaoulcommentary",
+                     f"{base}/nav/plaoulcommentary?children=items",
+                     f"{base}/texts/plaoulcommentary?format=csv",
+                     f"{base}/texts/lectio1/reims/transcription",
+                     f"{base}/texts/l1-cpspfs?format=txt&punctuation=strip"],
         "parameters": {
             "format": {"values": list(FORMATS), "default": "json (or from the Accept header)"},
             "profile": {"values": text.PROFILES, "default": "plain"},
             "quotes": {"values": ["include", "exclude"], "default": "include"},
             "punctuation": {"values": ["keep", "strip"], "default": "keep"},
+            "children (nav)": {"values": {"parts": "the direct parts, in order",
+                                          "items": "every structure item of a work or collection",
+                                          "expressions": "every work (expression) of a work group, e.g. /nav/scta"},
+                               "default": "parts"},
         },
     }
 
@@ -111,6 +128,40 @@ def texts(
                    **({"temporaryId": True} if u.tmp_id else {})} for u in result.units],
         **({"missing": result.missing} if result.missing else {}),
     })
+
+
+def _entry(n: nav.Node, base: str) -> dict:
+    e = {"id": n.id, "title": n.title, "type": n.type}
+    if n.structure_type:
+        e["structureType"] = n.structure_type
+    if n.level is not None:
+        e["level"] = n.level
+    if n.canonical:
+        e["canonical"] = True
+    e["nav"] = f"{base}/nav/{n.id}"
+    if n.type in nav.TEXT_TYPES:
+        e["text"] = f"{base}/texts/{n.id}"
+    return e
+
+
+@app.get("/nav/{the_id:path}")
+def navigation(the_id: str, request: Request,
+               children: Literal["parts", "items", "expressions"] = "parts"):
+    the_id = the_id.strip("/")
+    base = base_url(request)
+    try:
+        node = nav.node(the_id)
+    except NotFound:
+        raise HTTPException(404, f"no SCTA resource {the_id}") from None
+    out = _entry(node, base)
+    p = nav.parent(the_id)
+    out["parent"] = _entry(p, base) if p else None
+    out["childrenType"] = children
+    out["children"] = [_entry(c, base) for c in nav.children(the_id, children)]
+    vs = nav.versions(the_id, node.type)
+    if vs:
+        out["manifestations" if node.type == "expression" else "transcriptions"] = [_entry(v, base) for v in vs]
+    return out
 
 
 # --- legacy eXist routes ---------------------------------------------------------------------

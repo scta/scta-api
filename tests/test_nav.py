@@ -1,0 +1,50 @@
+"""/nav response shape and links, with the graph lookups replaced by fixed data."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from scta_text_service import app as app_module
+from scta_text_service import nav
+from scta_text_service.resolve import NotFound
+
+WORK = nav.Node("work1", "A Commentary", "expression", "structureCollection", 1)
+GROUP = nav.Node("sententiae", "Sentences Commentaries", "workGroup", None, None)
+BOOK = nav.Node("book1", "Book 1", "expression", "structureCollection", 2)
+DANGLING = nav.Node("ghost", None, "resource", None, None)
+CRIT = nav.Node("work1/critical", "A Commentary [Critical]", "manifestation", "structureCollection", 1, canonical=True)
+
+
+@pytest.fixture
+def client(monkeypatch):
+    def node(the_id):
+        if the_id != "work1":
+            raise NotFound(the_id)
+        return WORK
+    monkeypatch.setattr(nav, "node", node)
+    monkeypatch.setattr(nav, "parent", lambda the_id: GROUP)
+    monkeypatch.setattr(nav, "children", lambda the_id, kind="parts": [BOOK, DANGLING])
+    monkeypatch.setattr(nav, "versions", lambda the_id, kind: [CRIT])
+    return TestClient(app_module.app)
+
+
+def test_nav_shape(client):
+    j = client.get("/nav/work1").json()
+    assert j["text"] == "http://testserver/texts/work1"
+    assert j["parent"] == {"id": "sententiae", "title": "Sentences Commentaries", "type": "workGroup",
+                           "nav": "http://testserver/nav/sententiae"}  # a work group has no text link
+    assert j["children"][0]["nav"] == "http://testserver/nav/book1"
+    assert "text" not in j["children"][1]  # dangling child: no text link
+    assert j["manifestations"][0]["canonical"] is True
+    assert j["childrenType"] == "parts"
+
+
+def test_links_behind_the_traefik_prefix(client):
+    j = client.get("/nav/work1", headers={"x-forwarded-proto": "https", "x-forwarded-host": "scta.info",
+                                          "x-forwarded-prefix": "/api/text/v1"}).json()
+    assert j["nav"] == "https://scta.info/api/text/v1/nav/work1"
+    assert j["text"] == "https://scta.info/api/text/v1/texts/work1"
+
+
+def test_nav_errors(client):
+    assert client.get("/nav/missing").status_code == 404
+    assert client.get("/nav/work1?children=bogus").status_code == 422

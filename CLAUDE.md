@@ -7,8 +7,9 @@ One core, two public APIs, plus compatibility aliases:
 
 - **core**: `sparql.py` (SPARQL client), `resolve.py` (SCTA id → TEI documents/elements, through the
   graph's `hasDocument`), `extract.py` (the TEI → text element rules).
-- **SCTA text API** (`text.py`, `app.py`: `/` and `/texts/{id}`): any SCTA id → its text as units
-  (paragraphs) under a named profile, in json/csv/txt/xml. Public at `https://scta.info/api/text/v1/`
+- **SCTA text API** (`text.py`, `nav.py`, `app.py`): `/texts/{id}` gives any SCTA id's text as units
+  (paragraphs) under a named profile, in json/csv/txt/xml. `/nav/{id}` gives structure: the resource,
+  parent, children and manifestations, each linking to `/nav` and `/texts`. Public at `https://scta.info/api/text/v1/`
   (Traefik strips the prefix, like scta-interpretation). Design and decisions: `docs/api-design.md`.
 - **DTS 1.0**: next, after the text API. The first sketch is in `docs/api-design.md`.
 - **legacy** (`legacy.py`): the old eXist CSV routes at their old paths, reproduced byte for byte
