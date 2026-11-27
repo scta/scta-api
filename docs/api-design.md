@@ -1,63 +1,98 @@
-# API design (draft, 2026-11-27)
+# API design
 
 The service has one core and two public APIs on top of it, plus compatibility aliases:
 
 ```
-                ┌─ SCTA text API   (SCTA's own model; this document)
- core ──────────┼─ DTS 1.0         (the community standard; see the DTS section below)
- resolve + read └─ legacy aliases  (the old eXist/scta.info CSV URLs; see legacy-routes.md)
+                ┌─ SCTA text API   (SCTA's own model; implemented, v1)
+ core ──────────┼─ DTS 1.0         (the community standard; next, after the text API)
+ resolve + read └─ legacy aliases  (the old eXist CSV URLs; see legacy-routes.md)
 ```
 
-- **Core:** given an SCTA id, find the TEI file(s) and element(s) that hold its text (SPARQL + the
-  local scta-texts clones), and turn TEI into text units (`extract.py`).
+- **Core:** `resolve.py` maps an SCTA id to the TEI documents (and elements) that hold its text, using
+  the graph's `hasDocument` URLs. `extract.py` holds the TEI → text rules.
 - **"CSV" is a format, not an API.** The old routes are called "csv", but what they actually do is deliver
   text. Here CSV is one serialization among several.
 
-## The SCTA text API: philosophy (proposal, to discuss)
+## Where it lives
+
+`https://scta.info/api/text/v1/...`, following the convention started by scta-interpretation
+(`/api/interpretation/v1`): a Traefik `PathPrefix` rule on scta.info with a higher priority than
+sctasite's catch-all, and a `stripprefix` middleware, so the app's own routes start at `/`. A `v2` can
+run next to `v1` later. The legacy routes need separate Traefik rules on `exist.scta.info` (and later
+`scta.info/csv`) without prefix stripping.
+
+## The SCTA text API (v1)
 
 DTS is generic: a client that knows nothing about the SCTA walks collections and citation trees. The
 SCTA text API is the opposite: **it assumes the SCTA model and makes the common SCTA requests one call.**
 
-1. **Address by SCTA id, at any level.** A work, book, question/item, paragraph, or a specific
-   manifestation/transcription. The client never needs to know file names or folder layout.
+1. **Address by SCTA id, at any level:** a work, collection, item, division, or paragraph (block); an
+   expression, manifestation, or transcription. The client never needs to know file names or folders.
 2. **Canonical by default.** An expression id means its canonical manifestation → canonical
-   transcription (what scta-scikit wants). Ask for a manifestation or transcription id to get a specific one.
-3. **The unit is the paragraph, with its SCTA id.** Every format serializes the same list of
-   (paragraph id, text, + context such as item and top-level), so changing the format never changes the content.
-4. **Formats:** `txt`, `csv` (real RFC 4180, with a header row), `json`, and `xml` (the TEI of the
-   requested element itself). Chosen by `?format=` or the `Accept` header.
-5. **What counts as "the text" is a named, documented profile**, not a pile of flags. For example, `plain`
-   (today's rules: drop apparatus readings, notes, bibl, orig, heads; keep lemma corrections) with
-   explicit options such as `quotes=include|exclude` and `punctuation=keep|strip`. The old behavior is
-   one profile among others, so it never needs special-casing.
-6. **Bulk is allowed.** A whole work in one request (DTS has no batch requests), and probably
-   precomputed per-work downloads so that scta-scikit's corpus build is a file download.
+   transcription. For a collection, each item's *own* canonical transcription (items can differ).
+   Ask for a manifestation or transcription id to get that one.
+3. **The unit is the paragraph, with its SCTA id.** Every format serializes the same list of units
+   (id, item, transcription, text), so changing the format never changes the content.
+4. **Formats:** `json` (default), `csv` (RFC 4180 with a header), `txt` (one unit per line), and `xml`
+   (the TEI itself: the requested element, the item's whole document, or a `<teiCorpus>` for a
+   collection). Chosen by `?format=` or the `Accept` header.
+5. **What counts as "the text" is a named profile.** Only `plain` exists so far. Options:
+   `quotes=include|exclude`, `punctuation=keep|strip`.
+6. **Bulk is allowed:** a whole work in one request (all of Plaoul, 4,532 paragraphs, takes about 1.5 s).
 7. **Browsing the hierarchy is DTS's job**, not this API's. This API answers "give me the text of X".
 
-Sketch:
-
 ```
-GET /text/{id}?format=csv&profile=plain&quotes=exclude&punctuation=strip
-GET /text/{id}?format=json            → [{ "id": "l1-cpspfs", "item": "lectio1", "toplevel": "plaoulcommentary", "text": "..." }, ...]
-GET /text/{id}?format=xml             → the TEI element
+GET /                       → description of the API (parameters, examples)
+GET /texts/{id}             → json
+GET /texts/{id}?format=csv&punctuation=strip&quotes=exclude
+GET /texts/l1-cpspfs/reims/transcription?format=xml
 ```
 
-Open questions:
-- [ ] Base path. `scta.info/text/...` collides with the `http://scta.info/text/` URI namespace that
-      scta-site uses. Options: `scta.info/api/text/...` + `scta.info/api/dts/...`, or `api.scta.info`.
-- [ ] Which profiles do we need besides `plain`? (e.g. one that keeps notes, or one with expanded
-      abbreviations/normalized orthography for NLP.)
-- [ ] Paragraphs without an `xml:id` (eXist invented unstable `tmp:` ids): give them stable ids
-      (`<parent-id>:p<n>`?), or treat them as data errors to fix in scta-texts?
-- [ ] Nested `<p>` (e.g. a `<p>` inside a `<note>`) currently becomes its own row, even though notes are
-      dropped. Keep that, or fix it in the new profile?
+JSON:
+
+```json
+{ "id": "l1-Dd1e126", "type": "expression", "structureType": "structureDivision",
+  "toplevel": "plaoulcommentary", "transcription": "l1-Dd1e126/critical/transcription",
+  "profile": "plain", "options": {"quotes": "include", "punctuation": "keep"},
+  "units": [{"id": "l1-cpspfs", "item": "lectio1", "transcription": "lectio1/critical/transcription",
+             "text": "Circa prologum Sententiarum ..."}],
+  "missing": ["<documents the graph lists but the local clones don't have>"] }
+```
+
+A unit's `transcription` is the item-level transcription it was read from, even when a division or
+paragraph was requested.
+
+### The `plain` profile
+
+- **Left out:** `rdg`, `note`, `bibl`, `orig`, `head`, `lb`; `corr` unless inside a `<lem>`. These are the
+  eXist rules, kept as they were.
+- **Clean-up** (different from eXist): whitespace trimmed and collapsed; `&` → `et`; `¶` removed; `/` kept
+  (in this data it sits between words); with punctuation kept, no space before `, . ; : ? ! ) ]`, and
+  quotations marked `"..."`; with punctuation stripped, everything but letters and digits becomes a space.
+- **Units:** the outermost `<p>`s only. A `<p>` inside another `<p>` or inside a dropped element (a
+  note) isn't its own unit. (These shouldn't validate against the LombardPress schema and are probably old data.)
+  An element with no `<p>`s (e.g. a structureElement) is itself the unit.
+- **A `<p>` with no `xml:id`** gets a temporary id `tmp:<item>:<n>` (n = position in that document's units),
+  marked `"temporaryId": true` in JSON. The data isn't fixed here.
+
+**Checked (2026-11-27):** with `punctuation=strip`, the text of every unit equals the old eXist output
+(itself verified byte for byte against exist.scta.info) on 30 random items from 30 texts and 5 whole
+works, about 6,000 paragraphs (`scripts/check_api.py`).
+
+### Open questions
+
+- [ ] `<choice><sic>…</sic><corr>…</corr></choice>` (outside a `<lem>`) keeps the *uncorrected* reading,
+      because corr is dropped. Rare (17 in a sample of 2,000 files; `orig`/`reg` is used about 80 times more
+      often, and there the regularized form is kept). Keep the corr instead?
+- [ ] More profiles? e.g. one that keeps notes, or a normalized one for NLP.
+- [ ] Precompute per-work outputs nightly (fast bulk downloads for scta-scikit), or rely on caching?
 - [ ] Should the top-level listing that scta-scikit reads from `scta.info/csv/scta` move here or to DTS's
       Collection endpoint?
 
-## DTS 1.0 (published 2026-02-13; https://dtsapi.org/specifications/versions/v1.0/)
+## DTS 1.0 (next; published 2026-02-13, https://dtsapi.org/specifications/versions/v1.0/)
 
 All four endpoints are required: Entry (the root; it gives the URI templates of the others), Collection,
-Navigation, and Document. A possible mapping onto the SCTA:
+Navigation, and Document. A first sketch of how it maps onto the SCTA, to discuss once the text API is settled:
 
 | DTS | SCTA |
 | --- | --- |
@@ -66,6 +101,3 @@ Navigation, and Document. A possible mapping onto the SCTA:
 | Citation tree (`citeStructure`) | the expression's structure from the EDF, e.g. book → distinction → question (item) → paragraph |
 | `ref` / CitableUnit `identifier` | SCTA short ids (items and paragraphs already have them) |
 | Document `mediaType` | `application/tei+xml` (default, wrapped in `<dts:wrapper>` for partial requests), plus `text/plain` etc. from the same core, declared in the Resource's `mediaTypes` |
-
-Notes: rebuild from the spec, not from scta-site's old experiment. DTS has no batch requests, which is
-one more reason the SCTA text API exists.

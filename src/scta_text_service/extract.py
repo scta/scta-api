@@ -30,6 +30,7 @@ class Options:
     quotes: bool = True        # keep the text of <quote>
     punctuation: bool = False  # keep punctuation (and wrap quotes in "...")
     amp_to_et: bool = False    # '&' -> 'et' (csv-canonical.xq does this; csv.xq doesn't)
+    trim_quotes: bool = False  # "text" instead of " text " (the new API; the legacy routes keep the spaces)
 
 
 def _local(el) -> str | None:
@@ -54,7 +55,9 @@ def render(el, opts: Options) -> str:
         if not opts.quotes:
             return ""
         inner = _recurse(el, opts)
-        return f'"{inner}"' if opts.punctuation else inner
+        if not opts.punctuation:
+            return inner
+        return f'"{inner.strip(" \t\n\r")}"' if opts.trim_quotes else f'"{inner}"'
     return _recurse(el, opts)
 
 

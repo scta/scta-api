@@ -5,10 +5,12 @@ Delivers SCTA text without eXist. It replaces the text routes of scta-app (exist
 
 One core, two public APIs, plus compatibility aliases:
 
-- **core**: `sparql.py` (SPARQL client), `extract.py` (TEI → paragraphs of text).
-- **SCTA text API**: SCTA-native: any SCTA id → its text, with format (txt/csv/json/xml) as an option.
-  Not built yet; the design is in `docs/api-design.md` and still being discussed.
-- **DTS 1.0**: the standard API. Not built yet; the mapping is in `docs/api-design.md`.
+- **core**: `sparql.py` (SPARQL client), `resolve.py` (SCTA id → TEI documents/elements, through the
+  graph's `hasDocument`), `extract.py` (the TEI → text element rules).
+- **SCTA text API** (`text.py`, `app.py`: `/` and `/texts/{id}`): any SCTA id → its text as units
+  (paragraphs) under a named profile, in json/csv/txt/xml. Public at `https://scta.info/api/text/v1/`
+  (Traefik strips the prefix, like scta-interpretation). Design and decisions: `docs/api-design.md`.
+- **DTS 1.0**: next, after the text API. The first sketch is in `docs/api-design.md`.
 - **legacy** (`legacy.py`): the old eXist CSV routes at their old paths, reproduced byte for byte
   (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new API**.
   "CSV" is an output format, not the name of an API.
@@ -28,7 +30,17 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/uvicorn scta_text_service.app:app --reload --port 8010
 ```
 
-## Checking against eXist (the oracle)
+## Checking the text API
+
+```bash
+.venv/bin/python scripts/check_api.py canonical plaoulcommentary            # vs the legacy whole-work output
+.venv/bin/python scripts/check_api.py csv lectio1/critical/transcription     # vs the legacy item output
+```
+
+With `punctuation=strip`, the new API's text must equal the legacy text unit for unit. That comparison
+covers the extraction; the profile's clean-up differences (`&` → `et`, trimming) are normalized.
+
+## Checking the legacy routes against eXist (the oracle)
 
 `scripts/parity.py` fetches the same route from exist.scta.info and compares byte for byte:
 
