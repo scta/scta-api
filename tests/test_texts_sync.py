@@ -36,11 +36,14 @@ class FakeGitHub:
         if request.url.host == "api.github.com":
             page = int(request.url.params["page"])
             names = sorted(self.repos)[(page - 1) * 100:page * 100]
-            return httpx.Response(200, json=[{"name": n, "pushed_at": self.repos[n][0]} for n in names])
+            return httpx.Response(200, json=[{"name": n, "pushed_at": self.repos[n][0]}
+                                             for n in names])
         repo = request.url.path.split("/")[2]
         self.downloads.append(repo)
         if repo in self.broken:
             return httpx.Response(500)
+        if not self.repos[repo][1]:  # a repo without commits: GitHub answers with an HTML page
+            return httpx.Response(200, html="<html>This repository is empty.</html>")
         return httpx.Response(200, content=tarball(repo, self.repos[repo][1]))
 
     def client(self):
@@ -55,7 +58,7 @@ def gh():
 def test_first_sync_downloads_everything(gh, tmp_path):
     gh.repos = {"plaoul": ("t1", {"lectio1/lectio1.xml": "<TEI>1</TEI>"}), "rome": ("t1", {"a/a.xml": "<TEI/>"})}
     result = texts_sync.sync(tmp_path, client=gh.client())
-    assert result == {"repos": 2, "updated": 2, "removed": 0, "failed": []}
+    assert result == {"repos": 2, "updated": 2, "removed": 0, "failed": [], "empty": []}
     assert (tmp_path / "plaoul" / "lectio1" / "lectio1.xml").read_text() == "<TEI>1</TEI>"
     assert (tmp_path / "plaoul").is_symlink()
     assert json.loads((tmp_path / ".sync.json").read_text()) == {"plaoul": "t1", "rome": "t1"}
@@ -70,7 +73,7 @@ def test_nightly_sync_downloads_only_what_changed_and_removes_deleted(gh, tmp_pa
     del gh.repos["gone"]
     result = texts_sync.sync(tmp_path, client=gh.client())
     assert gh.downloads == ["plaoul"]
-    assert result == {"repos": 2, "updated": 1, "removed": 1, "failed": []}
+    assert result == {"repos": 2, "updated": 1, "removed": 1, "failed": [], "empty": []}
     assert (tmp_path / "plaoul" / "l.xml").read_text() == "new"
     assert not old_target.exists()  # the old version is deleted after the swap
     assert not (tmp_path / "gone").exists()
@@ -93,6 +96,18 @@ def test_a_failed_repo_keeps_its_old_copy_and_is_retried(gh, tmp_path):
 def test_more_than_one_page_of_repos(gh, tmp_path):
     gh.repos = {f"r{i:03}": ("t", {"x.xml": str(i)}) for i in range(150)}
     assert texts_sync.sync(tmp_path, client=gh.client())["repos"] == 150
+
+
+def test_empty_repos_are_noted_not_failed_and_not_retried(gh, tmp_path):
+    gh.repos = {"plaoul": ("t1", {"l.xml": "x"}), "blank": ("t1", {})}
+    r = texts_sync.sync(tmp_path, client=gh.client())
+    assert (r["failed"], r["empty"], r["updated"]) == ([], ["blank"], 1)
+    gh.downloads.clear()
+    assert texts_sync.sync(tmp_path, client=gh.client())["empty"] == ["blank"]
+    assert gh.downloads == []  # not downloaded again until it is pushed to
+    gh.repos["blank"] = ("t2", {"b.xml": "now"})
+    texts_sync.sync(tmp_path, client=gh.client())
+    assert (tmp_path / "blank" / "b.xml").read_text() == "now"
 
 
 def test_archives_cannot_write_outside_the_folder(gh, tmp_path):

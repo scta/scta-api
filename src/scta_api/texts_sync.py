@@ -3,7 +3,8 @@
 Turned on with `SCTA_TEXTS_SYNC=github` (deployment). Off by default, so local development reads the clones in
 `SCTA_TEXTS_DIR` and this module never touches them.
 
-- **At startup** every repo of the `scta-texts` org is downloaded (a few minutes); text routes answer 503
+- **At startup** every repo of the `scta-texts` org is downloaded (about 45 s on a fast
+  connection, 2026-11-28); text routes answer 503
   until the first sync has finished (`ready()`), the SPARQL-only routes work at once.
 - **Nightly** (`SCTA_TEXTS_SYNC_AT`, default 04:00 in `SCTA_CACHE_TZ`: after the 02:30 scta-rdf build, before the
   05:00 cache reset) only the repos pushed since the last sync are downloaded again, and repos deleted on
@@ -18,6 +19,9 @@ How:
   version replaces the symlink in one step (`os.replace`), so a request never sees a half-unpacked repo; the
   old version is then deleted. `TEXTS_DIR/.sync.json` records each repo's `pushed_at`.
 - A repo that fails to download keeps its old copy and is retried at the next sync; failures show in /health.
+- A repo with no commits has no archive (GitHub answers with an HTML page): it is noted as empty, not failed,
+  and not downloaded again until it is pushed to. (The repo list's `size` can't tell: it is 0 for some repos
+  with files.)
 
 Run one sync by hand (into any folder): `python -m scta_api.texts_sync DIR [--only repo1,repo2]`.
 """
@@ -46,6 +50,11 @@ API = "https://api.github.com"
 ARCHIVE = "https://github.com/{org}/{repo}/archive/HEAD.tar.gz"
 STORE = ".store"
 STATE = ".sync.json"
+EMPTY = "empty "  # state value prefix for a repo with no commits: nothing to download until it is pushed to
+
+
+class EmptyRepo(Exception):
+    """GitHub has no archive for a repo without commits; it answers 200 with an HTML page instead."""
 
 
 class Status:
@@ -59,12 +68,13 @@ class Status:
         self.repos = 0
         self.updated = 0
         self.failed: list[str] = []
+        self.empty: list[str] = []
         self.next_sync: str | None = None
 
     def as_dict(self) -> dict:
         with self.lock:
             return {"state": self.state, "last_sync": self.last_sync, "repos": self.repos, "updated": self.updated,
-                    "failed": self.failed, "last_error": self.last_error, "next_sync": self.next_sync}
+                    "failed": self.failed, "empty": self.empty, "last_error": self.last_error, "next_sync": self.next_sync}
 
 
 STATUS = Status()
@@ -82,7 +92,8 @@ def ready() -> bool:
 # --- one sync ------------------------------------------------------------------------------------------
 
 def list_repos(client: httpx.Client, org: str) -> dict[str, str]:
-    """{repo name: pushed_at} for every repo of the org (the API pages 100 at a time)."""
+    """{repo name: pushed_at} for every repo of the org (the API pages 100 at a time). (The list's `size` is not
+    used: GitHub reports 0 for some repos that have files.)"""
     repos, page = {}, 1
     headers = {"Accept": "application/vnd.github+json"}
     if config.GITHUB_TOKEN:
@@ -117,6 +128,8 @@ def install(client: httpx.Client, root: Path, org: str, repo: str):
     store.mkdir(parents=True, exist_ok=True)
     r = client.get(ARCHIVE.format(org=org, repo=repo), follow_redirects=True)
     r.raise_for_status()
+    if r.content[:2] != b"\x1f\x8b":  # not gzip
+        raise EmptyRepo(repo)
     work = Path(tempfile.mkdtemp(prefix=f".{repo}-", dir=store))
     try:
         with tarfile.open(fileobj=io.BytesIO(r.content), mode="r:gz") as tar:
@@ -150,7 +163,7 @@ def remove(root: Path, repo: str):
 def sync(root: Path, org: str = "scta-texts", only: set[str] | None = None, client: httpx.Client | None = None,
          workers: int | None = None) -> dict:
     """Bring root up to date with GitHub: download new and changed repos, remove deleted ones.
-    Returns {"repos", "updated", "removed", "failed"}. Raises if the repo list can't be fetched."""
+    Returns {"repos", "updated", "removed", "failed", "empty"}. Raises if the repo list can't be fetched."""
     root.mkdir(parents=True, exist_ok=True)
     own = client is None
     client = client or httpx.Client(timeout=300, headers={"User-Agent": "scta-api texts sync"})
@@ -159,16 +172,19 @@ def sync(root: Path, org: str = "scta-texts", only: set[str] | None = None, clie
         if only is not None:
             remote = {k: v for k, v in remote.items() if k in only}
         state = _read_state(root)
-        todo = sorted(r for r, pushed in remote.items()
-                      if state.get(r) != pushed or not (root / r).is_symlink())
+        def stale(r, pushed):
+            if state.get(r) == EMPTY + pushed:  # known empty, not pushed to since
+                return False
+            return state.get(r) != pushed or not (root / r).is_symlink()
+        todo = sorted(r for r, pushed in remote.items() if stale(r, pushed))
         gone = sorted(r for r in state if r not in remote and (only is None or r in only))
-        failed, done = [], []
+        failed, done, empty = [], [], sorted(r for r, p in remote.items() if state.get(r) == EMPTY + p)
 
         def one(repo):
             try:
                 install(client, root, org, repo)
                 return repo, None
-            except Exception as e:  # noqa: BLE001: one repo's failure must not stop the others
+            except Exception as e:  # noqa: BLE001: one repo's failure must not stop the others (EmptyRepo too)
                 return repo, e
 
         with ThreadPoolExecutor(max_workers=workers or config.TEXTS_SYNC_WORKERS) as pool:
@@ -176,6 +192,10 @@ def sync(root: Path, org: str = "scta-texts", only: set[str] | None = None, clie
                 if err is None:
                     state[repo] = remote[repo]
                     done.append(repo)
+                elif isinstance(err, EmptyRepo):
+                    remove(root, repo)  # pushed to, then emptied: drop the old copy
+                    state[repo] = EMPTY + remote[repo]
+                    empty.append(repo)
                 else:
                     log.warning("texts sync: %s failed: %s", repo, err)
                     failed.append(repo)
@@ -183,7 +203,8 @@ def sync(root: Path, org: str = "scta-texts", only: set[str] | None = None, clie
             remove(root, repo)
             state.pop(repo, None)
         _write_state(root, state)
-        return {"repos": len(remote), "updated": len(done), "removed": len(gone), "failed": failed}
+        return {"repos": len(remote), "updated": len(done), "removed": len(gone), "failed": failed,
+                "empty": sorted(empty)}
     finally:
         if own:
             client.close()
@@ -206,6 +227,7 @@ def _run_once(root: Path):
     with STATUS.lock:
         STATUS.last_sync = started.isoformat(timespec="seconds")
         STATUS.repos, STATUS.updated, STATUS.failed = result["repos"], result["updated"], result["failed"]
+        STATUS.empty = result["empty"]
         STATUS.last_error = None
         STATUS.state = "ready"
     log.info("texts sync: %s", result)

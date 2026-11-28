@@ -6,7 +6,7 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 
 ## Where things stand (2026-11-28)
 
-Local git, no remote; 62 tests pass; not deployed.
+Local git, no remote; 77 tests pass; not deployed.
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -24,11 +24,14 @@ Local git, no remote; 62 tests pass; not deployed.
 - [x] **Texts for the container** (2026-11-28; `src/scta_api/texts_sync.py`). With `SCTA_TEXTS_SYNC=github` the
   container downloads every scta-texts repo from GitHub at startup (archive downloads, no git, no token, no host
   volume), then daily at 04:00 New York time only the repos pushed since. Text routes answer 503 until the first
-  sync finishes; the SPARQL routes work at once. State: `/health` → `texts`. Tested on two real repos (identical
-  to the local clones); a full first sync is estimated at a few minutes. In the Nomad job: `ephemeral_disk` of
+  sync finishes; the SPARQL routes work at once. State: `/health` → `texts`. Full first sync timed (below). In the Nomad job: `ephemeral_disk` of
   about 3 GB (1 GB of XML, plus room to unpack a repo next to its old copy), one uvicorn worker per container
   (each worker would sync on its own), `SCTA_TEXTS_DIR` inside the allocation (e.g. `${NOMAD_ALLOC_DIR}/data/texts`).
-  - [ ] Time a full first sync of all ~290 repos (`python -m scta_api.texts_sync DIR`).
+  - [x] Time a full first sync (2026-11-28, from a home connection): 288 repos, 287 downloaded in 42 s, 1.1 GB on
+    disk (211,000 XML files), 200 MB peak memory; a night with nothing changed: 0.2 s. One repo, `boninimetaph`,
+    has no commits and is noted as empty. 40 random repos compared with the local clones: identical apart from
+    `.DS_Store`, empty folders git doesn't track, and uncommitted local edits. The cluster's connection may be
+    slower; even ten times slower is a few minutes.
 - [x] **Stale data after the nightly build** (2026-11-28). The SPARQL cache (`src/scta_api/cache.py`) is keyed by a
   build label and starts over empty when it changes; it refills from requests. The label is the clock for now:
   daily at 05:00 America/New_York (`SCTA_CACHE_RESET`, `SCTA_CACHE_TZ`), after the 02:30 build. All instances
