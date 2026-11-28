@@ -6,7 +6,8 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 
 ## Where things stand (2026-11-28)
 
-Local git, no remote; 78 tests pass; not deployed.
+Local git, no remote; 79 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
+image `d666d66`).
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -58,14 +59,19 @@ Local git, no remote; 78 tests pass; not deployed.
   `cache.build_label()` reads it instead of the clock, so the cache starts over exactly when a build finishes.
   Also the basis for ETags. Full fix for mixed data *during* a build: scta-rdf builds into a fresh TDB and
   switches Fuseki to it in one step.
-- [ ] **Nomad job** `../scta-nomad/jobs/scta-api.nomad` (written 2026-11-28; symlinked here as `scta-api.nomad`,
+- [x] **Nomad job** `../scta-nomad/jobs/scta-api.nomad` (written and deployed 2026-11-28; symlinked here as `scta-api.nomad`,
   gitignored). Two instances spread over the nodes, podman, image `jeffreycwitt/scta-api:${image_tag}`, no volumes.
   Memory 512 MB reserved, 1 GB hard cap (measured: ~500 MB after a whole-work text, 555 MB peak with three at
   once). Health check on `/health`, which answers while the texts load. SPARQL goes to the public endpoint (no
   internal Fuseki address used); `SCTA_HTML_ORIGIN` comes with the `/resource/{id}` switch. `nomad job validate`
   passes and `nomad job plan` places both instances.
-  - [ ] Deploy: `cd ../scta-nomad && scripts/deploy.sh scta-api -var image_tag=d666d66`
-  - [ ] Check: `https://scta.info/api/resource/v1/resources/lectio1`, `/api/corpus/v1/texts/lectio1` (503 for about
+  - [x] Deployed 2026-11-28 13:53 (job version 0, image `d666d66`): one instance on facresearch09, one on 08
+    (08 had ~800 MB unreserved; now ~285 MB). Texts downloaded in 67 s and 76 s, 287 repos, none failed.
+    Redeploy: `cd ../scta-nomad && scripts/deploy.sh scta-api -var image_tag=<tag>`; stop: `nomad job stop scta-api`
+    (the three paths then fall back to sctasite, which answers any unknown path with an empty 200).
+  - [x] Checked 2026-11-28 on scta.info: resource API (path and `?resource=`), `/texts` and `/nav` for `lectio1`, a
+    `Gi9qrR` item (lower-cased in the graph: the case fix works on Linux), the IIIF collection (links
+    `https://scta.info/api/iiif/v2/...`), `/api/docs`, `/api/openapi.json`; `/resource/{id}` still sctasite. Was: `https://scta.info/api/resource/v1/resources/lectio1`, `/api/corpus/v1/texts/lectio1` (503 for about
     a minute after a start, then 200), `/api/iiif/v2/scta/collection`; `nomad alloc logs` shows `texts sync: done`.
 - [x] **Traefik rules** (in the job, 2026-11-28): one router for `/api/corpus/v1`, `/api/resource/v1`,
   `/api/iiif/v2` and the interactive docs (`/api/docs`, `/api/openapi.json`; moved from FastAPI's default `/docs`,
@@ -77,7 +83,8 @@ Local git, no remote; 78 tests pass; not deployed.
 Each existing route is switched only after its checks. Before each switch, rerun the parity scripts against
 production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.py`).
 
-- [ ] **New paths** (nothing existing changes): `/api/resource/v1`, `/api/corpus/v1`, `/api/iiif/v2`.
+- [x] **New paths** (nothing existing changes): `/api/resource/v1`, `/api/corpus/v1`, `/api/iiif/v2`, `/api/docs`
+  (live 2026-11-28).
 - [ ] **`/resource/{id}`** (together with the catalogue: its checklist's section 2 comes first).
   - [ ] Access logs: any use of RDF/JSON (`application/json` on `/resource/` got the Talis format)?
 - [ ] **`/oai`**
