@@ -11,7 +11,7 @@ different SCTA_APIS and gets its own Traefik rules.
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config
+from . import config, sparql
 from .routers import corpus, iiif, legacy, oai, resource
 from .web import origin
 
@@ -38,7 +38,7 @@ for name in config.APIS:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "apis": config.APIS}
+    return {"ok": True, "apis": config.APIS, "cache": sparql.CACHE.state()}
 
 
 @app.get("/")

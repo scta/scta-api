@@ -25,9 +25,15 @@ Local git, no remote; 62 tests pass; not deployed.
   (`SCTA_TEXTS_DIR`). Decided (not built): a copy of the clones on a host volume, kept current by a GitHub
   webhook or nightly pull, or a download at start. OAI, resource and IIIF need only SPARQL, so they can go
   live first with `SCTA_APIS=oai,resource,iiif`.
-- [ ] **Stale data after the nightly build.** `sparql.select()` is cached for the life of the process, so a
-  long-running container would keep serving the previous build. Stopgap: restart the job after the nightly
-  build. Real fix: the build-keyed cache (`../REDESIGN.md`, Idea 2), which also gives ETags.
+- [x] **Stale data after the nightly build** (2026-11-28). The SPARQL cache (`src/scta_api/cache.py`) is keyed by a
+  build label and starts over empty when it changes; it refills from requests. The label is the clock for now:
+  daily at 05:00 America/New_York (`SCTA_CACHE_RESET`, `SCTA_CACHE_TZ`), after the 02:30 build. All instances
+  read the same clock, so they switch together. A build rerun during the day shows at the next 05:00 (or
+  restart the job). State: `/health` → `cache`.
+- [ ] **Build marker** (later, a scta-rdf change): the build writes a "build completed" triple as its last step;
+  `cache.build_label()` reads it instead of the clock, so the cache starts over exactly when a build finishes.
+  Also the basis for ETags. Full fix for mixed data *during* a build: scta-rdf builds into a fresh TDB and
+  switches Fuseki to it in one step.
 - [ ] **Nomad job** `../scta-nomad/jobs/scta-api.nomad`. Environment: `SCTA_HTML_ORIGIN` (the catalogue's
   internal address), `SCTA_SPARQL_URL` (internal Fuseki address, if there is one), `SCTA_TEXTS_DIR`, `SCTA_APIS`.
   `SCTA_PUBLIC_ORIGIN` only if the forwarded headers aren't enough.

@@ -18,6 +18,12 @@ PUBLIC_ORIGIN = os.environ.get("SCTA_PUBLIC_ORIGIN")
 # Which APIs (routers) this deployment serves, comma-separated. Default: all.
 APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif").split(",") if a.strip()]
 
+# The SPARQL result cache (cache.py): emptied once a day at CACHE_RESET (HH:MM) in CACHE_TZ, after the nightly
+# scta-rdf build (starts 02:30 America/New_York), and refilled by requests. At most CACHE_SIZE queries.
+CACHE_RESET = os.environ.get("SCTA_CACHE_RESET", "05:00")
+CACHE_TZ = os.environ.get("SCTA_CACHE_TZ", "America/New_York")
+CACHE_SIZE = int(os.environ.get("SCTA_CACHE_SIZE", "4096"))
+
 # The HTML client (scta-catalogue) that renders catalogue pages for /resource/{id} when a browser asks for
 # text/html. Unset: a minimal built-in page.
 HTML_ORIGIN = os.environ.get("SCTA_HTML_ORIGIN")

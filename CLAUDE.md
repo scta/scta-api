@@ -4,7 +4,8 @@ Several SCTA APIs in one app, each a router over a shared core. It replaces scta
 parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where this fits in the ecosystem.
 (Started as scta-text-service; renamed 2026-11-27 when OAI-PMH and the resource API were added to its scope.)
 
-- **core**: `sparql.py` (SPARQL client; `sparql.iri(id)` is the only way an id goes into a query), `resolve.py` (SCTA id → TEI documents/elements, through the
+- **core**: `sparql.py` (SPARQL client; `sparql.iri(id)` is the only way an id goes into a query), `cache.py` (its
+  result cache: emptied daily at 05:00 New York time, after the nightly build, and refilled by requests; state in `/health`), `resolve.py` (SCTA id → TEI documents/elements, through the
   graph's `hasDocument`), `extract.py` (the TEI → text element rules), `nav.py` (the hasPart tree),
   `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions), `iiif.py` (IIIF Presentation 2),
   `web.py` (link origin).

@@ -3,7 +3,7 @@ name = "scta-api"
 version = "0.1.0"
 description = "SCTA APIs in one app: the corpus API, the resource API, OAI-PMH, the legacy eXist CSV routes; later DTS"
 requires-python = ">=3.12"
-dependencies = ["fastapi", "uvicorn[standard]", "httpx", "lxml", "regex", "python-multipart", "rdflib"]
+dependencies = ["fastapi", "uvicorn[standard]", "httpx", "lxml", "regex", "python-multipart", "rdflib", "tzdata"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

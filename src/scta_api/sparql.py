@@ -1,10 +1,9 @@
 """A minimal SPARQL client for the SCTA triplestore."""
 
-from functools import lru_cache
-
 import httpx
 
 from . import config
+from .cache import QueryCache
 
 SCTA = "http://scta.info/resource/"
 SCTAP = "http://scta.info/property/"
@@ -26,12 +25,16 @@ def iri(the_id: str) -> str:
     return f"<{SCTA}{the_id}>"
 
 
+# One cache per process, emptied when the build changes (daily at 05:00 for now; see cache.py).
+CACHE = QueryCache(config.CACHE_SIZE)
+
+
 def select(query: str) -> list[dict[str, str]]:
-    """Run a SELECT query; return one dict per row, {variable: value} (unbound variables left out)."""
-    return list(_select(query))
+    """Run a SELECT query; return one dict per row, {variable: value} (unbound variables left out).
+    Results are cached for the current build (cache.py)."""
+    return list(CACHE.get(query, _select))
 
 
-@lru_cache(maxsize=4096)
 def _select(query: str) -> tuple[dict[str, str], ...]:
     r = httpx.get(
         config.SPARQL_URL,
