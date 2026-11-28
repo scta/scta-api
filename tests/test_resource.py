@@ -121,5 +121,5 @@ def test_query_form(client):
     assert j.json()["next"].startswith("http://testserver/api/resource/v1/incoming/plaoul?")
     assert j.headers["content-location"].startswith("http://testserver/api/resource/v1/incoming/plaoul?limit=2")
     assert client.get("/api/resource/v1/resources/lectio1?resource=lectio1").status_code == 400
-    assert client.get("/api/resource/v1/resources").status_code == 400
+    assert client.get("/api/resource/v1/resources").status_code == 422  # missing required ?resource=
     assert client.get("/api/resource/v1/resources?resource=http://scta.info/property/level").status_code == 404

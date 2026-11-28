@@ -85,20 +85,36 @@ def _format(fmt: str | None, accept: str) -> str:
     return "json"
 
 
-@router.get("/texts")
+# Each route has two operations: the id in the path (canonical), and ?resource= (an alternative), as separate
+# functions so the OpenAPI docs show each form with its own required parameter.
+
 @router.get("/texts/{the_id:path}")
 def texts(
+    the_id: str,
     request: Request,
-    the_id: str = "",
-    named: str | None = Query(None, alias="resource"),
     format: str | None = None,
     profile: str = "plain",
     quotes: Literal["include", "exclude"] = "include",
     punctuation: Literal["keep", "strip"] = "keep",
 ):
-    the_id, by_query = _named(the_id, named)
-    r = _texts(the_id, request, format, profile, quotes, punctuation)
-    return canonical(r, _canonical_url(request, "texts", the_id)) if by_query else r
+    """The text of the resource named by the id in the path (the canonical form)."""
+    the_id, _ = _named(the_id, request.query_params.get("resource"))
+    return _texts(the_id, request, format, profile, quotes, punctuation)
+
+
+@router.get("/texts")
+def texts_by_query(
+    request: Request,
+    named: str = Query(..., alias="resource", description="An SCTA id (lectio1) or a full IRI (http://scta.info/resource/lectio1). The answer names the path form as canonical."),
+    format: str | None = None,
+    profile: str = "plain",
+    quotes: Literal["include", "exclude"] = "include",
+    punctuation: Literal["keep", "strip"] = "keep",
+):
+    """The same, with the resource named in ?resource=."""
+    the_id, _ = _named("", named)
+    return canonical(_texts(the_id, request, format, profile, quotes, punctuation),
+                     _canonical_url(request, "texts", the_id))
 
 
 def _texts(the_id: str, request: Request, format: str | None, profile: str, quotes: str, punctuation: str):
@@ -158,14 +174,19 @@ def _entry(n: nav.Node, b: str) -> dict:
     return e
 
 
-@router.get("/nav")
 @router.get("/nav/{the_id:path}")
-def navigation(request: Request, the_id: str = "",
-               children: Literal["parts", "items", "expressions"] = "parts",
-               named: str | None = Query(None, alias="resource")):
-    the_id, by_query = _named(the_id, named)
-    out = _navigation(the_id, request, children)
-    return canonical(JSONResponse(out), _canonical_url(request, "nav", the_id)) if by_query else out
+def navigation(the_id: str, request: Request, children: Literal["parts", "items", "expressions"] = "parts"):
+    """The structure around the resource named by the id in the path (the canonical form)."""
+    the_id, _ = _named(the_id, request.query_params.get("resource"))
+    return _navigation(the_id, request, children)
+
+
+@router.get("/nav")
+def navigation_by_query(request: Request, named: str = Query(..., alias="resource", description="An SCTA id (lectio1) or a full IRI (http://scta.info/resource/lectio1). The answer names the path form as canonical."),
+                        children: Literal["parts", "items", "expressions"] = "parts"):
+    """The same, with the resource named in ?resource=."""
+    the_id, _ = _named("", named)
+    return canonical(JSONResponse(_navigation(the_id, request, children)), _canonical_url(request, "nav", the_id))
 
 
 def _navigation(the_id: str, request: Request, children: str) -> dict:

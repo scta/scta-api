@@ -40,7 +40,9 @@ GET /api/resource/v1/incoming?resource=http://scta.info/resource/peter-plaoul&pr
 - The answer is the same, with 200 (no redirect), plus `Link: <path form>; rel="canonical"` and
   `Content-Location` naming the path form, so caches and clients learn the one canonical URL. The other query
   parameters (`format`, `view`, `property`, …) are unchanged; `next`/`prev` links on `/incoming` use the path form.
-- 400: both a path id and `resource` given; `resource` empty. DTS (`/api/dts/v1`, planned) also names
+- 400: both a path id and `resource` given; `resource` empty. 422: `/resources` or `/incoming` with no
+  `resource` (a missing required parameter). In the OpenAPI docs (`/docs`) the two forms are separate
+  operations, each with its own required parameter. DTS (`/api/dts/v1`, planned) also names
   resources with `?resource=`, so a client using both sees one convention.
 
 ## Dereferencing `scta.info/resource/{id}`
@@ -175,7 +177,8 @@ GET /api/resource/v1/incoming/peter-plaoul?property=role:AUT&type=sctar:expressi
 
 - 404: no triple has the resource as subject (or the id can't be an IRI).
 - 400: unknown `format` or `view`; a `property`/`type` that isn't an IRI; an id both in the path and in
-  `resource`, or neither.
+  `resource`, or an empty `resource`.
+- 422: the query form without `resource`; a `limit`/`offset` out of range.
 - 406: `/resource/{id}` with an Accept that allows none of the representations.
 
 ## Open

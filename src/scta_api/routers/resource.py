@@ -144,11 +144,24 @@ def _named(the_id: str, resource_param: str | None) -> tuple[str, bool]:
         raise HTTPException(404, f"not an SCTA resource IRI (http://scta.info/resource/...): {e}") from None
 
 
-@api.get("/resources")
+# Each route has two operations: the id in the path (canonical), and ?resource= (an alternative). They are
+# separate functions so the OpenAPI docs show each form with its own required parameter. A path request that
+# also sends ?resource= is a 400 (resource_id refuses both).
+
 @api.get("/resources/{the_id:path}")
-def resources(request: Request, the_id: str = "", format: str | None = None, view: str | None = None,
-              named: str | None = Query(None, alias="resource")):
-    the_id, by_query = _named(the_id, named)
+def resources(the_id: str, request: Request, format: str | None = None, view: str | None = None):
+    """The description of the resource named by the id in the path (the canonical form)."""
+    return _resources(request, *_named(the_id, request.query_params.get("resource")), format, view)
+
+
+@api.get("/resources")
+def resources_by_query(request: Request, named: str = Query(..., alias="resource", description="An SCTA id (lectio1) or a full IRI (http://scta.info/resource/lectio1). The answer names the path form as canonical."),
+                       format: str | None = None, view: str | None = None):
+    """The same, with the resource named in ?resource=."""
+    return _resources(request, *_named("", named), format, view)
+
+
+def _resources(request: Request, the_id: str, by_query: bool, format: str | None, view: str | None):
     concise = _concise(view)
     if format is None:
         format = negotiate(request.headers.get("accept"), html=False) or "jsonld"
@@ -162,11 +175,23 @@ def resources(request: Request, the_id: str = "", format: str | None = None, vie
     return r
 
 
-@api.get("/incoming")
 @api.get("/incoming/{the_id:path}")
-def incoming(request: Request, the_id: str = "", property: str | None = None, type: str | None = None,
-             limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0), named: str | None = Query(None, alias="resource")):
-    the_id, by_query = _named(the_id, named)
+def incoming(the_id: str, request: Request, property: str | None = None, type: str | None = None,
+             limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0)):
+    """Resources that link to the one named in the path, a page at a time."""
+    return _incoming(request, *_named(the_id, request.query_params.get("resource")), property, type, limit, offset)
+
+
+@api.get("/incoming")
+def incoming_by_query(request: Request, named: str = Query(..., alias="resource", description="An SCTA id (lectio1) or a full IRI (http://scta.info/resource/lectio1). The answer names the path form as canonical."),
+                      property: str | None = None, type: str | None = None,
+                      limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0)):
+    """The same, with the resource named in ?resource=."""
+    return _incoming(request, *_named("", named), property, type, limit, offset)
+
+
+def _incoming(request: Request, the_id: str, by_query: bool, property: str | None, type: str | None,
+              limit: int, offset: int):
     try:
         items, more = resource.incoming(the_id, property, type, limit, offset)
     except ValueError as e:

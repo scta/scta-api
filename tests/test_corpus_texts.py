@@ -86,6 +86,6 @@ def test_query_form(client):
         assert r.headers["link"] == '<http://testserver/api/corpus/v1/texts/item1?format=csv>; rel="canonical"'
     assert "content-location" not in path.headers
     assert client.get("/api/corpus/v1/texts/item1?resource=item1").status_code == 400  # both
-    assert client.get("/api/corpus/v1/texts").status_code == 400  # neither
+    assert client.get("/api/corpus/v1/texts").status_code == 422  # neither: a missing required parameter
     assert client.get("/api/corpus/v1/texts?resource=").status_code == 400
     assert client.get("/api/corpus/v1/texts?resource=http://www.wikidata.org/entity/Q1").status_code == 404

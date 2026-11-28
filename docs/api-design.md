@@ -49,7 +49,8 @@ SCTA corpus API is the opposite: **it assumes the SCTA model and makes the commo
 8. **The id goes in the path; `?resource=` is an alternative** (decided 2026-11-28). `/texts?resource=…` and
    `/nav?resource=…` take an SCTA id or a full IRI (`http://scta.info/resource/lectio1`) and give the same
    answer with 200, plus `Link: rel="canonical"` and `Content-Location` naming the path form. Both an id in
-   the path and `resource`, or neither, is a 400. The same rules as the resource API (`docs/resource-api.md`);
+   the path and `resource` is a 400; `/texts` or `/nav` without either is a 422 (a missing required
+   parameter). The same rules as the resource API (`docs/resource-api.md`);
    links in `/nav` answers use the path form.
 
 ```
