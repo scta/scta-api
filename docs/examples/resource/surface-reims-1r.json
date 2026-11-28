@@ -54,6 +54,9 @@
       "@id": "http://scta.info/resource/reims/1v",
       "dc:title": [
         "1v"
+      ],
+      "sctap:order": [
+        "0002"
       ]
     }
   ],

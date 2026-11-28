@@ -25,6 +25,9 @@
     "sctap:hasSurface": {
       "@container": "@set"
     },
+    "sctap:order": {
+      "@container": "@set"
+    },
     "sctap:publicationDate": {
       "@container": "@set"
     }
@@ -62,2556 +65,3834 @@
       "@id": "http://scta.info/resource/reims/100r",
       "dc:title": [
         "100r"
+      ],
+      "sctap:order": [
+        "0199"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/100v",
       "dc:title": [
         "100v"
+      ],
+      "sctap:order": [
+        "0200"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/101r",
       "dc:title": [
         "101r"
+      ],
+      "sctap:order": [
+        "0201"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/101v",
       "dc:title": [
         "101v"
+      ],
+      "sctap:order": [
+        "0202"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/102r",
       "dc:title": [
         "102r"
+      ],
+      "sctap:order": [
+        "0203"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/102v",
       "dc:title": [
         "102v"
+      ],
+      "sctap:order": [
+        "0204"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/103r",
       "dc:title": [
         "103r"
+      ],
+      "sctap:order": [
+        "0205"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/103v",
       "dc:title": [
         "103v"
+      ],
+      "sctap:order": [
+        "0206"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/104r",
       "dc:title": [
         "104r"
+      ],
+      "sctap:order": [
+        "0207"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/104v",
       "dc:title": [
         "104v"
+      ],
+      "sctap:order": [
+        "0208"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/105r",
       "dc:title": [
         "105r"
+      ],
+      "sctap:order": [
+        "0209"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/105v",
       "dc:title": [
         "105v"
+      ],
+      "sctap:order": [
+        "0210"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/106r",
       "dc:title": [
         "106r"
+      ],
+      "sctap:order": [
+        "0211"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/106v",
       "dc:title": [
         "106v"
+      ],
+      "sctap:order": [
+        "0212"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/107r",
       "dc:title": [
         "107r"
+      ],
+      "sctap:order": [
+        "0213"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/107v",
       "dc:title": [
         "107v"
+      ],
+      "sctap:order": [
+        "0214"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/108r",
       "dc:title": [
         "108r"
+      ],
+      "sctap:order": [
+        "0215"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/108v",
       "dc:title": [
         "108v"
+      ],
+      "sctap:order": [
+        "0216"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/109r",
       "dc:title": [
         "109r"
+      ],
+      "sctap:order": [
+        "0217"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/109v",
       "dc:title": [
         "109v"
+      ],
+      "sctap:order": [
+        "0218"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/10r",
       "dc:title": [
         "10r"
+      ],
+      "sctap:order": [
+        "0019"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/10v",
       "dc:title": [
         "10v"
+      ],
+      "sctap:order": [
+        "0020"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/110r",
       "dc:title": [
         "110r"
+      ],
+      "sctap:order": [
+        "0219"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/110v",
       "dc:title": [
         "110v"
+      ],
+      "sctap:order": [
+        "0220"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/111r",
       "dc:title": [
         "111r"
+      ],
+      "sctap:order": [
+        "0221"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/111v",
       "dc:title": [
         "111v"
+      ],
+      "sctap:order": [
+        "0222"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/112r",
       "dc:title": [
         "112r"
+      ],
+      "sctap:order": [
+        "0223"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/112v",
       "dc:title": [
         "112v"
+      ],
+      "sctap:order": [
+        "0224"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/113r",
       "dc:title": [
         "113r"
+      ],
+      "sctap:order": [
+        "0225"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/113v",
       "dc:title": [
         "113v"
+      ],
+      "sctap:order": [
+        "0226"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/114r",
       "dc:title": [
         "114r"
+      ],
+      "sctap:order": [
+        "0227"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/114v",
       "dc:title": [
         "114v"
+      ],
+      "sctap:order": [
+        "0228"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/115r",
       "dc:title": [
         "115r"
+      ],
+      "sctap:order": [
+        "0229"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/115v",
       "dc:title": [
         "115v"
+      ],
+      "sctap:order": [
+        "0230"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/116r",
       "dc:title": [
         "116r"
+      ],
+      "sctap:order": [
+        "0231"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/116v",
       "dc:title": [
         "116v"
+      ],
+      "sctap:order": [
+        "0232"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/117r",
       "dc:title": [
         "117r"
+      ],
+      "sctap:order": [
+        "0233"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/117v",
       "dc:title": [
         "117v"
+      ],
+      "sctap:order": [
+        "0234"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/118r",
       "dc:title": [
         "118r"
+      ],
+      "sctap:order": [
+        "0235"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/118v",
       "dc:title": [
         "118v"
+      ],
+      "sctap:order": [
+        "0236"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/119r",
       "dc:title": [
         "119r"
+      ],
+      "sctap:order": [
+        "0237"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/119v",
       "dc:title": [
         "119v"
+      ],
+      "sctap:order": [
+        "0238"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/11r",
       "dc:title": [
         "11r"
+      ],
+      "sctap:order": [
+        "0021"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/11v",
       "dc:title": [
         "11v"
+      ],
+      "sctap:order": [
+        "0022"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/120r",
       "dc:title": [
         "120r"
+      ],
+      "sctap:order": [
+        "0239"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/120v",
       "dc:title": [
         "120v"
+      ],
+      "sctap:order": [
+        "0240"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/121r",
       "dc:title": [
         "121r"
+      ],
+      "sctap:order": [
+        "0241"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/121v",
       "dc:title": [
         "121v"
+      ],
+      "sctap:order": [
+        "0242"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/122r",
       "dc:title": [
         "122r"
+      ],
+      "sctap:order": [
+        "0243"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/122v",
       "dc:title": [
         "122v"
+      ],
+      "sctap:order": [
+        "0244"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/123r",
       "dc:title": [
         "123r"
+      ],
+      "sctap:order": [
+        "0245"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/123v",
       "dc:title": [
         "123v"
+      ],
+      "sctap:order": [
+        "0246"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/124r",
       "dc:title": [
         "124r"
+      ],
+      "sctap:order": [
+        "0247"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/124v",
       "dc:title": [
         "124v"
+      ],
+      "sctap:order": [
+        "0248"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/125r",
       "dc:title": [
         "125r"
+      ],
+      "sctap:order": [
+        "0249"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/125v",
       "dc:title": [
         "125v"
+      ],
+      "sctap:order": [
+        "0250"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/126r",
       "dc:title": [
         "126r"
+      ],
+      "sctap:order": [
+        "0251"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/126v",
       "dc:title": [
         "126v"
+      ],
+      "sctap:order": [
+        "0252"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/127r",
       "dc:title": [
         "127r"
+      ],
+      "sctap:order": [
+        "0253"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/127v",
       "dc:title": [
         "127v"
+      ],
+      "sctap:order": [
+        "0254"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/128r",
       "dc:title": [
         "128r"
+      ],
+      "sctap:order": [
+        "0255"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/128v",
       "dc:title": [
         "128v"
+      ],
+      "sctap:order": [
+        "0256"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/129r",
       "dc:title": [
         "129r"
+      ],
+      "sctap:order": [
+        "0257"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/129v",
       "dc:title": [
         "129v"
+      ],
+      "sctap:order": [
+        "0258"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/12r",
       "dc:title": [
         "12r"
+      ],
+      "sctap:order": [
+        "0023"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/12v",
       "dc:title": [
         "12v"
+      ],
+      "sctap:order": [
+        "0024"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/130r",
       "dc:title": [
         "130r"
+      ],
+      "sctap:order": [
+        "0259"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/130v",
       "dc:title": [
         "130v"
+      ],
+      "sctap:order": [
+        "0260"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/131r",
       "dc:title": [
         "131r"
+      ],
+      "sctap:order": [
+        "0261"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/131v",
       "dc:title": [
         "131v"
+      ],
+      "sctap:order": [
+        "0262"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/132r",
       "dc:title": [
         "132r"
+      ],
+      "sctap:order": [
+        "0263"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/132v",
       "dc:title": [
         "132v"
+      ],
+      "sctap:order": [
+        "0264"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/133r",
       "dc:title": [
         "133r"
+      ],
+      "sctap:order": [
+        "0265"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/133v",
       "dc:title": [
         "133v"
+      ],
+      "sctap:order": [
+        "0266"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/134r",
       "dc:title": [
         "134r"
+      ],
+      "sctap:order": [
+        "0267"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/134v",
       "dc:title": [
         "134v"
+      ],
+      "sctap:order": [
+        "0268"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/135r",
       "dc:title": [
         "135r"
+      ],
+      "sctap:order": [
+        "0269"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/135v",
       "dc:title": [
         "135v"
+      ],
+      "sctap:order": [
+        "0270"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/136r",
       "dc:title": [
         "136r"
+      ],
+      "sctap:order": [
+        "0271"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/136v",
       "dc:title": [
         "136v"
+      ],
+      "sctap:order": [
+        "0272"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/137r",
       "dc:title": [
         "137r"
+      ],
+      "sctap:order": [
+        "0273"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/137v",
       "dc:title": [
         "137v"
+      ],
+      "sctap:order": [
+        "0274"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/138r",
       "dc:title": [
         "138r"
+      ],
+      "sctap:order": [
+        "0275"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/138v",
       "dc:title": [
         "138v"
+      ],
+      "sctap:order": [
+        "0276"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/139r",
       "dc:title": [
         "139r"
+      ],
+      "sctap:order": [
+        "0277"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/139v",
       "dc:title": [
         "139v"
+      ],
+      "sctap:order": [
+        "0278"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/13r",
       "dc:title": [
         "13r"
+      ],
+      "sctap:order": [
+        "0025"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/13v",
       "dc:title": [
         "13v"
+      ],
+      "sctap:order": [
+        "0026"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/140r",
       "dc:title": [
         "140r"
+      ],
+      "sctap:order": [
+        "0279"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/140v",
       "dc:title": [
         "140v"
+      ],
+      "sctap:order": [
+        "0280"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/141r",
       "dc:title": [
         "141r"
+      ],
+      "sctap:order": [
+        "0281"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/141v",
       "dc:title": [
         "141v"
+      ],
+      "sctap:order": [
+        "0282"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/142r",
       "dc:title": [
         "142r"
+      ],
+      "sctap:order": [
+        "0283"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/142v",
       "dc:title": [
         "142v"
+      ],
+      "sctap:order": [
+        "0284"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/143r",
       "dc:title": [
         "143r"
+      ],
+      "sctap:order": [
+        "0285"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/143v",
       "dc:title": [
         "143v"
+      ],
+      "sctap:order": [
+        "0286"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/144r",
       "dc:title": [
         "144r"
+      ],
+      "sctap:order": [
+        "0287"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/144v",
       "dc:title": [
         "144v"
+      ],
+      "sctap:order": [
+        "0288"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/145r",
       "dc:title": [
         "145r"
+      ],
+      "sctap:order": [
+        "0289"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/145v",
       "dc:title": [
         "145v"
+      ],
+      "sctap:order": [
+        "0290"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/146r",
       "dc:title": [
         "146r"
+      ],
+      "sctap:order": [
+        "0291"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/146v",
       "dc:title": [
         "146v"
+      ],
+      "sctap:order": [
+        "0292"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/147r",
       "dc:title": [
         "147r"
+      ],
+      "sctap:order": [
+        "0293"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/147v",
       "dc:title": [
         "147v"
+      ],
+      "sctap:order": [
+        "0294"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/148r",
       "dc:title": [
         "148r"
+      ],
+      "sctap:order": [
+        "0295"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/148v",
       "dc:title": [
         "148v"
+      ],
+      "sctap:order": [
+        "0296"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/149r",
       "dc:title": [
         "149r"
+      ],
+      "sctap:order": [
+        "0297"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/149v",
       "dc:title": [
         "149v"
+      ],
+      "sctap:order": [
+        "0298"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/14r",
       "dc:title": [
         "14r"
+      ],
+      "sctap:order": [
+        "0027"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/14v",
       "dc:title": [
         "14v"
+      ],
+      "sctap:order": [
+        "0028"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/150r",
       "dc:title": [
         "150r"
+      ],
+      "sctap:order": [
+        "0299"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/150v",
       "dc:title": [
         "150v"
+      ],
+      "sctap:order": [
+        "0300"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/151r",
       "dc:title": [
         "151r"
+      ],
+      "sctap:order": [
+        "0301"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/151v",
       "dc:title": [
         "151v"
+      ],
+      "sctap:order": [
+        "0302"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/152r",
       "dc:title": [
         "152r"
+      ],
+      "sctap:order": [
+        "0303"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/152v",
       "dc:title": [
         "152v"
+      ],
+      "sctap:order": [
+        "0304"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/153r",
       "dc:title": [
         "153r"
+      ],
+      "sctap:order": [
+        "0305"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/153v",
       "dc:title": [
         "153v"
+      ],
+      "sctap:order": [
+        "0306"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/154r",
       "dc:title": [
         "154r"
+      ],
+      "sctap:order": [
+        "0307"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/154v",
       "dc:title": [
         "154v"
+      ],
+      "sctap:order": [
+        "0308"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/155r",
       "dc:title": [
         "155r"
+      ],
+      "sctap:order": [
+        "0309"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/155v",
       "dc:title": [
         "155v"
+      ],
+      "sctap:order": [
+        "0310"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/156r",
       "dc:title": [
         "156r"
+      ],
+      "sctap:order": [
+        "0311"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/156v",
       "dc:title": [
         "156v"
+      ],
+      "sctap:order": [
+        "0312"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/157r",
       "dc:title": [
         "157r"
+      ],
+      "sctap:order": [
+        "0313"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/157v",
       "dc:title": [
         "157v"
+      ],
+      "sctap:order": [
+        "0314"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/158r",
       "dc:title": [
         "158r"
+      ],
+      "sctap:order": [
+        "0315"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/158v",
       "dc:title": [
         "158v"
+      ],
+      "sctap:order": [
+        "0316"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/159r",
       "dc:title": [
         "159r"
+      ],
+      "sctap:order": [
+        "0317"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/159v",
       "dc:title": [
         "159v"
+      ],
+      "sctap:order": [
+        "0318"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/15r",
       "dc:title": [
         "15r"
+      ],
+      "sctap:order": [
+        "0029"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/15v",
       "dc:title": [
         "15v"
+      ],
+      "sctap:order": [
+        "0030"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/160r",
       "dc:title": [
         "160r"
+      ],
+      "sctap:order": [
+        "0319"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/160v",
       "dc:title": [
         "160v"
+      ],
+      "sctap:order": [
+        "0320"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/161r",
       "dc:title": [
         "161r"
+      ],
+      "sctap:order": [
+        "0321"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/161v",
       "dc:title": [
         "161v"
+      ],
+      "sctap:order": [
+        "0322"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/162r",
       "dc:title": [
         "162r"
+      ],
+      "sctap:order": [
+        "0323"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/162v",
       "dc:title": [
         "162v"
+      ],
+      "sctap:order": [
+        "0324"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/163r",
       "dc:title": [
         "163r"
+      ],
+      "sctap:order": [
+        "0325"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/163v",
       "dc:title": [
         "163v"
+      ],
+      "sctap:order": [
+        "0326"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/164r",
       "dc:title": [
         "164r"
+      ],
+      "sctap:order": [
+        "0327"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/164v",
       "dc:title": [
         "164v"
+      ],
+      "sctap:order": [
+        "0328"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/165r",
       "dc:title": [
         "165r"
+      ],
+      "sctap:order": [
+        "0329"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/165v",
       "dc:title": [
         "165v"
+      ],
+      "sctap:order": [
+        "0330"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/166r",
       "dc:title": [
         "166r"
+      ],
+      "sctap:order": [
+        "0331"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/166v",
       "dc:title": [
         "166v"
+      ],
+      "sctap:order": [
+        "0332"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/167r",
       "dc:title": [
         "167r"
+      ],
+      "sctap:order": [
+        "0333"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/167v",
       "dc:title": [
         "167v"
+      ],
+      "sctap:order": [
+        "0334"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/168r",
       "dc:title": [
         "168r"
+      ],
+      "sctap:order": [
+        "0335"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/168v",
       "dc:title": [
         "168v"
+      ],
+      "sctap:order": [
+        "0336"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/169r",
       "dc:title": [
         "169r"
+      ],
+      "sctap:order": [
+        "0337"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/169v",
       "dc:title": [
         "169v"
+      ],
+      "sctap:order": [
+        "0338"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/16r",
       "dc:title": [
         "16r"
+      ],
+      "sctap:order": [
+        "0031"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/16v",
       "dc:title": [
         "16v"
+      ],
+      "sctap:order": [
+        "0032"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/170r",
       "dc:title": [
         "170r"
+      ],
+      "sctap:order": [
+        "0339"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/170v",
       "dc:title": [
         "170v"
+      ],
+      "sctap:order": [
+        "0340"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/171r",
       "dc:title": [
         "171r"
+      ],
+      "sctap:order": [
+        "0341"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/171v",
       "dc:title": [
         "171v"
+      ],
+      "sctap:order": [
+        "0342"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/172r",
       "dc:title": [
         "172r"
+      ],
+      "sctap:order": [
+        "0343"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/172v",
       "dc:title": [
         "172v"
+      ],
+      "sctap:order": [
+        "0344"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/173r",
       "dc:title": [
         "173r"
+      ],
+      "sctap:order": [
+        "0345"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/173v",
       "dc:title": [
         "173v"
+      ],
+      "sctap:order": [
+        "0346"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/174r",
       "dc:title": [
         "174r"
+      ],
+      "sctap:order": [
+        "0347"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/174v",
       "dc:title": [
         "174v"
+      ],
+      "sctap:order": [
+        "0348"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/175r",
       "dc:title": [
         "175r"
+      ],
+      "sctap:order": [
+        "0349"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/175v",
       "dc:title": [
         "175v"
+      ],
+      "sctap:order": [
+        "0350"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/176r",
       "dc:title": [
         "176r"
+      ],
+      "sctap:order": [
+        "0351"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/176v",
       "dc:title": [
         "176v"
+      ],
+      "sctap:order": [
+        "0352"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/177r",
       "dc:title": [
         "177r"
+      ],
+      "sctap:order": [
+        "0353"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/177v",
       "dc:title": [
         "177v"
+      ],
+      "sctap:order": [
+        "0354"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/178r",
       "dc:title": [
         "178r"
+      ],
+      "sctap:order": [
+        "0355"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/178v",
       "dc:title": [
         "178v"
+      ],
+      "sctap:order": [
+        "0356"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/179r",
       "dc:title": [
         "179r"
+      ],
+      "sctap:order": [
+        "0357"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/179v",
       "dc:title": [
         "179v"
+      ],
+      "sctap:order": [
+        "0358"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/17r",
       "dc:title": [
         "17r"
+      ],
+      "sctap:order": [
+        "0033"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/17v",
       "dc:title": [
         "17v"
+      ],
+      "sctap:order": [
+        "0034"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/180r",
       "dc:title": [
         "180r"
+      ],
+      "sctap:order": [
+        "0359"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/180v",
       "dc:title": [
         "180v"
+      ],
+      "sctap:order": [
+        "0360"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/181r",
       "dc:title": [
         "181r"
+      ],
+      "sctap:order": [
+        "0361"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/181v",
       "dc:title": [
         "181v"
+      ],
+      "sctap:order": [
+        "0362"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/182r",
       "dc:title": [
         "182r"
+      ],
+      "sctap:order": [
+        "0363"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/182v",
       "dc:title": [
         "182v"
+      ],
+      "sctap:order": [
+        "0364"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/183r",
       "dc:title": [
         "183r"
+      ],
+      "sctap:order": [
+        "0365"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/183v",
       "dc:title": [
         "183v"
+      ],
+      "sctap:order": [
+        "0366"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/184r",
       "dc:title": [
         "184r"
+      ],
+      "sctap:order": [
+        "0367"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/184v",
       "dc:title": [
         "184v"
+      ],
+      "sctap:order": [
+        "0368"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/185r",
       "dc:title": [
         "185r"
+      ],
+      "sctap:order": [
+        "0369"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/185v",
       "dc:title": [
         "185v"
+      ],
+      "sctap:order": [
+        "0370"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/186r",
       "dc:title": [
         "186r"
+      ],
+      "sctap:order": [
+        "0371"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/186v",
       "dc:title": [
         "186v"
+      ],
+      "sctap:order": [
+        "0372"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/187r",
       "dc:title": [
         "187r"
+      ],
+      "sctap:order": [
+        "0373"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/187v",
       "dc:title": [
         "187v"
+      ],
+      "sctap:order": [
+        "0374"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/188r",
       "dc:title": [
         "188r"
+      ],
+      "sctap:order": [
+        "0375"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/188v",
       "dc:title": [
         "188v"
+      ],
+      "sctap:order": [
+        "0376"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/189r",
       "dc:title": [
         "189r"
+      ],
+      "sctap:order": [
+        "0377"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/189v",
       "dc:title": [
         "189v"
+      ],
+      "sctap:order": [
+        "0378"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/18r",
       "dc:title": [
         "18r"
+      ],
+      "sctap:order": [
+        "0035"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/18v",
       "dc:title": [
         "18v"
+      ],
+      "sctap:order": [
+        "0036"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/190r",
       "dc:title": [
         "190r"
+      ],
+      "sctap:order": [
+        "0379"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/190v",
       "dc:title": [
         "190v"
+      ],
+      "sctap:order": [
+        "0380"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/191r",
       "dc:title": [
         "191r"
+      ],
+      "sctap:order": [
+        "0381"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/191v",
       "dc:title": [
         "191v"
+      ],
+      "sctap:order": [
+        "0382"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/192r",
       "dc:title": [
         "192r"
+      ],
+      "sctap:order": [
+        "0383"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/192v",
       "dc:title": [
         "192v"
+      ],
+      "sctap:order": [
+        "0384"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/193r",
       "dc:title": [
         "193r"
+      ],
+      "sctap:order": [
+        "0385"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/193v",
       "dc:title": [
         "193v"
+      ],
+      "sctap:order": [
+        "0386"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/194r",
       "dc:title": [
         "194r"
+      ],
+      "sctap:order": [
+        "0387"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/194v",
       "dc:title": [
         "194v"
+      ],
+      "sctap:order": [
+        "0388"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/195r",
       "dc:title": [
         "195r"
+      ],
+      "sctap:order": [
+        "0389"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/195v",
       "dc:title": [
         "195v"
+      ],
+      "sctap:order": [
+        "0390"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/196r",
       "dc:title": [
         "196r"
+      ],
+      "sctap:order": [
+        "0391"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/196v",
       "dc:title": [
         "196v"
+      ],
+      "sctap:order": [
+        "0392"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/197r",
       "dc:title": [
         "197r"
+      ],
+      "sctap:order": [
+        "0393"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/197v",
       "dc:title": [
         "197v"
+      ],
+      "sctap:order": [
+        "0394"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/198r",
       "dc:title": [
         "198r"
+      ],
+      "sctap:order": [
+        "0395"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/198v",
       "dc:title": [
         "198v"
+      ],
+      "sctap:order": [
+        "0396"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/199r",
       "dc:title": [
         "199r"
+      ],
+      "sctap:order": [
+        "0397"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/199v",
       "dc:title": [
         "199v"
+      ],
+      "sctap:order": [
+        "0398"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/19r",
       "dc:title": [
         "19r"
+      ],
+      "sctap:order": [
+        "0037"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/19v",
       "dc:title": [
         "19v"
+      ],
+      "sctap:order": [
+        "0038"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/1r",
       "dc:title": [
         "1r"
+      ],
+      "sctap:order": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/1v",
       "dc:title": [
         "1v"
+      ],
+      "sctap:order": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/200r",
       "dc:title": [
         "200r"
+      ],
+      "sctap:order": [
+        "0399"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/200v",
       "dc:title": [
         "200v"
+      ],
+      "sctap:order": [
+        "0400"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/201r",
       "dc:title": [
         "201r"
+      ],
+      "sctap:order": [
+        "0401"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/201v",
       "dc:title": [
         "201v"
+      ],
+      "sctap:order": [
+        "0402"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/202r",
       "dc:title": [
         "202r"
+      ],
+      "sctap:order": [
+        "0403"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/202v",
       "dc:title": [
         "202v"
+      ],
+      "sctap:order": [
+        "0404"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/203r",
       "dc:title": [
         "203r"
+      ],
+      "sctap:order": [
+        "0405"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/203v",
       "dc:title": [
         "203v"
+      ],
+      "sctap:order": [
+        "0406"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/204r",
       "dc:title": [
         "204r"
+      ],
+      "sctap:order": [
+        "0407"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/204v",
       "dc:title": [
         "204v"
+      ],
+      "sctap:order": [
+        "0408"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/205r",
       "dc:title": [
         "205r"
+      ],
+      "sctap:order": [
+        "0409"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/205v",
       "dc:title": [
         "205v"
+      ],
+      "sctap:order": [
+        "0410"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/206r",
       "dc:title": [
         "206r"
+      ],
+      "sctap:order": [
+        "0411"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/206v",
       "dc:title": [
         "206v"
+      ],
+      "sctap:order": [
+        "0412"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/207r",
       "dc:title": [
         "207r"
+      ],
+      "sctap:order": [
+        "0413"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/207v",
       "dc:title": [
         "207v"
+      ],
+      "sctap:order": [
+        "0414"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/208r",
       "dc:title": [
         "208r"
+      ],
+      "sctap:order": [
+        "0415"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/208v",
       "dc:title": [
         "208v"
+      ],
+      "sctap:order": [
+        "0416"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/209r",
       "dc:title": [
         "209r"
+      ],
+      "sctap:order": [
+        "0417"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/209v",
       "dc:title": [
         "209v"
+      ],
+      "sctap:order": [
+        "0418"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/20r",
       "dc:title": [
         "20r"
+      ],
+      "sctap:order": [
+        "0039"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/20v",
       "dc:title": [
         "20v"
+      ],
+      "sctap:order": [
+        "0040"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/210r",
       "dc:title": [
         "210r"
+      ],
+      "sctap:order": [
+        "0419"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/210v",
       "dc:title": [
         "210v"
+      ],
+      "sctap:order": [
+        "0420"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/211r",
       "dc:title": [
         "211r"
+      ],
+      "sctap:order": [
+        "0421"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/211v",
       "dc:title": [
         "211v"
+      ],
+      "sctap:order": [
+        "0422"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/212r",
       "dc:title": [
         "212r"
+      ],
+      "sctap:order": [
+        "0423"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/212v",
       "dc:title": [
         "212v"
+      ],
+      "sctap:order": [
+        "0424"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/213r",
       "dc:title": [
         "213r"
+      ],
+      "sctap:order": [
+        "0425"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/213v",
       "dc:title": [
         "213v"
+      ],
+      "sctap:order": [
+        "0426"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/21r",
       "dc:title": [
         "21r"
+      ],
+      "sctap:order": [
+        "0041"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/21v",
       "dc:title": [
         "21v"
+      ],
+      "sctap:order": [
+        "0042"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/22r",
       "dc:title": [
         "22r"
+      ],
+      "sctap:order": [
+        "0043"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/22v",
       "dc:title": [
         "22v"
+      ],
+      "sctap:order": [
+        "0044"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/23r",
       "dc:title": [
         "23r"
+      ],
+      "sctap:order": [
+        "0045"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/23v",
       "dc:title": [
         "23v"
+      ],
+      "sctap:order": [
+        "0046"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/24r",
       "dc:title": [
         "24r"
+      ],
+      "sctap:order": [
+        "0047"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/24v",
       "dc:title": [
         "24v"
+      ],
+      "sctap:order": [
+        "0048"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/25r",
       "dc:title": [
         "25r"
+      ],
+      "sctap:order": [
+        "0049"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/25v",
       "dc:title": [
         "25v"
+      ],
+      "sctap:order": [
+        "0050"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/26r",
       "dc:title": [
         "26r"
+      ],
+      "sctap:order": [
+        "0051"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/26v",
       "dc:title": [
         "26v"
+      ],
+      "sctap:order": [
+        "0052"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/27r",
       "dc:title": [
         "27r"
+      ],
+      "sctap:order": [
+        "0053"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/27v",
       "dc:title": [
         "27v"
+      ],
+      "sctap:order": [
+        "0054"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/28r",
       "dc:title": [
         "28r"
+      ],
+      "sctap:order": [
+        "0055"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/28v",
       "dc:title": [
         "28v"
+      ],
+      "sctap:order": [
+        "0056"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/29r",
       "dc:title": [
         "29r"
+      ],
+      "sctap:order": [
+        "0057"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/29v",
       "dc:title": [
         "29v"
+      ],
+      "sctap:order": [
+        "0058"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/2r",
       "dc:title": [
         "2r"
+      ],
+      "sctap:order": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/2v",
       "dc:title": [
         "2v"
+      ],
+      "sctap:order": [
+        "0004"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/30r",
       "dc:title": [
         "30r"
+      ],
+      "sctap:order": [
+        "0059"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/30v",
       "dc:title": [
         "30v"
+      ],
+      "sctap:order": [
+        "0060"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/31r",
       "dc:title": [
         "31r"
+      ],
+      "sctap:order": [
+        "0061"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/31v",
       "dc:title": [
         "31v"
+      ],
+      "sctap:order": [
+        "0062"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/32r",
       "dc:title": [
         "32r"
+      ],
+      "sctap:order": [
+        "0063"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/32v",
       "dc:title": [
         "32v"
+      ],
+      "sctap:order": [
+        "0064"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/33r",
       "dc:title": [
         "33r"
+      ],
+      "sctap:order": [
+        "0065"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/33v",
       "dc:title": [
         "33v"
+      ],
+      "sctap:order": [
+        "0066"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/34r",
       "dc:title": [
         "34r"
+      ],
+      "sctap:order": [
+        "0067"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/34v",
       "dc:title": [
         "34v"
+      ],
+      "sctap:order": [
+        "0068"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/35r",
       "dc:title": [
         "35r"
+      ],
+      "sctap:order": [
+        "0069"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/35v",
       "dc:title": [
         "35v"
+      ],
+      "sctap:order": [
+        "0070"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/36r",
       "dc:title": [
         "36r"
+      ],
+      "sctap:order": [
+        "0071"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/36v",
       "dc:title": [
         "36v"
+      ],
+      "sctap:order": [
+        "0072"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/37r",
       "dc:title": [
         "37r"
+      ],
+      "sctap:order": [
+        "0073"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/37v",
       "dc:title": [
         "37v"
+      ],
+      "sctap:order": [
+        "0074"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/38r",
       "dc:title": [
         "38r"
+      ],
+      "sctap:order": [
+        "0075"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/38v",
       "dc:title": [
         "38v"
+      ],
+      "sctap:order": [
+        "0076"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/39r",
       "dc:title": [
         "39r"
+      ],
+      "sctap:order": [
+        "0077"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/39v",
       "dc:title": [
         "39v"
+      ],
+      "sctap:order": [
+        "0078"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/3r",
       "dc:title": [
         "3r"
+      ],
+      "sctap:order": [
+        "0005"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/3v",
       "dc:title": [
         "3v"
+      ],
+      "sctap:order": [
+        "0006"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/40r",
       "dc:title": [
         "40r"
+      ],
+      "sctap:order": [
+        "0079"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/40v",
       "dc:title": [
         "40v"
+      ],
+      "sctap:order": [
+        "0080"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/41r",
       "dc:title": [
         "41r"
+      ],
+      "sctap:order": [
+        "0081"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/41v",
       "dc:title": [
         "41v"
+      ],
+      "sctap:order": [
+        "0082"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/42r",
       "dc:title": [
         "42r"
+      ],
+      "sctap:order": [
+        "0083"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/42v",
       "dc:title": [
         "42v"
+      ],
+      "sctap:order": [
+        "0084"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/43r",
       "dc:title": [
         "43r"
+      ],
+      "sctap:order": [
+        "0085"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/43v",
       "dc:title": [
         "43v"
+      ],
+      "sctap:order": [
+        "0086"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/44r",
       "dc:title": [
         "44r"
+      ],
+      "sctap:order": [
+        "0087"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/44v",
       "dc:title": [
         "44v"
+      ],
+      "sctap:order": [
+        "0088"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/45r",
       "dc:title": [
         "45r"
+      ],
+      "sctap:order": [
+        "0089"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/45v",
       "dc:title": [
         "45v"
+      ],
+      "sctap:order": [
+        "0090"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/46r",
       "dc:title": [
         "46r"
+      ],
+      "sctap:order": [
+        "0091"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/46v",
       "dc:title": [
         "46v"
+      ],
+      "sctap:order": [
+        "0092"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/47r",
       "dc:title": [
         "47r"
+      ],
+      "sctap:order": [
+        "0093"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/47v",
       "dc:title": [
         "47v"
+      ],
+      "sctap:order": [
+        "0094"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/48r",
       "dc:title": [
         "48r"
+      ],
+      "sctap:order": [
+        "0095"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/48v",
       "dc:title": [
         "48v"
+      ],
+      "sctap:order": [
+        "0096"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/49r",
       "dc:title": [
         "49r"
+      ],
+      "sctap:order": [
+        "0097"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/49v",
       "dc:title": [
         "49v"
+      ],
+      "sctap:order": [
+        "0098"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/4r",
       "dc:title": [
         "4r"
+      ],
+      "sctap:order": [
+        "0007"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/4v",
       "dc:title": [
         "4v"
+      ],
+      "sctap:order": [
+        "0008"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/50r",
       "dc:title": [
         "50r"
+      ],
+      "sctap:order": [
+        "0099"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/50v",
       "dc:title": [
         "50v"
+      ],
+      "sctap:order": [
+        "0100"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/51r",
       "dc:title": [
         "51r"
+      ],
+      "sctap:order": [
+        "0101"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/51v",
       "dc:title": [
         "51v"
+      ],
+      "sctap:order": [
+        "0102"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/52r",
       "dc:title": [
         "52r"
+      ],
+      "sctap:order": [
+        "0103"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/52v",
       "dc:title": [
         "52v"
+      ],
+      "sctap:order": [
+        "0104"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/53r",
       "dc:title": [
         "53r"
+      ],
+      "sctap:order": [
+        "0105"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/53v",
       "dc:title": [
         "53v"
+      ],
+      "sctap:order": [
+        "0106"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/54r",
       "dc:title": [
         "54r"
+      ],
+      "sctap:order": [
+        "0107"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/54v",
       "dc:title": [
         "54v"
+      ],
+      "sctap:order": [
+        "0108"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/55r",
       "dc:title": [
         "55r"
+      ],
+      "sctap:order": [
+        "0109"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/55v",
       "dc:title": [
         "55v"
+      ],
+      "sctap:order": [
+        "0110"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/56r",
       "dc:title": [
         "56r"
+      ],
+      "sctap:order": [
+        "0111"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/56v",
       "dc:title": [
         "56v"
+      ],
+      "sctap:order": [
+        "0112"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/57r",
       "dc:title": [
         "57r"
+      ],
+      "sctap:order": [
+        "0113"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/57v",
       "dc:title": [
         "57v"
+      ],
+      "sctap:order": [
+        "0114"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/58r",
       "dc:title": [
         "58r"
+      ],
+      "sctap:order": [
+        "0115"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/58v",
       "dc:title": [
         "58v"
+      ],
+      "sctap:order": [
+        "0116"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/59r",
       "dc:title": [
         "59r"
+      ],
+      "sctap:order": [
+        "0117"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/59v",
       "dc:title": [
         "59v"
+      ],
+      "sctap:order": [
+        "0118"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/5r",
       "dc:title": [
         "5r"
+      ],
+      "sctap:order": [
+        "0009"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/5v",
       "dc:title": [
         "5v"
+      ],
+      "sctap:order": [
+        "0010"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/60r",
       "dc:title": [
         "60r"
+      ],
+      "sctap:order": [
+        "0119"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/60v",
       "dc:title": [
         "60v"
+      ],
+      "sctap:order": [
+        "0120"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/61r",
       "dc:title": [
         "61r"
+      ],
+      "sctap:order": [
+        "0121"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/61v",
       "dc:title": [
         "61v"
+      ],
+      "sctap:order": [
+        "0122"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/62r",
       "dc:title": [
         "62r"
+      ],
+      "sctap:order": [
+        "0123"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/62v",
       "dc:title": [
         "62v"
+      ],
+      "sctap:order": [
+        "0124"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/63r",
       "dc:title": [
         "63r"
+      ],
+      "sctap:order": [
+        "0125"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/63v",
       "dc:title": [
         "63v"
+      ],
+      "sctap:order": [
+        "0126"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/64r",
       "dc:title": [
         "64r"
+      ],
+      "sctap:order": [
+        "0127"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/64v",
       "dc:title": [
         "64v"
+      ],
+      "sctap:order": [
+        "0128"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/65r",
       "dc:title": [
         "65r"
+      ],
+      "sctap:order": [
+        "0129"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/65v",
       "dc:title": [
         "65v"
+      ],
+      "sctap:order": [
+        "0130"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/66r",
       "dc:title": [
         "66r"
+      ],
+      "sctap:order": [
+        "0131"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/66v",
       "dc:title": [
         "66v"
+      ],
+      "sctap:order": [
+        "0132"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/67r",
       "dc:title": [
         "67r"
+      ],
+      "sctap:order": [
+        "0133"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/67v",
       "dc:title": [
         "67v"
+      ],
+      "sctap:order": [
+        "0134"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/68r",
       "dc:title": [
         "68r"
+      ],
+      "sctap:order": [
+        "0135"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/68v",
       "dc:title": [
         "68v"
+      ],
+      "sctap:order": [
+        "0136"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/69r",
       "dc:title": [
         "69r"
+      ],
+      "sctap:order": [
+        "0137"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/69v",
       "dc:title": [
         "69v"
+      ],
+      "sctap:order": [
+        "0138"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/6r",
       "dc:title": [
         "6r"
+      ],
+      "sctap:order": [
+        "0011"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/6v",
       "dc:title": [
         "6v"
+      ],
+      "sctap:order": [
+        "0012"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/70r",
       "dc:title": [
         "70r"
+      ],
+      "sctap:order": [
+        "0139"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/70v",
       "dc:title": [
         "70v"
+      ],
+      "sctap:order": [
+        "0140"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/71r",
       "dc:title": [
         "71r"
+      ],
+      "sctap:order": [
+        "0141"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/71v",
       "dc:title": [
         "71v"
+      ],
+      "sctap:order": [
+        "0142"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/72r",
       "dc:title": [
         "72r"
+      ],
+      "sctap:order": [
+        "0143"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/72v",
       "dc:title": [
         "72v"
+      ],
+      "sctap:order": [
+        "0144"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/73r",
       "dc:title": [
         "73r"
+      ],
+      "sctap:order": [
+        "0145"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/73v",
       "dc:title": [
         "73v"
+      ],
+      "sctap:order": [
+        "0146"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/74r",
       "dc:title": [
         "74r"
+      ],
+      "sctap:order": [
+        "0147"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/74v",
       "dc:title": [
         "74v"
+      ],
+      "sctap:order": [
+        "0148"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/75r",
       "dc:title": [
         "75r"
+      ],
+      "sctap:order": [
+        "0149"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/75v",
       "dc:title": [
         "75v"
+      ],
+      "sctap:order": [
+        "0150"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/76r",
       "dc:title": [
         "76r"
+      ],
+      "sctap:order": [
+        "0151"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/76v",
       "dc:title": [
         "76v"
+      ],
+      "sctap:order": [
+        "0152"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/77r",
       "dc:title": [
         "77r"
+      ],
+      "sctap:order": [
+        "0153"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/77v",
       "dc:title": [
         "77v"
+      ],
+      "sctap:order": [
+        "0154"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/78r",
       "dc:title": [
         "78r"
+      ],
+      "sctap:order": [
+        "0155"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/78v",
       "dc:title": [
         "78v"
+      ],
+      "sctap:order": [
+        "0156"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/79r",
       "dc:title": [
         "79r"
+      ],
+      "sctap:order": [
+        "0157"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/79v",
       "dc:title": [
         "79v"
+      ],
+      "sctap:order": [
+        "0158"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/7r",
       "dc:title": [
         "7r"
+      ],
+      "sctap:order": [
+        "0013"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/7v",
       "dc:title": [
         "7v"
+      ],
+      "sctap:order": [
+        "0014"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/80r",
       "dc:title": [
         "80r"
+      ],
+      "sctap:order": [
+        "0159"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/80v",
       "dc:title": [
         "80v"
+      ],
+      "sctap:order": [
+        "0160"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/81r",
       "dc:title": [
         "81r"
+      ],
+      "sctap:order": [
+        "0161"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/81v",
       "dc:title": [
         "81v"
+      ],
+      "sctap:order": [
+        "0162"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/82r",
       "dc:title": [
         "82r"
+      ],
+      "sctap:order": [
+        "0163"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/82v",
       "dc:title": [
         "82v"
+      ],
+      "sctap:order": [
+        "0164"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/83r",
       "dc:title": [
         "83r"
+      ],
+      "sctap:order": [
+        "0165"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/83v",
       "dc:title": [
         "83v"
+      ],
+      "sctap:order": [
+        "0166"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/84r",
       "dc:title": [
         "84r"
+      ],
+      "sctap:order": [
+        "0167"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/84v",
       "dc:title": [
         "84v"
+      ],
+      "sctap:order": [
+        "0168"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/85r",
       "dc:title": [
         "85r"
+      ],
+      "sctap:order": [
+        "0169"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/85v",
       "dc:title": [
         "85v"
+      ],
+      "sctap:order": [
+        "0170"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/86r",
       "dc:title": [
         "86r"
+      ],
+      "sctap:order": [
+        "0171"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/86v",
       "dc:title": [
         "86v"
+      ],
+      "sctap:order": [
+        "0172"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/87r",
       "dc:title": [
         "87r"
+      ],
+      "sctap:order": [
+        "0173"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/87v",
       "dc:title": [
         "87v"
+      ],
+      "sctap:order": [
+        "0174"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/88r",
       "dc:title": [
         "88r"
+      ],
+      "sctap:order": [
+        "0175"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/88v",
       "dc:title": [
         "88v"
+      ],
+      "sctap:order": [
+        "0176"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/89r",
       "dc:title": [
         "89r"
+      ],
+      "sctap:order": [
+        "0177"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/89v",
       "dc:title": [
         "89v"
+      ],
+      "sctap:order": [
+        "0178"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/8r",
       "dc:title": [
         "8r"
+      ],
+      "sctap:order": [
+        "0015"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/8v",
       "dc:title": [
         "8v"
+      ],
+      "sctap:order": [
+        "0016"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/90r",
       "dc:title": [
         "90r"
+      ],
+      "sctap:order": [
+        "0179"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/90v",
       "dc:title": [
         "90v"
+      ],
+      "sctap:order": [
+        "0180"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/91r",
       "dc:title": [
         "91r"
+      ],
+      "sctap:order": [
+        "0181"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/91v",
       "dc:title": [
         "91v"
+      ],
+      "sctap:order": [
+        "0182"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/92r",
       "dc:title": [
         "92r"
+      ],
+      "sctap:order": [
+        "0183"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/92v",
       "dc:title": [
         "92v"
+      ],
+      "sctap:order": [
+        "0184"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/93r",
       "dc:title": [
         "93r"
+      ],
+      "sctap:order": [
+        "0185"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/93v",
       "dc:title": [
         "93v"
+      ],
+      "sctap:order": [
+        "0186"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/94r",
       "dc:title": [
         "94r"
+      ],
+      "sctap:order": [
+        "0187"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/94v",
       "dc:title": [
         "94v"
+      ],
+      "sctap:order": [
+        "0188"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/95r",
       "dc:title": [
         "95r"
+      ],
+      "sctap:order": [
+        "0189"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/95v",
       "dc:title": [
         "95v"
+      ],
+      "sctap:order": [
+        "0190"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/96r",
       "dc:title": [
         "96r"
+      ],
+      "sctap:order": [
+        "0191"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/96v",
       "dc:title": [
         "96v"
+      ],
+      "sctap:order": [
+        "0192"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/97r",
       "dc:title": [
         "97r"
+      ],
+      "sctap:order": [
+        "0193"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/97v",
       "dc:title": [
         "97v"
+      ],
+      "sctap:order": [
+        "0194"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/98r",
       "dc:title": [
         "98r"
+      ],
+      "sctap:order": [
+        "0195"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/98v",
       "dc:title": [
         "98v"
+      ],
+      "sctap:order": [
+        "0196"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/99r",
       "dc:title": [
         "99r"
+      ],
+      "sctap:order": [
+        "0197"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/99v",
       "dc:title": [
         "99v"
+      ],
+      "sctap:order": [
+        "0198"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/9r",
       "dc:title": [
         "9r"
+      ],
+      "sctap:order": [
+        "0017"
       ]
     },
     {
       "@id": "http://scta.info/resource/reims/9v",
       "dc:title": [
         "9v"
+      ],
+      "sctap:order": [
+        "0018"
       ]
     }
   ],

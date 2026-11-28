@@ -357,6 +357,14 @@
       "@id": "http://scta.info/resource/plaoulcommentary/critical/transcription",
       "dc:title": [
         "Sentences Commentary, Critical Edition (Born Digital), transcription"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -365,6 +373,14 @@
       "@id": "http://scta.info/resource/lectio1/critical",
       "dc:title": [
         "Lectio 1, De fide [Critical]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],

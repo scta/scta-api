@@ -19,6 +19,9 @@
     "dcterms:hasPart": {
       "@container": "@set"
     },
+    "role:AUT": {
+      "@container": "@set"
+    },
     "sctap:dtsurn": {
       "@container": "@set"
     },
@@ -44,138 +47,322 @@
       "@id": "http://scta.info/resource/ASTFas",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-U89ddd",
+          "dc:title": [
+            "Facinus de Ast"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/Cnyt3a",
       "dc:title": [
         "In libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-Ca13fj",
+          "dc:title": [
+            "Anonymous"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/D78nca",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AndreasDeNovoCastro",
+          "dc:title": [
+            "Andreas de Novo Castro"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/FrMS88",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/FrancisofMeyronnes",
+          "dc:title": [
+            "Francis of Meyronnes"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/GHYaf3",
       "dc:title": [
         "Abbreviatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Wodeham",
+          "dc:title": [
+            "Adam Wodeham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/Gi9qrR",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/GilesOfRome",
+          "dc:title": [
+            "Giles of Rome"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/HuYgTa",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/ThomasStrasbourg",
+          "dc:title": [
+            "Thomas of Strasbourg"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/J5LijF",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/ThomasOfSutton",
+          "dc:title": [
+            "Thomas of Sutton"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/JM7jmZ",
       "dc:title": [
         "In Quartum Sententiarum (Redactio A)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/JRPxXx",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Ripa",
+          "dc:title": [
+            "John of Ripa"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/LuT8H6",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/MartinLuther",
+          "dc:title": [
+            "Martin Luther"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/WuV37d",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamDeVaurouillon",
+          "dc:title": [
+            "William de Vaurouillon"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/alalal",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Albert",
+          "dc:title": [
+            "Albert the Great"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/altavillacommentary",
       "dc:title": [
         "Jacobus de Altavila Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JacobusDeAltavilla",
+          "dc:title": [
+            "Jacobus de Altavilla"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/anconacommentary",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AugustinusDeAncona",
+          "dc:title": [
+            "Augustinus de Ancona"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/aquilacommentary",
       "dc:title": [
         "Peter of Aquila Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PeterDeAquila",
+          "dc:title": [
+            "Peter de Aquila"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/aquinasscriptum",
       "dc:title": [
         "Scriptum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Aquinas",
+          "dc:title": [
+            "Thomas Aquinas"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/at8va9",
       "dc:title": [
         "Commentarius in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AlphonsusVargas",
+          "dc:title": [
+            "Alphonso Vargas of Toledo"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/aw98wa",
       "dc:title": [
         "Ordinatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Wodeham",
+          "dc:title": [
+            "Adam Wodeham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/bonaventurecommentary",
       "dc:title": [
         "Bonaventure Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Bonaventure",
+          "dc:title": [
+            "Bonaventure"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/bt67yj",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WillemHesselsVanEst",
+          "dc:title": [
+            "Guillelmus Estius"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ca2an3",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Bandinus",
+          "dc:title": [
+            "Bandinus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/candiasentcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Candia",
+          "dc:title": [
+            "Peter Candia"
+          ]
+        }
       ]
     },
     {
@@ -185,438 +372,1016 @@
       "@id": "http://scta.info/resource/capsco",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohannesCapreolus",
+          "dc:title": [
+            "Johannes Capreolus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/cbvgwd",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/ThomasSutton"
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/chattonlectura",
       "dc:title": [
         "Chatton Lectura"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Chatton",
+          "dc:title": [
+            "Walter Chatton"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/chattonreportatio",
       "dc:title": [
         "Chatton Reportatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Chatton",
+          "dc:title": [
+            "Walter Chatton"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/crathorncommentary",
       "dc:title": [
         "William Crathron Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamCrathorn",
+          "dc:title": [
+            "William Crathorn"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/cv8jk9",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/LambertusDaneau",
+          "dc:title": [
+            "Lambertus Daneau"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ddbrugescommentary",
       "dc:title": [
         "Dionysius de Bruges Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/DionysiusDeBruges",
+          "dc:title": [
+            "Dionysius de Bruges"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ddsliv",
       "dc:title": [
         "Commentarii in quartum librum Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/DomingoDeSoto",
+          "dc:title": [
+            "Domingo de Soto"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/dinkelsbuhllectura",
       "dc:title": [
         "Nicolas de Dinkelsbuhl Lectura Mellicensis"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/NicolasDeDinkelsbuhl",
+          "dc:title": [
+            "Nicolas de Dinkelsbuhl"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gU87nn",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/LambertusDeMonte",
+          "dc:title": [
+            "Lambertus de Monte"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gbs333",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/GabrielBiel",
+          "dc:title": [
+            "Gabriel Biel"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gfhtyt",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RichardFitzRalph",
+          "dc:title": [
+            "Richard FitzRalph"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/graciliscommentary",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusGracilis",
+          "dc:title": [
+            "Petrus Gracilis"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/grvnZZ",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Rimini",
+          "dc:title": [
+            "Gregory of Rimini"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gsX5tY",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/GerardusDeSiena",
+          "dc:title": [
+            "Gerard of Siena"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gvscgv",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-gv44gv",
+          "dc:title": [
+            "Giles of Viterbo"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/halescommentary",
       "dc:title": [
         "Alexander de Hales Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AlexanderOfHales",
+          "dc:title": [
+            "Alexander of Hales"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hby3dh",
       "dc:title": [
         "Commentary on the Sentences"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RichardFishacre",
+          "dc:title": [
+            "Richard Fishacre"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hicjds",
       "dc:title": [
         "Commentarius in Quartum Librum Sententiarum Scoti"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-3nylfx",
+          "dc:title": [
+            "Antony Hickey"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hiltalingencommentary",
       "dc:title": [
         "John Hiltalingen of Basel Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnHiltalingenBasel",
+          "dc:title": [
+            "John Hiltalingen of Basel"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/holcotcommentary",
       "dc:title": [
         "Commentarius in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Holcot",
+          "dc:title": [
+            "Robert Holcot"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hugolinocommentary",
       "dc:title": [
         "Hugolino of Orvieto Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HugolinoOfOrvieto",
+          "dc:title": [
+            "Hugolino of Orvieto"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hx2hx3",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HerveusNatalis",
+          "dc:title": [
+            "Herveus Natalis"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/iu3n8s",
       "dc:title": [
         "Anon. Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Anonymous",
+          "dc:title": [
+            "Anonymous"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jMqv4a",
       "dc:title": [
         "In Quartum Sententiarum (Redactio B)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ja88rh",
       "dc:title": [
         "Dictata super sententias magistri Roberti Holcot"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JacquesAlmain",
+          "dc:title": [
+            "Jacques Almain"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jacs34",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JacquesAlmain",
+          "dc:title": [
+            "Jacques Almain"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/janhuscommentary",
       "dc:title": [
         "John Hus Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JanHus",
+          "dc:title": [
+            "Jan Hus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jb2v19",
       "dc:title": [
         "Commentarius in librum secundum Sententiarum (Redactio B)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jdso8u",
       "dc:title": [
         "Ordinatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Scotus",
+          "dc:title": [
+            "John Duns Scotus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jm12w4",
       "dc:title": [
         "In Primum Sententiarum (Redactio A)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jm3cbb",
       "dc:title": [
         "In Tertium Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jsnvu6",
       "dc:title": [
         "Commentarius in libros Sententiarum (Redactio C)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Durandus",
+          "dc:title": [
+            "Durandus of St. Pourcain"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/khj78y",
       "dc:title": [
         "Commentarius in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusDePalude",
+          "dc:title": [
+            "Peter of Palude"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/kl78io",
       "dc:title": [
         "Expositio litteralis in quattuor libris Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnKlenkok",
+          "dc:title": [
+            "John Klenkok"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/kv82qP",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RichardKilvington",
+          "dc:title": [
+            "Richard of Kilvington"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/kzz7yh",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RicardusDeMediavilla",
+          "dc:title": [
+            "Ricardus de Mediavilla"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lombardsententia",
       "dc:title": [
         "Sententiae"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Lombard",
+          "dc:title": [
+            "Peter Lombard"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lpokij",
       "dc:title": [
         "Manuale theologicum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/FranciscoDeHerrera",
+          "dc:title": [
+            "Francisco de Herrera"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mastridisputationestheologicae",
       "dc:title": [
         "Disputationes theologicae"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/BartolomeoMastri",
+          "dc:title": [
+            "Bartolomeo Mastri"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mediavillacommentary",
       "dc:title": [
         "Mediavilla Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RicardusDeMediavilla",
+          "dc:title": [
+            "Ricardus de Mediavilla"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mirecourtcommentary",
       "dc:title": [
         "John Mirecourt Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMirecourt",
+          "dc:title": [
+            "John Mirecourt"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mlk9i8",
       "dc:title": [
         "Annotations on the Sentences"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnEck",
+          "dc:title": [
+            "John Eck"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mm30o9",
       "dc:title": [
         "Commentarius in Commentarium in Libros Sententiarum Scoti"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-FLBca3",
+          "dc:title": [
+            "Franciscus Lychetus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mnbzzz",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-jdwJDW",
+          "dc:title": [
+            "Johannes de Wesalia"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ol96b1",
       "dc:title": [
         "Scriptum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Aureoli",
+          "dc:title": [
+            "Peter Aureoli"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/olivicommentary",
       "dc:title": [
         "Peter Jean Olivi Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PeterJeanOlivi",
+          "dc:title": [
+            "Peter Jean Olivi"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/olm8ij",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Aureoli",
+          "dc:title": [
+            "Peter Aureoli"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/oooo3o",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/DionysiusdeMontina",
+          "dc:title": [
+            "Dionysius de Montina"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/oytacommentary",
       "dc:title": [
         "Henricus Totting de Oyta Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Oyta",
+          "dc:title": [
+            "Henry Totting de Oyta"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pc99ia",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-b3aq1a",
+          "dc:title": [
+            "Paolo Cortese"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pdt7y6",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusDeTarantasia",
+          "dc:title": [
+            "Petrus de Tarantasia"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/perusiacommentary",
       "dc:title": [
         "Franciscus Toti de Perusia Commentary on the Sentences"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/FranciscusTotiDePerusia",
+          "dc:title": [
+            "Franciscus Toti de Perusia"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pfe7zz",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-jpdw2a",
+          "dc:title": [
+            "Johannes Pfeffer de Weidenberg"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/plaoulcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/plaoulreportatio",
       "dc:title": [
         "Reportatio Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/plaoulreportatioA",
       "dc:title": [
         "Reportatio A Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/poi89i",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HimbertOfGarda",
+          "dc:title": [
+            "Himbert of Garda"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pondsc",
       "dc:title": [
         "Supplementum Commentariorum Lycheti in Libros Sententiarum Scoti"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnPunch",
+          "dc:title": [
+            "Joannes Poncius"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/qrdBas",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnBassolis",
+          "dc:title": [
+            "John Bassolis"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/qweqwe",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusDeAilly",
+          "dc:title": [
+            "Petrus de Ailly"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ran7ae",
       "dc:title": [
         "Anon. Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Anonymous",
+          "dc:title": [
+            "Anonymous"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ripadeterminationes",
       "dc:title": [
         "Determinationes"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Ripa",
+          "dc:title": [
+            "John of Ripa"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/rothwellcommentary",
       "dc:title": [
         "William de Rothwell Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamDeRothwell",
+          "dc:title": [
+            "William de Rothwell"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/v23d83",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HenningusBoltenhagen",
+          "dc:title": [
+            "Henningus Boltenhagen"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/vb3d3a",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnBaconthorpe",
+          "dc:title": [
+            "John Baconthorpe"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/wasialectura",
       "dc:title": [
         "Lectura super quattuor libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://localhost:3030/ds/data?graph=http%3A%2F%2Fscta.info%2Fgraph%2Fwasia-projectdata.rdf"
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/werlcommentary",
       "dc:title": [
         "Henricus de Werl Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HenricusDeWerl",
+          "dc:title": [
+            "Henricus de Werl"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/wo8uy7",
       "dc:title": [
         "Scriptum in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Ockham",
+          "dc:title": [
+            "William of Ockham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/wodehamlectura",
       "dc:title": [
         "Lectura Secunda"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Wodeham",
+          "dc:title": [
+            "Adam Wodeham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/xcr8ff",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RobertKilwardby",
+          "dc:title": [
+            "Robert Kilwardby"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/yui8u7",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamofRubio",
+          "dc:title": [
+            "William of Rubio"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/zxxccz",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-kSkSkS",
+          "dc:title": [
+            "Kilianus Stetzing"
+          ]
+        }
       ]
     }
   ],
@@ -628,138 +1393,322 @@
       "@id": "http://scta.info/resource/ASTFas",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-U89ddd",
+          "dc:title": [
+            "Facinus de Ast"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/Cnyt3a",
       "dc:title": [
         "In libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-Ca13fj",
+          "dc:title": [
+            "Anonymous"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/D78nca",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AndreasDeNovoCastro",
+          "dc:title": [
+            "Andreas de Novo Castro"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/FrMS88",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/FrancisofMeyronnes",
+          "dc:title": [
+            "Francis of Meyronnes"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/GHYaf3",
       "dc:title": [
         "Abbreviatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Wodeham",
+          "dc:title": [
+            "Adam Wodeham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/Gi9qrR",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/GilesOfRome",
+          "dc:title": [
+            "Giles of Rome"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/HuYgTa",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/ThomasStrasbourg",
+          "dc:title": [
+            "Thomas of Strasbourg"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/J5LijF",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/ThomasOfSutton",
+          "dc:title": [
+            "Thomas of Sutton"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/JM7jmZ",
       "dc:title": [
         "In Quartum Sententiarum (Redactio A)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/JRPxXx",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Ripa",
+          "dc:title": [
+            "John of Ripa"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/LuT8H6",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/MartinLuther",
+          "dc:title": [
+            "Martin Luther"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/WuV37d",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamDeVaurouillon",
+          "dc:title": [
+            "William de Vaurouillon"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/alalal",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Albert",
+          "dc:title": [
+            "Albert the Great"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/altavillacommentary",
       "dc:title": [
         "Jacobus de Altavila Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JacobusDeAltavilla",
+          "dc:title": [
+            "Jacobus de Altavilla"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/anconacommentary",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AugustinusDeAncona",
+          "dc:title": [
+            "Augustinus de Ancona"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/aquilacommentary",
       "dc:title": [
         "Peter of Aquila Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PeterDeAquila",
+          "dc:title": [
+            "Peter de Aquila"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/aquinasscriptum",
       "dc:title": [
         "Scriptum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Aquinas",
+          "dc:title": [
+            "Thomas Aquinas"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/at8va9",
       "dc:title": [
         "Commentarius in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AlphonsusVargas",
+          "dc:title": [
+            "Alphonso Vargas of Toledo"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/aw98wa",
       "dc:title": [
         "Ordinatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Wodeham",
+          "dc:title": [
+            "Adam Wodeham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/bonaventurecommentary",
       "dc:title": [
         "Bonaventure Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Bonaventure",
+          "dc:title": [
+            "Bonaventure"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/bt67yj",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WillemHesselsVanEst",
+          "dc:title": [
+            "Guillelmus Estius"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ca2an3",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Bandinus",
+          "dc:title": [
+            "Bandinus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/candiasentcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Candia",
+          "dc:title": [
+            "Peter Candia"
+          ]
+        }
       ]
     },
     {
@@ -769,438 +1718,1016 @@
       "@id": "http://scta.info/resource/capsco",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohannesCapreolus",
+          "dc:title": [
+            "Johannes Capreolus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/cbvgwd",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/ThomasSutton"
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/chattonlectura",
       "dc:title": [
         "Chatton Lectura"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Chatton",
+          "dc:title": [
+            "Walter Chatton"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/chattonreportatio",
       "dc:title": [
         "Chatton Reportatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Chatton",
+          "dc:title": [
+            "Walter Chatton"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/crathorncommentary",
       "dc:title": [
         "William Crathron Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamCrathorn",
+          "dc:title": [
+            "William Crathorn"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/cv8jk9",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/LambertusDaneau",
+          "dc:title": [
+            "Lambertus Daneau"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ddbrugescommentary",
       "dc:title": [
         "Dionysius de Bruges Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/DionysiusDeBruges",
+          "dc:title": [
+            "Dionysius de Bruges"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ddsliv",
       "dc:title": [
         "Commentarii in quartum librum Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/DomingoDeSoto",
+          "dc:title": [
+            "Domingo de Soto"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/dinkelsbuhllectura",
       "dc:title": [
         "Nicolas de Dinkelsbuhl Lectura Mellicensis"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/NicolasDeDinkelsbuhl",
+          "dc:title": [
+            "Nicolas de Dinkelsbuhl"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gU87nn",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/LambertusDeMonte",
+          "dc:title": [
+            "Lambertus de Monte"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gbs333",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/GabrielBiel",
+          "dc:title": [
+            "Gabriel Biel"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gfhtyt",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RichardFitzRalph",
+          "dc:title": [
+            "Richard FitzRalph"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/graciliscommentary",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusGracilis",
+          "dc:title": [
+            "Petrus Gracilis"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/grvnZZ",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Rimini",
+          "dc:title": [
+            "Gregory of Rimini"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gsX5tY",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/GerardusDeSiena",
+          "dc:title": [
+            "Gerard of Siena"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/gvscgv",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-gv44gv",
+          "dc:title": [
+            "Giles of Viterbo"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/halescommentary",
       "dc:title": [
         "Alexander de Hales Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/AlexanderOfHales",
+          "dc:title": [
+            "Alexander of Hales"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hby3dh",
       "dc:title": [
         "Commentary on the Sentences"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RichardFishacre",
+          "dc:title": [
+            "Richard Fishacre"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hicjds",
       "dc:title": [
         "Commentarius in Quartum Librum Sententiarum Scoti"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-3nylfx",
+          "dc:title": [
+            "Antony Hickey"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hiltalingencommentary",
       "dc:title": [
         "John Hiltalingen of Basel Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnHiltalingenBasel",
+          "dc:title": [
+            "John Hiltalingen of Basel"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/holcotcommentary",
       "dc:title": [
         "Commentarius in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Holcot",
+          "dc:title": [
+            "Robert Holcot"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hugolinocommentary",
       "dc:title": [
         "Hugolino of Orvieto Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HugolinoOfOrvieto",
+          "dc:title": [
+            "Hugolino of Orvieto"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/hx2hx3",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HerveusNatalis",
+          "dc:title": [
+            "Herveus Natalis"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/iu3n8s",
       "dc:title": [
         "Anon. Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Anonymous",
+          "dc:title": [
+            "Anonymous"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jMqv4a",
       "dc:title": [
         "In Quartum Sententiarum (Redactio B)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ja88rh",
       "dc:title": [
         "Dictata super sententias magistri Roberti Holcot"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JacquesAlmain",
+          "dc:title": [
+            "Jacques Almain"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jacs34",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JacquesAlmain",
+          "dc:title": [
+            "Jacques Almain"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/janhuscommentary",
       "dc:title": [
         "John Hus Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JanHus",
+          "dc:title": [
+            "Jan Hus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jb2v19",
       "dc:title": [
         "Commentarius in librum secundum Sententiarum (Redactio B)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jdso8u",
       "dc:title": [
         "Ordinatio"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Scotus",
+          "dc:title": [
+            "John Duns Scotus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jm12w4",
       "dc:title": [
         "In Primum Sententiarum (Redactio A)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jm3cbb",
       "dc:title": [
         "In Tertium Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMair",
+          "dc:title": [
+            "John Mair"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/jsnvu6",
       "dc:title": [
         "Commentarius in libros Sententiarum (Redactio C)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Durandus",
+          "dc:title": [
+            "Durandus of St. Pourcain"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/khj78y",
       "dc:title": [
         "Commentarius in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusDePalude",
+          "dc:title": [
+            "Peter of Palude"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/kl78io",
       "dc:title": [
         "Expositio litteralis in quattuor libris Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnKlenkok",
+          "dc:title": [
+            "John Klenkok"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/kv82qP",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RichardKilvington",
+          "dc:title": [
+            "Richard of Kilvington"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/kzz7yh",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RicardusDeMediavilla",
+          "dc:title": [
+            "Ricardus de Mediavilla"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lombardsententia",
       "dc:title": [
         "Sententiae"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Lombard",
+          "dc:title": [
+            "Peter Lombard"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lpokij",
       "dc:title": [
         "Manuale theologicum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/FranciscoDeHerrera",
+          "dc:title": [
+            "Francisco de Herrera"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mastridisputationestheologicae",
       "dc:title": [
         "Disputationes theologicae"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/BartolomeoMastri",
+          "dc:title": [
+            "Bartolomeo Mastri"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mediavillacommentary",
       "dc:title": [
         "Mediavilla Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RicardusDeMediavilla",
+          "dc:title": [
+            "Ricardus de Mediavilla"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mirecourtcommentary",
       "dc:title": [
         "John Mirecourt Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnMirecourt",
+          "dc:title": [
+            "John Mirecourt"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mlk9i8",
       "dc:title": [
         "Annotations on the Sentences"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnEck",
+          "dc:title": [
+            "John Eck"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mm30o9",
       "dc:title": [
         "Commentarius in Commentarium in Libros Sententiarum Scoti"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-FLBca3",
+          "dc:title": [
+            "Franciscus Lychetus"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/mnbzzz",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-jdwJDW",
+          "dc:title": [
+            "Johannes de Wesalia"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ol96b1",
       "dc:title": [
         "Scriptum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Aureoli",
+          "dc:title": [
+            "Peter Aureoli"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/olivicommentary",
       "dc:title": [
         "Peter Jean Olivi Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PeterJeanOlivi",
+          "dc:title": [
+            "Peter Jean Olivi"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/olm8ij",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Aureoli",
+          "dc:title": [
+            "Peter Aureoli"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/oooo3o",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/DionysiusdeMontina",
+          "dc:title": [
+            "Dionysius de Montina"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/oytacommentary",
       "dc:title": [
         "Henricus Totting de Oyta Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Oyta",
+          "dc:title": [
+            "Henry Totting de Oyta"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pc99ia",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-b3aq1a",
+          "dc:title": [
+            "Paolo Cortese"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pdt7y6",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusDeTarantasia",
+          "dc:title": [
+            "Petrus de Tarantasia"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/perusiacommentary",
       "dc:title": [
         "Franciscus Toti de Perusia Commentary on the Sentences"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/FranciscusTotiDePerusia",
+          "dc:title": [
+            "Franciscus Toti de Perusia"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pfe7zz",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-jpdw2a",
+          "dc:title": [
+            "Johannes Pfeffer de Weidenberg"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/plaoulcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/plaoulreportatio",
       "dc:title": [
         "Reportatio Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/plaoulreportatioA",
       "dc:title": [
         "Reportatio A Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/poi89i",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HimbertOfGarda",
+          "dc:title": [
+            "Himbert of Garda"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pondsc",
       "dc:title": [
         "Supplementum Commentariorum Lycheti in Libros Sententiarum Scoti"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnPunch",
+          "dc:title": [
+            "Joannes Poncius"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/qrdBas",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnBassolis",
+          "dc:title": [
+            "John Bassolis"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/qweqwe",
       "dc:title": [
         "Commentarius in libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/PetrusDeAilly",
+          "dc:title": [
+            "Petrus de Ailly"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ran7ae",
       "dc:title": [
         "Anon. Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Anonymous",
+          "dc:title": [
+            "Anonymous"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/ripadeterminationes",
       "dc:title": [
         "Determinationes"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Ripa",
+          "dc:title": [
+            "John of Ripa"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/rothwellcommentary",
       "dc:title": [
         "William de Rothwell Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamDeRothwell",
+          "dc:title": [
+            "William de Rothwell"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/v23d83",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HenningusBoltenhagen",
+          "dc:title": [
+            "Henningus Boltenhagen"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/vb3d3a",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/JohnBaconthorpe",
+          "dc:title": [
+            "John Baconthorpe"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/wasialectura",
       "dc:title": [
         "Lectura super quattuor libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://localhost:3030/ds/data?graph=http%3A%2F%2Fscta.info%2Fgraph%2Fwasia-projectdata.rdf"
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/werlcommentary",
       "dc:title": [
         "Henricus de Werl Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/HenricusDeWerl",
+          "dc:title": [
+            "Henricus de Werl"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/wo8uy7",
       "dc:title": [
         "Scriptum in libros sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Ockham",
+          "dc:title": [
+            "William of Ockham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/wodehamlectura",
       "dc:title": [
         "Lectura Secunda"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Wodeham",
+          "dc:title": [
+            "Adam Wodeham"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/xcr8ff",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/RobertKilwardby",
+          "dc:title": [
+            "Robert Kilwardby"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/yui8u7",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/WilliamofRubio",
+          "dc:title": [
+            "William of Rubio"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/zxxccz",
       "dc:title": [
         "Commentarius in Libros Sententiarum"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/per-kSkSkS",
+          "dc:title": [
+            "Kilianus Stetzing"
+          ]
+        }
       ]
     }
   ],

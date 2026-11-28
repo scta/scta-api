@@ -2,13 +2,16 @@
 
 A description is
 - every triple whose subject is the resource, and
-- the dc:title of every resource it links to (so a client can show a link without another request).
+- a fixed set of facts about every resource it links to (`LINKED`: title, order numbers, author with the
+  author's title), so a client can label, sort and attribute a link without another request. Each is a triple
+  in the graph about its own subject (docs/resource-api.md says why that is sound linked data).
+The concise description (`concise=True`) is the first part alone.
 
 Incoming links (triples whose *object* is the resource) are listed separately, a page at a time,
 because some resources have very many (`incoming()`).
 
 The JSON-LD shape is fixed by `docs/resource-api.md`: compact IRIs (`dc:title`, `sctap:level`) as keys,
-every property's value an array, literals as strings, linked resources as `{"@id", "dc:title"}`.
+every property's value an array, literals as strings, linked resources as `{"@id", "dc:title", …}`.
 """
 
 from dataclasses import dataclass
@@ -20,6 +23,10 @@ from .sparql import NotFound, iri, select
 
 RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 DC_TITLE = "http://purl.org/dc/elements/1.1/title"
+AUT = "http://www.loc.gov/loc.terms/relators/AUT"
+# what a description says about each resource it links to; role:AUT also brings the author's title
+LINKED = (DC_TITLE, "http://scta.info/property/totalOrderNumber", "http://scta.info/property/sectionOrderNumber",
+          "http://scta.info/property/order", AUT)
 
 PREFIXES = {
     "sctar": "http://scta.info/resource/",
@@ -56,8 +63,11 @@ def uri(the_id: str) -> str:
     return iri(the_id)[1:-1]
 
 
-def triples(the_id: str) -> tuple[dict[str, list[Value]], dict[str, list[str]]]:
-    """({predicate: [values]}, {linked resource: [titles]}) for one resource. NotFound if it has no triples."""
+Linked = dict[str, dict[str, list[str]]]  # {linked IRI: {LINKED predicate: [values]}} (values: literals, or IRIs for role:AUT)
+
+
+def triples(the_id: str, concise: bool = False) -> tuple[dict[str, list[Value]], Linked, dict[str, list[str]]]:
+    """({predicate: [values]}, facts about linked resources, {author IRI: [titles]}). NotFound if no triples."""
     s = uri(the_id)
     rows = select(f"SELECT ?p ?o (isIRI(?o) AS ?iri) (isBlank(?o) AS ?blank) (LANG(?o) AS ?lang) (DATATYPE(?o) AS ?dt) {{ <{s}> ?p ?o }}")
     if not rows:
@@ -72,10 +82,26 @@ def triples(the_id: str) -> tuple[dict[str, list[Value]], dict[str, list[str]]]:
             None if iri or not dt or dt == str(XSD.string) or r.get("lang") else dt))
     for vs in props.values():
         vs.sort(key=lambda v: (not v.iri, v.value))
-    titles: dict[str, list[str]] = {}
-    for r in select(f"SELECT DISTINCT ?o ?t {{ <{s}> ?p ?o . FILTER(isIRI(?o)) ?o <{DC_TITLE}> ?t }}"):
-        titles.setdefault(r["o"], []).append(" ".join(r["t"].split()))
-    return props, titles
+    linked: Linked = {}
+    authors: dict[str, list[str]] = {}
+    if concise:
+        return props, linked, authors
+    values = " ".join(f"<{p}>" for p in LINKED)
+    for r in select(f"""SELECT DISTINCT ?o ?q ?v ?vt {{ <{s}> ?p ?o . FILTER(isIRI(?o))
+                        VALUES ?q {{ {values} }} ?o ?q ?v .
+                        OPTIONAL {{ ?v <{DC_TITLE}> ?vt . FILTER(?q = <{AUT}>) }} }}"""):
+        v = " ".join(r["v"].split()) if r["q"] == DC_TITLE else r["v"]
+        vs = linked.setdefault(r["o"], {}).setdefault(r["q"], [])
+        if v not in vs:
+            vs.append(v)
+        if "vt" in r:
+            t = " ".join(r["vt"].split())
+            if t not in authors.setdefault(r["v"], []):
+                authors[r["v"]].append(t)
+    for facts in linked.values():
+        for vs in facts.values():
+            vs.sort()
+    return props, linked, authors
 
 
 def _literal(v: Value):
@@ -86,8 +112,21 @@ def _literal(v: Value):
     return v.value
 
 
-def jsonld(the_id: str) -> dict:
-    props, titles = triples(the_id)
+def _linked_node(o: str, linked: Linked, authors: dict[str, list[str]]) -> dict:
+    node: dict = {"@id": o}
+    for q in LINKED:
+        vs = linked.get(o, {}).get(q)
+        if not vs:
+            continue
+        if q == AUT:
+            node[curie(q)] = [{"@id": a, **({"dc:title": authors[a]} if a in authors else {})} for a in vs]
+        else:
+            node[curie(q)] = list(vs)
+    return node
+
+
+def jsonld(the_id: str, concise: bool = False) -> dict:
+    props, linked, authors = triples(the_id, concise)
     doc: dict = {"@id": uri(the_id)}
     if RDF_TYPE in props:
         doc["@type"] = [curie(v.value) for v in props[RDF_TYPE]]
@@ -97,9 +136,10 @@ def jsonld(the_id: str) -> dict:
             continue
         key = curie(p)
         terms.append(key)
-        doc[key] = [({"@id": v.value, **({"dc:title": titles[v.value]} if v.value in titles else {})}
-                     if v.iri else _literal(v)) for v in props[p]]
-    if titles and "dc:title" not in terms:
+        doc[key] = [_linked_node(v.value, linked, authors) if v.iri else _literal(v) for v in props[p]]
+    for facts in linked.values():
+        terms.extend(curie(q) for q in facts if curie(q) not in terms)
+    if authors and "dc:title" not in terms:
         terms.append("dc:title")
     return {"@context": context(terms), **doc}
 
@@ -109,8 +149,8 @@ def context(terms: list[str]) -> dict:
     return {**PREFIXES, **{t: {"@container": "@set"} for t in sorted(terms)}}
 
 
-def graph(the_id: str) -> Graph:
-    props, titles = triples(the_id)
+def graph(the_id: str, concise: bool = False) -> Graph:
+    props, linked, authors = triples(the_id, concise)
     g = Graph()
     for prefix, ns in PREFIXES.items():
         g.bind(prefix, ns, override=True)
@@ -120,9 +160,13 @@ def graph(the_id: str) -> Graph:
             o = (BNode(v.value[2:]) if v.value.startswith("_:") else URIRef(v.value)) if v.iri else Literal(v.value, lang=v.lang,
                                                       datatype=URIRef(v.datatype) if v.datatype else None)
             g.add((s, URIRef(p), o))
-    for o, ts in titles.items():
+    for o, facts in linked.items():
+        for q, vs in facts.items():
+            for v in vs:
+                g.add((URIRef(o), URIRef(q), URIRef(v) if q == AUT else Literal(v)))
+    for a, ts in authors.items():
         for t in ts:
-            g.add((URIRef(o), URIRef(DC_TITLE), Literal(t)))
+            g.add((URIRef(a), URIRef(DC_TITLE), Literal(t)))
     return g
 
 

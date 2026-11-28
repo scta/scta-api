@@ -2,18 +2,28 @@
 
 What the SCTA graph says about one resource, for linked-data clients and for the HTML catalogue client
 (scta-catalogue). This file is the contract between them: change it before changing either side.
-Example responses (real data, 2026-11-27) are in `docs/examples/resource/`.
+Example responses (real data, 2026-11-28) are in `docs/examples/resource/`.
 
 ## URLs
 
 | URL | What |
 | --- | --- |
 | `https://scta.info/resource/{id}` | **The SCTA URI itself.** Dereferences with content negotiation (below). |
-| `https://scta.info/api/resource/v1/resources/{id}?format=jsonld\|ttl\|rdf\|nt` | The same description, the format chosen in the URL (or by Accept if `format` is absent). |
+| `https://scta.info/api/resource/v1/resources/{id}?format=jsonld\|ttl\|rdf\|nt&view=concise` | The same description, the format chosen in the URL (or by Accept if `format` is absent). |
 | `https://scta.info/api/resource/v1/incoming/{id}?property=&type=&limit=&offset=` | Resources that link *to* `{id}`, a page at a time. |
 | `https://scta.info/api/resource/v1/` | Describes the API. |
 
 `{id}` is the part after `http://scta.info/resource/`, slashes included: `lectio1`, `lectio1/critical/transcription`, `reims/1r`.
+
+`?view=concise` (on `/resources/{id}` and on `/resource/{id}`) gives the concise description: only the
+resource's own triples (below). On `/resource/{id}` in a browser it asks the catalogue for its data view, the
+same triples as a table.
+
+**Why the id is in the path, not a query parameter.** The resource *is* the thing the URL names, so the path
+names it, as `/resource/{id}` does. Ids with slashes are handled (the rest of the path is the id). It
+keeps API URLs parallel to the URIs (`/resource/lectio1` ↔ `/api/resource/v1/resources/lectio1`) and cacheable as
+plain paths. A query parameter (`?resource=<full IRI>`) is the pattern of DTS (`/api/dts/v1`, planned), where
+an external spec asks for it; it may be added here later for IRIs outside `http://scta.info/resource/`.
 
 ## Dereferencing `scta.info/resource/{id}`
 
@@ -49,14 +59,31 @@ was found in LombardPress or the scta repos; worth a look in the access logs bef
 ## What a description contains
 
 1. **Every triple whose subject is the resource.** Nothing is filtered or renamed.
-2. **The `dc:title` of every resource it links to**, so a client can label a link without another request.
-   These are extra triples about the linked resources, present in every syntax.
+2. **A few facts about every resource it links to**, so a client can label, sort and attribute a link without
+   another request. For each linked SCTA resource, those of these triples the graph has:
+   - `dc:title`;
+   - `sctap:totalOrderNumber`, `sctap:sectionOrderNumber` (expressions: reading order), `sctap:order`
+     (surfaces: page order);
+   - `role:AUT`, with the author's own `dc:title` (a second hop).
 
-Not included: triples about the resource from elsewhere (incoming links; see `/incoming`), and order.
-RDF values are unordered: `dcterms:hasPart` lists parts sorted by IRI, not in reading order. For the
-ordered structure use `sctap:totalOrderNumber`/`sctap:sectionOrderNumber` on the parts, or the corpus API's
-`/api/corpus/v1/nav/{id}`. There is no paging: the biggest descriptions seen (a codex's surfaces, a work
-group's expressions) are a few hundred values.
+   The set is fixed, the same for every property the link comes through. These are extra triples about the
+   linked resources, present in every syntax.
+
+The concise description (`?view=concise`) is part 1 alone: the resource's own predicates and objects, objects as
+IRIs with nothing about them.
+
+**Is it right to send triples about other resources?** Yes. Linked-data practice asks that a URI, looked up,
+give useful information in RDF; nothing limits that to triples with the URI as subject. Labelling linked
+resources is a common pattern (Linked Data Patterns: "Label Everything"), and descriptions routinely reach
+further (DBpedia includes incoming links; Concise Bounded Descriptions follow blank nodes). The rule kept here:
+every triple sent is a triple in the graph, about its own subject. `<lectio2> sctap:totalOrderNumber "0002"`
+in lectio1's description is a fact about lectio2, and an RDF client files it under lectio2. Nothing about a
+linked resource is ever stated about the resource itself.
+
+Not included: triples about the resource from elsewhere (incoming links; see `/incoming`). RDF values are
+unordered: `dcterms:hasPart` lists parts sorted by IRI. For reading order, sort them by the order numbers they
+carry (above); `/api/corpus/v1/nav/{id}` also gives the structure in order. There is no paging: the biggest
+descriptions seen (a codex's 426 surfaces, a work group's expressions) are a few hundred values.
 
 ## The JSON-LD shape (what scta-catalogue relies on)
 
@@ -69,7 +96,9 @@ group's expressions) are a few hundred values.
   "@type": ["sctar:expression"],
   "dc:title": ["Lectio 1, De fide"],
   "sctap:level": ["3"],
-  "dcterms:isPartOf": [{"@id": "http://scta.info/resource/pp-deFide", "dc:title": ["de Fide"]}],
+  "dcterms:isPartOf": [{"@id": "http://scta.info/resource/pp-deFide", "dc:title": ["de Fide"],
+                        "sctap:totalOrderNumber": ["0003"], "sctap:sectionOrderNumber": ["0002"],
+                        "role:AUT": [{"@id": "http://scta.info/resource/peter-plaoul", "dc:title": ["Peter Plaoul"]}]}],
   "role:AUT": [{"@id": "http://scta.info/resource/peter-plaoul", "dc:title": ["Peter Plaoul"]}],
   "owl:sameAs": [{"@id": "http://www.wikidata.org/entity/Q7176408"}]
 }
@@ -88,9 +117,13 @@ Rules (stable within v1):
 - **Literals** are plain strings. (Everything in the graph is an `xsd:string` today: numbers such as
   `sctap:level` "3" or `sctap:totalOrderNumber` "0005" are strings.) A literal with a language would be
   `{"@value", "@language"}`; with another datatype, `{"@value", "@type"}`.
-- **Linked resources** are objects `{"@id": …}`, with `"dc:title": [...]` when the linked resource has a
-  title in the graph. External IRIs (Wikidata, DBpedia, GitHub, the ldp inbox) have no title.
-- Keys are in alphabetical order; values: linked resources first, sorted by IRI, then literals.
+- **Linked resources** are objects `{"@id": …}`, with the facts above when the graph has them:
+  `"dc:title": [...]`, `"sctap:totalOrderNumber": [...]`, `"sctap:sectionOrderNumber": [...]`, `"sctap:order": [...]`
+  (strings), `"role:AUT": [{"@id", "dc:title"}]`. External IRIs (Wikidata, DBpedia, GitHub, the ldp inbox) have
+  none. A client sorts parts by `totalOrderNumber` (or `order` for surfaces) as strings: they are zero-padded.
+  In the concise view a linked resource is `{"@id"}` alone.
+- Keys are in alphabetical order (in a linked resource: `@id`, `dc:title`, the order numbers, `role:AUT`);
+  values: linked resources first, sorted by IRI, then literals.
 
 It is valid JSON-LD: an RDF tool can parse it (it produces the same graph as the Turtle; checked with rdflib),
 and a plain-JSON client can read it with the rules above and ignore `@context`.
@@ -128,8 +161,7 @@ GET /api/resource/v1/incoming/peter-plaoul?property=role:AUT&type=sctar:expressi
 
 ## Open
 
-- Catalogue views that need more than one hop (an author's top-level works, not every part) may want
-  dedicated endpoints once scta-catalogue shows what it needs.
+- An author's top-level works (not every part) still needs a filter on `/incoming` or its own endpoint.
 - Caching: descriptions change only with the nightly build; an ETag/cache keyed on the build is planned
   (REDESIGN.md, Idea 2).
 - Other URI spaces under `http://scta.info/` (e.g. `/property/…`) are not served yet.

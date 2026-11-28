@@ -89,18 +89,36 @@
       "@id": "http://scta.info/resource/l1-Dd1e126",
       "dc:title": [
         "Quaestio"
+      ],
+      "sctap:totalOrderNumber": [
+        "0003"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-Dd1e207",
       "dc:title": [
         "Conclusio"
+      ],
+      "sctap:totalOrderNumber": [
+        "0004"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-Dd1e339",
       "dc:title": [
         "Difficultates circa fidem"
+      ],
+      "sctap:totalOrderNumber": [
+        "0005"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     }
   ],
@@ -109,6 +127,20 @@
       "@id": "http://scta.info/resource/pp-deFide",
       "dc:title": [
         "de Fide"
+      ],
+      "sctap:totalOrderNumber": [
+        "0003"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -138,6 +170,14 @@
       "@id": "http://scta.info/resource/lectio1/critical",
       "dc:title": [
         "Lectio 1, De fide [Critical]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -146,36 +186,84 @@
       "@id": "http://scta.info/resource/lectio1/cod-mmppdi",
       "dc:title": [
         "Lectio 1, De fide [France, Montmorot, ms 32]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lectio1/critical",
       "dc:title": [
         "Lectio 1, De fide [Critical]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lectio1/reims",
       "dc:title": [
         "Lectio 1, De fide [Reims]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lectio1/sorb",
       "dc:title": [
         "Lectio 1, De fide [Sorbonne]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lectio1/svict",
       "dc:title": [
         "Lectio 1, De fide [St. Victor]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/lectio1/vat",
       "dc:title": [
         "Lectio 1, De fide [Vatican]"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -184,240 +272,480 @@
       "@id": "http://scta.info/resource/l1-acfefv",
       "dc:title": [
         "Paragraph l1-acfefv"
+      ],
+      "sctap:totalOrderNumber": [
+        "0030"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-airqip",
       "dc:title": [
         "Paragraph l1-airqip"
+      ],
+      "sctap:totalOrderNumber": [
+        "0033"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-ampeno",
       "dc:title": [
         "Paragraph l1-ampeno"
+      ],
+      "sctap:totalOrderNumber": [
+        "0034"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-apaeis",
       "dc:title": [
         "Paragraph l1-apaeis"
+      ],
+      "sctap:totalOrderNumber": [
+        "0037"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-chpnpn",
       "dc:title": [
         "Paragraph l1-chpnpn"
+      ],
+      "sctap:totalOrderNumber": [
+        "0013"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0005"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-cpspfs",
       "dc:title": [
         "Paragraph l1-cpspfs"
+      ],
+      "sctap:totalOrderNumber": [
+        "0001"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-ctindr",
       "dc:title": [
         "Paragraph l1-ctindr"
+      ],
+      "sctap:totalOrderNumber": [
+        "0018"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-eehnhf",
       "dc:title": [
         "Paragraph l1-eehnhf"
+      ],
+      "sctap:totalOrderNumber": [
+        "0039"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-eipdlt",
       "dc:title": [
         "Paragraph l1-eipdlt"
+      ],
+      "sctap:totalOrderNumber": [
+        "0002"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-eqsfss",
       "dc:title": [
         "Paragraph l1-eqsfss"
+      ],
+      "sctap:totalOrderNumber": [
+        "0009"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-eqsosp",
       "dc:title": [
         "Paragraph l1-eqsosp"
+      ],
+      "sctap:totalOrderNumber": [
+        "0015"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0007"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-eqsqre",
       "dc:title": [
         "Paragraph l1-eqsqre"
+      ],
+      "sctap:totalOrderNumber": [
+        "0008"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-equeri",
       "dc:title": [
         "Paragraph l1-equeri"
+      ],
+      "sctap:totalOrderNumber": [
+        "0029"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-itfeii",
       "dc:title": [
         "Paragraph l1-itfeii"
+      ],
+      "sctap:totalOrderNumber": [
+        "0038"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-ivafes",
       "dc:title": [
         "Paragraph l1-ivafes"
+      ],
+      "sctap:totalOrderNumber": [
+        "0027"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0010"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-osqrnr",
       "dc:title": [
         "Paragraph l1-osqrnr"
+      ],
+      "sctap:totalOrderNumber": [
+        "0017"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0009"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-pirfes",
       "dc:title": [
         "Paragraph l1-pirfes"
+      ],
+      "sctap:totalOrderNumber": [
+        "0028"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0011"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-pivqep",
       "dc:title": [
         "Paragraph l1-pivqep"
+      ],
+      "sctap:totalOrderNumber": [
+        "0007"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-pqeqra",
       "dc:title": [
         "Paragraph l1-pqeqra"
+      ],
+      "sctap:totalOrderNumber": [
+        "0031"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-pveain",
       "dc:title": [
         "Paragraph l1-pveain"
+      ],
+      "sctap:totalOrderNumber": [
+        "0006"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-qailaa",
       "dc:title": [
         "Paragraph l1-qailaa"
+      ],
+      "sctap:totalOrderNumber": [
+        "0036"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-qeeppn",
       "dc:title": [
         "Paragraph l1-qeeppn"
+      ],
+      "sctap:totalOrderNumber": [
+        "0040"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-qpehio",
       "dc:title": [
         "Paragraph l1-qpehio"
+      ],
+      "sctap:totalOrderNumber": [
+        "0023"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0006"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-qqsdai",
       "dc:title": [
         "Paragraph l1-qqsdai"
+      ],
+      "sctap:totalOrderNumber": [
+        "0024"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0007"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-qrpcdi",
       "dc:title": [
         "Paragraph l1-qrpcdi"
+      ],
+      "sctap:totalOrderNumber": [
+        "0020"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-qsqfrf",
       "dc:title": [
         "Paragraph l1-qsqfrf"
+      ],
+      "sctap:totalOrderNumber": [
+        "0014"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0006"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-rahrah",
       "dc:title": [
         "Paragraph l1-rahrah"
+      ],
+      "sctap:totalOrderNumber": [
+        "0019"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-scoesi",
       "dc:title": [
         "Paragraph l1-scoesi"
+      ],
+      "sctap:totalOrderNumber": [
+        "0012"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0004"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-scosec",
       "dc:title": [
         "Paragraph l1-scosec"
+      ],
+      "sctap:totalOrderNumber": [
+        "0032"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-senpht",
       "dc:title": [
         "Paragraph l1-senpht"
+      ],
+      "sctap:totalOrderNumber": [
+        "0021"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0004"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-shoatd",
       "dc:title": [
         "Paragraph l1-shoatd"
+      ],
+      "sctap:totalOrderNumber": [
+        "0003"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-spciaf",
       "dc:title": [
         "Paragraph l1-spciaf"
+      ],
+      "sctap:totalOrderNumber": [
+        "0025"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0008"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-ssqfes",
       "dc:title": [
         "Paragraph l1-ssqfes"
+      ],
+      "sctap:totalOrderNumber": [
+        "0026"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0009"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-ssqper",
       "dc:title": [
         "Paragraph l1-ssqper"
+      ],
+      "sctap:totalOrderNumber": [
+        "0016"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0008"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-ssqsdd",
       "dc:title": [
         "Paragraph l1-ssqsdd"
+      ],
+      "sctap:totalOrderNumber": [
+        "0010"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-strefm",
       "dc:title": [
         "Paragraph l1-strefm"
+      ],
+      "sctap:totalOrderNumber": [
+        "0035"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-tsqnee",
       "dc:title": [
         "Paragraph l1-tsqnee"
+      ],
+      "sctap:totalOrderNumber": [
+        "0011"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-tvaaec",
       "dc:title": [
         "Paragraph l1-tvaaec"
+      ],
+      "sctap:totalOrderNumber": [
+        "0022"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0005"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-uaqriv",
       "dc:title": [
         "Paragraph l1-uaqriv"
+      ],
+      "sctap:totalOrderNumber": [
+        "0005"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0003"
       ]
     },
     {
       "@id": "http://scta.info/resource/l1-usaafe",
       "dc:title": [
         "Paragraph l1-usaafe"
+      ],
+      "sctap:totalOrderNumber": [
+        "0004"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     }
   ],
@@ -440,12 +768,34 @@
       "@id": "http://scta.info/resource/plaoulcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pp-deFide",
       "dc:title": [
         "de Fide"
+      ],
+      "sctap:totalOrderNumber": [
+        "0003"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -454,6 +804,14 @@
       "@id": "http://scta.info/resource/plaoulcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -468,6 +826,20 @@
       "@id": "http://scta.info/resource/lectio2",
       "dc:title": [
         "Lectio 2, De fide"
+      ],
+      "sctap:totalOrderNumber": [
+        "0006"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -476,6 +848,20 @@
       "@id": "http://scta.info/resource/principiumIV",
       "dc:title": [
         "Principium IV"
+      ],
+      "sctap:totalOrderNumber": [
+        "0004"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0004"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],

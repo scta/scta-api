@@ -80,26 +80,36 @@ def _quality(accept: str, media: str) -> tuple[float, int]:
     return found if found[1] >= 0 else (0.0, -1)
 
 
-def _api_url(request: Request, the_id: str, fmt: str | None = None) -> str:
-    return f"{origin(request)}{PREFIX}/resources/{the_id}" + (f"?format={fmt}" if fmt else "")
+VIEWS = ("annotated", "concise")  # annotated (default): with facts about linked resources; concise: own triples only
 
 
-def _alternates(request: Request, the_id: str) -> str:
-    links = [f'<{_api_url(request, the_id, f)}>; rel="alternate"; type="{m}"' for f, m in FORMATS.items()]
-    links.append(f'<{origin(request)}/resource/{the_id}>; rel="alternate"; type="text/html"')
+def _api_url(request: Request, the_id: str, fmt: str | None = None, concise: bool = False) -> str:
+    params = "&".join(p for p in (f"format={fmt}" if fmt else "", "view=concise" if concise else "") if p)
+    return f"{origin(request)}{PREFIX}/resources/{the_id}" + (f"?{params}" if params else "")
+
+
+def _alternates(request: Request, the_id: str, concise: bool = False) -> str:
+    links = [f'<{_api_url(request, the_id, f, concise)}>; rel="alternate"; type="{m}"' for f, m in FORMATS.items()]
+    links.append(f'<{origin(request)}/resource/{the_id}{"?view=concise" if concise else ""}>; rel="alternate"; type="text/html"')
     return ", ".join(links)
 
 
-def _describe(request: Request, the_id: str, fmt: str, media: str | None = None) -> Response:
+def _concise(view: str | None) -> bool:
+    if view not in (None, *VIEWS):
+        raise HTTPException(400, f"unknown view {view!r}; use one of {', '.join(VIEWS)}")
+    return view == "concise"
+
+
+def _describe(request: Request, the_id: str, fmt: str, media: str | None = None, concise: bool = False) -> Response:
     try:
         if fmt == "jsonld":
-            body = JSONResponse(resource.jsonld(the_id)).body
+            body = JSONResponse(resource.jsonld(the_id, concise)).body
         else:
-            body = resource.graph(the_id).serialize(format=RDFLIB[fmt]).encode()
+            body = resource.graph(the_id, concise).serialize(format=RDFLIB[fmt]).encode()
     except NotFound:
         raise HTTPException(404, f"no SCTA resource {the_id}") from None
     return Response(body, media_type=(media or FORMATS[fmt]) + "; charset=utf-8",
-                    headers={"Link": _alternates(request, the_id)})
+                    headers={"Link": _alternates(request, the_id, concise)})
 
 
 @api.get("/")
@@ -109,8 +119,10 @@ def index(request: Request):
         "service": "SCTA resource API",
         "version": "v1",
         "description": "What the SCTA graph says about one resource: every triple with the resource as subject, "
-                       "plus the title of each resource it links to. Incoming links are listed separately.",
-        "resources": f"{b}/resources/{{id}}{{?format}}",
+                       "plus the title, order numbers and author of each resource it links to (view=concise: "
+                       "the resource's own triples only). Incoming links are listed separately.",
+        "resources": f"{b}/resources/{{id}}{{?format,view}}",
+        "views": list(VIEWS),
         "incoming": f"{b}/incoming/{{id}}{{?property,type,limit,offset}}",
         "dereference": f"{origin(request)}/resource/{{id}} (content negotiation; the same descriptions)",
         "formats": FORMATS,
@@ -121,13 +133,14 @@ def index(request: Request):
 
 
 @api.get("/resources/{the_id:path}")
-def resources(the_id: str, request: Request, format: str | None = None):
+def resources(the_id: str, request: Request, format: str | None = None, view: str | None = None):
     the_id = the_id.strip("/")
+    concise = _concise(view)
     if format is None:
         format = negotiate(request.headers.get("accept"), html=False) or "jsonld"
     if format not in FORMATS:
         raise HTTPException(400, f"unknown format {format!r}; use one of {', '.join(FORMATS)}")
-    return _describe(request, the_id, format)
+    return _describe(request, the_id, format, concise=concise)
 
 
 @api.get("/incoming/{the_id:path}")
@@ -152,24 +165,26 @@ def incoming(the_id: str, request: Request, property: str | None = None, type: s
 
 
 @deref.get("/resource/{the_id:path}")
-async def dereference(the_id: str, request: Request):
-    """The SCTA URI itself. 200 with the negotiated representation; no redirect."""
+async def dereference(the_id: str, request: Request, view: str | None = None):
+    """The SCTA URI itself. 200 with the negotiated representation; no redirect. `view` is also forwarded
+    to the HTML client (with the other query parameters), where `concise` asks for its data view."""
     the_id = the_id.strip("/")
+    concise = _concise(view)
     accept = request.headers.get("accept")
     fmt = negotiate(accept, html=True)
     if fmt is None:
         raise HTTPException(406, "acceptable: text/html, " + ", ".join(FORMATS.values()) + ", application/json")
     if fmt == "html":
-        r = await _html(request, the_id)
+        r = await _html(request, the_id, concise)
     else:
         media = next((m for m, f in MEDIA.items() if f == fmt and m in (accept or "")), None)
-        r = _describe(request, the_id, fmt, media)
-        r.headers["Content-Location"] = _api_url(request, the_id, fmt)
+        r = _describe(request, the_id, fmt, media, concise)
+        r.headers["Content-Location"] = _api_url(request, the_id, fmt, concise)
     r.headers["Vary"] = "Accept"
     return r
 
 
-async def _html(request: Request, the_id: str) -> Response:
+async def _html(request: Request, the_id: str, concise: bool = False) -> Response:
     if not config.HTML_ORIGIN:
         try:
             title = (resource.jsonld(the_id).get("dc:title") or [the_id])[0]
@@ -179,7 +194,7 @@ async def _html(request: Request, the_id: str) -> Response:
         return HTMLResponse(f"<!doctype html><meta charset=utf-8><title>{_esc(title)}</title>"
                             f"<h1>{_esc(title)}</h1><p>No HTML client is configured (SCTA_HTML_ORIGIN). "
                             f"The description:</p><ul>{links}</ul>",
-                            headers={"Link": _alternates(request, the_id)})
+                            headers={"Link": _alternates(request, the_id, concise)})
     try:
         async with httpx.AsyncClient(timeout=60) as client:
             r = await client.get(f"{config.HTML_ORIGIN.rstrip('/')}/resource/{the_id}",
@@ -191,7 +206,7 @@ async def _html(request: Request, the_id: str) -> Response:
         raise HTTPException(502, "the HTML catalogue (SCTA_HTML_ORIGIN) is unreachable; the data is at "
                                  + _api_url(request, the_id)) from None
     return Response(r.content, status_code=r.status_code, media_type=r.headers.get("content-type", "text/html"),
-                    headers={"Link": _alternates(request, the_id)})
+                    headers={"Link": _alternates(request, the_id, concise)})
 
 
 def _esc(s: str) -> str:

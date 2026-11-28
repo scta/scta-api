@@ -18,7 +18,13 @@ TRIPLES = [
     {"p": "http://www.w3.org/2002/07/owl#sameAs", "o": "http://www.wikidata.org/entity/Q1", "iri": "true"},
     {"p": "http://scta.info/property/note", "o": "Latina", "iri": "false", "lang": "la"},
 ]
-TITLES = [{"o": S + "book1", "t": "Book  1\n"}, {"o": S + "plaoul", "t": "Peter Plaoul"}]
+TON = "http://scta.info/property/totalOrderNumber"
+LINKED = [  # facts about linked resources: titles, an order number, an author with the author's title
+    {"o": S + "book1", "q": resource.DC_TITLE, "v": "Book  1\n"},
+    {"o": S + "book1", "q": TON, "v": "0002"},
+    {"o": S + "book1", "q": resource.AUT, "v": S + "plaoul", "vt": "Peter Plaoul"},
+    {"o": S + "plaoul", "q": resource.DC_TITLE, "v": "Peter Plaoul"},
+]
 
 
 @pytest.fixture
@@ -27,7 +33,7 @@ def client(monkeypatch):
         if "<http://scta.info/resource/lectio1> ?p ?o }" in q:
             return TRIPLES
         if "FILTER(isIRI(?o))" in q and "lectio1" in q:
-            return TITLES
+            return LINKED
         if "?s <http://www.loc.gov/loc.terms/relators/AUT> <http://scta.info/resource/plaoul>" in q:
             return [{"s": S + f"w{i}", "p": "http://www.loc.gov/loc.terms/relators/AUT", "t": f"W{i}"} for i in range(3)]
         return []
@@ -39,10 +45,24 @@ def test_jsonld_shape(client):
     j = client.get("/api/resource/v1/resources/lectio1").json()
     assert j["@id"] == S + "lectio1" and j["@type"] == ["sctar:expression"]
     assert j["dc:title"] == ["Lectio 1"]
-    assert j["dcterms:isPartOf"] == [{"@id": S + "book1", "dc:title": ["Book 1"]}]
+    assert j["dcterms:isPartOf"] == [{"@id": S + "book1", "dc:title": ["Book 1"], "sctap:totalOrderNumber": ["0002"],
+                                      "role:AUT": [{"@id": S + "plaoul", "dc:title": ["Peter Plaoul"]}]}]
+    assert j["role:AUT"] == [{"@id": S + "plaoul", "dc:title": ["Peter Plaoul"]}]
     assert j["owl:sameAs"] == [{"@id": "http://www.wikidata.org/entity/Q1"}]
     assert j["sctap:note"] == [{"@value": "Latina", "@language": "la"}]
     assert all(j["@context"][k] == {"@container": "@set"} for k in j if not k.startswith("@"))
+    assert j["@context"]["sctap:totalOrderNumber"] == {"@container": "@set"}
+
+
+def test_concise_view(client):
+    j = client.get("/api/resource/v1/resources/lectio1?view=concise").json()
+    assert j["dcterms:isPartOf"] == [{"@id": S + "book1"}] and j["role:AUT"] == [{"@id": S + "plaoul"}]
+    g = rdflib.Graph().parse(data=client.get("/api/resource/v1/resources/lectio1?view=concise&format=ttl").text,
+                             format="turtle")
+    assert len(g) == len(TRIPLES) and all(s == rdflib.URIRef(S + "lectio1") for s, _, _ in g)
+    r = client.get("/resource/lectio1?view=concise", headers={"Accept": "text/turtle"})
+    assert r.headers["content-location"].endswith("/resources/lectio1?format=ttl&view=concise")
+    assert client.get("/api/resource/v1/resources/lectio1?view=bare").status_code == 400
 
 
 def test_formats_are_one_graph(client):
@@ -51,7 +71,8 @@ def test_formats_are_one_graph(client):
         g = rdflib.Graph()
         g.parse(data=client.get(f"/api/resource/v1/resources/lectio1?format={f}").text, format=parser)
         graphs.append(g)
-    assert len(graphs[0]) == len(TRIPLES) + len(TITLES)
+    # own triples + book1's title, order, author + plaoul's title (stated once though it comes twice)
+    assert len(graphs[0]) == len(TRIPLES) + 4
     assert all(isomorphic(graphs[0], g) for g in graphs)
 
 

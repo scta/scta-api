@@ -46,10 +46,16 @@
     "sctap:level": {
       "@container": "@set"
     },
+    "sctap:sectionOrderNumber": {
+      "@container": "@set"
+    },
     "sctap:shortId": {
       "@container": "@set"
     },
     "sctap:structureType": {
+      "@container": "@set"
+    },
+    "sctap:totalOrderNumber": {
       "@container": "@set"
     }
   },
@@ -68,6 +74,14 @@
       "@id": "http://scta.info/resource/pp-deFide/critical",
       "dc:title": [
         "de Fide Critical Edition (Born Digital)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -89,6 +103,14 @@
       "@id": "http://scta.info/resource/lectio1/critical/transcription",
       "dc:title": [
         "Lectio 1, de Fide"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -342,6 +364,14 @@
       "@id": "http://scta.info/resource/lectio1/critical/transcription",
       "dc:title": [
         "Lectio 1, de Fide"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -350,6 +380,20 @@
       "@id": "http://scta.info/resource/lectio1",
       "dc:title": [
         "Lectio 1, De fide"
+      ],
+      "sctap:totalOrderNumber": [
+        "0005"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -358,6 +402,14 @@
       "@id": "http://scta.info/resource/plaoulcommentary/critical",
       "dc:title": [
         "Sentences Commentary, Critical Edition (Born Digital)"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],

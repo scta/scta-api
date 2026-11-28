@@ -19,6 +19,9 @@
     "ldp:inbox": {
       "@container": "@set"
     },
+    "role:AUT": {
+      "@container": "@set"
+    },
     "sctap:expressionType": {
       "@container": "@set"
     },
@@ -92,6 +95,12 @@
       "@id": "http://scta.info/resource/l1-Dd1e126",
       "dc:title": [
         "Quaestio"
+      ],
+      "sctap:totalOrderNumber": [
+        "0003"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     }
   ],
@@ -200,24 +209,66 @@
       "@id": "http://scta.info/resource/l1-Dd1e126",
       "dc:title": [
         "Quaestio"
+      ],
+      "sctap:totalOrderNumber": [
+        "0003"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/lectio1",
       "dc:title": [
         "Lectio 1, De fide"
+      ],
+      "sctap:totalOrderNumber": [
+        "0005"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/plaoulcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     },
     {
       "@id": "http://scta.info/resource/pp-deFide",
       "dc:title": [
         "de Fide"
+      ],
+      "sctap:totalOrderNumber": [
+        "0003"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -226,6 +277,20 @@
       "@id": "http://scta.info/resource/lectio1",
       "dc:title": [
         "Lectio 1, De fide"
+      ],
+      "sctap:totalOrderNumber": [
+        "0005"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -234,6 +299,14 @@
       "@id": "http://scta.info/resource/plaoulcommentary",
       "dc:title": [
         "Sentences Commentary"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/peter-plaoul",
+          "dc:title": [
+            "Peter Plaoul"
+          ]
+        }
       ]
     }
   ],
@@ -242,12 +315,24 @@
       "@id": "http://scta.info/resource/ppr-l1-cpspfs",
       "dc:title": [
         "Paragraph ppr-l1-cpspfs"
+      ],
+      "sctap:totalOrderNumber": [
+        "0001"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     },
     {
       "@id": "http://scta.info/resource/ppra-l1-cpspfs",
       "dc:title": [
         "Paragraph ppra-l1-cpspfs"
+      ],
+      "sctap:totalOrderNumber": [
+        "0001"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     }
   ],
@@ -273,6 +358,12 @@
       "@id": "http://scta.info/resource/l1-eipdlt",
       "dc:title": [
         "Paragraph l1-eipdlt"
+      ],
+      "sctap:totalOrderNumber": [
+        "0002"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
       ]
     }
   ],
@@ -284,6 +375,20 @@
       "@id": "http://scta.info/resource/",
       "dc:title": [
         "Liber 1"
+      ],
+      "sctap:totalOrderNumber": [
+        "0001"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0001"
+      ],
+      "role:AUT": [
+        {
+          "@id": "http://scta.info/resource/Augustine",
+          "dc:title": [
+            "Augustine"
+          ]
+        }
       ]
     }
   ],
@@ -292,6 +397,12 @@
       "@id": "http://scta.info/resource/pll1prol-qifacc",
       "dc:title": [
         "Paragraph pll1prol-qifacc"
+      ],
+      "sctap:totalOrderNumber": [
+        "0002"
+      ],
+      "sctap:sectionOrderNumber": [
+        "0002"
       ]
     }
   ],

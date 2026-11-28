@@ -1,0 +1,322 @@
+{
+  "@context": {
+    "sctar": "http://scta.info/resource/",
+    "sctap": "http://scta.info/property/",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "ldp": "http://www.w3.org/ns/ldp#",
+    "role": "http://www.loc.gov/loc.terms/relators/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dc:title": {
+      "@container": "@set"
+    },
+    "dcterms:hasPart": {
+      "@container": "@set"
+    },
+    "dcterms:isPartOf": {
+      "@container": "@set"
+    },
+    "ldp:inbox": {
+      "@container": "@set"
+    },
+    "role:AUT": {
+      "@container": "@set"
+    },
+    "sctap:expressionType": {
+      "@container": "@set"
+    },
+    "sctap:gitRepository": {
+      "@container": "@set"
+    },
+    "sctap:hasCanonicalManifestation": {
+      "@container": "@set"
+    },
+    "sctap:hasManifestation": {
+      "@container": "@set"
+    },
+    "sctap:hasStructureBlock": {
+      "@container": "@set"
+    },
+    "sctap:hasTranslation": {
+      "@container": "@set"
+    },
+    "sctap:isMemberOf": {
+      "@container": "@set"
+    },
+    "sctap:isPartOfTopLevelExpression": {
+      "@container": "@set"
+    },
+    "sctap:level": {
+      "@container": "@set"
+    },
+    "sctap:longTitle": {
+      "@container": "@set"
+    },
+    "sctap:next": {
+      "@container": "@set"
+    },
+    "sctap:previous": {
+      "@container": "@set"
+    },
+    "sctap:sectionOrderNumber": {
+      "@container": "@set"
+    },
+    "sctap:shortId": {
+      "@container": "@set"
+    },
+    "sctap:status": {
+      "@container": "@set"
+    },
+    "sctap:structureType": {
+      "@container": "@set"
+    },
+    "sctap:totalOrderNumber": {
+      "@container": "@set"
+    }
+  },
+  "@id": "http://scta.info/resource/lectio1",
+  "@type": [
+    "sctar:expression"
+  ],
+  "dc:title": [
+    "Lectio 1, De fide"
+  ],
+  "dcterms:hasPart": [
+    {
+      "@id": "http://scta.info/resource/l1-Dd1e126"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-Dd1e207"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-Dd1e339"
+    }
+  ],
+  "dcterms:isPartOf": [
+    {
+      "@id": "http://scta.info/resource/pp-deFide"
+    }
+  ],
+  "ldp:inbox": [
+    {
+      "@id": "http://inbox.scta.info/notifications?resourceid=http://scta.info/resource/lectio1"
+    }
+  ],
+  "role:AUT": [
+    {
+      "@id": "http://scta.info/resource/peter-plaoul"
+    }
+  ],
+  "sctap:expressionType": [
+    {
+      "@id": "http://scta.info/resource/lectio"
+    }
+  ],
+  "sctap:gitRepository": [
+    "https://github.com/scta-texts/plaoulcommentary"
+  ],
+  "sctap:hasCanonicalManifestation": [
+    {
+      "@id": "http://scta.info/resource/lectio1/critical"
+    }
+  ],
+  "sctap:hasManifestation": [
+    {
+      "@id": "http://scta.info/resource/lectio1/cod-mmppdi"
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1/critical"
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1/reims"
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1/sorb"
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1/svict"
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1/vat"
+    }
+  ],
+  "sctap:hasStructureBlock": [
+    {
+      "@id": "http://scta.info/resource/l1-acfefv"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-airqip"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ampeno"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-apaeis"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-chpnpn"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-cpspfs"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ctindr"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eehnhf"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eipdlt"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsfss"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsosp"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-eqsqre"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-equeri"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-itfeii"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ivafes"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-osqrnr"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pirfes"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pivqep"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pqeqra"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-pveain"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qailaa"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qeeppn"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qpehio"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qqsdai"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qrpcdi"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-qsqfrf"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-rahrah"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-scoesi"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-scosec"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-senpht"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-shoatd"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-spciaf"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqfes"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqper"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-ssqsdd"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-strefm"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-tsqnee"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-tvaaec"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-uaqriv"
+    },
+    {
+      "@id": "http://scta.info/resource/l1-usaafe"
+    }
+  ],
+  "sctap:hasTranslation": [
+    {
+      "@id": "http://scta.info/resource/lectio1/de"
+    },
+    {
+      "@id": "http://scta.info/resource/lectio1/en"
+    }
+  ],
+  "sctap:isMemberOf": [
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary"
+    },
+    {
+      "@id": "http://scta.info/resource/pp-deFide"
+    }
+  ],
+  "sctap:isPartOfTopLevelExpression": [
+    {
+      "@id": "http://scta.info/resource/plaoulcommentary"
+    }
+  ],
+  "sctap:level": [
+    "3"
+  ],
+  "sctap:longTitle": [
+    "Commentarius in libros Sententiarum, de Fide, Lectio 1, De fide"
+  ],
+  "sctap:next": [
+    {
+      "@id": "http://scta.info/resource/lectio2"
+    }
+  ],
+  "sctap:previous": [
+    {
+      "@id": "http://scta.info/resource/principiumIV"
+    }
+  ],
+  "sctap:sectionOrderNumber": [
+    "0001"
+  ],
+  "sctap:shortId": [
+    "lectio1"
+  ],
+  "sctap:status": [
+    "draft"
+  ],
+  "sctap:structureType": [
+    {
+      "@id": "http://scta.info/resource/structureItem"
+    }
+  ],
+  "sctap:totalOrderNumber": [
+    "0005"
+  ]
+}

@@ -18,7 +18,8 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   - `oai.py` at `/oai`: OAI-PMH 2.0 (Dublin Core records of the `scta` work group's expressions). Identifiers,
     setSpec, format and datestamps are kept exactly as scta-site served them, for WorldCat; the protocol bugs
     are fixed (`docs/oai.md`). Check against the live service: `scripts/oai_parity.py`.
-  - `resource.py` at `/api/resource/v1` (`/resources/{id}` in JSON-LD/Turtle/RDF-XML/N-Triples, `/incoming/{id}`)
+  - `resource.py` at `/api/resource/v1` (`/resources/{id}` in JSON-LD/Turtle/RDF-XML/N-Triples, with titles, order
+    numbers and authors of linked resources, or `?view=concise` for the resource's own triples only; `/incoming/{id}`)
     **and the SCTA URIs themselves**, `/resource/{id}`: 200 with content negotiation, no redirect; text/html is
     proxied to the HTML client at `SCTA_HTML_ORIGIN` (scta-catalogue). The JSON-LD shape is a contract with
     scta-catalogue: `docs/resource-api.md`, examples in `docs/examples/resource/`. Change the doc first.
