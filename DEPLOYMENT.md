@@ -6,7 +6,7 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 
 ## Where things stand (2026-11-28)
 
-Local git, no remote; 77 tests pass; not deployed.
+Local git, no remote; 78 tests pass; not deployed.
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -32,6 +32,9 @@ Local git, no remote; 77 tests pass; not deployed.
     has no commits and is noted as empty. 40 random repos compared with the local clones: identical apart from
     `.DS_Store`, empty folders git doesn't track, and uncommitted local edits. The cluster's connection may be
     slower; even ten times slower is a few minutes.
+  - [x] Repo names in any case (2026-11-28): the graph's `hasDocument` lower-cases them (`gi9qrr` for `Gi9qrR`,
+    57 repos; scta/scta-rdf#52), which works on macOS but not on Linux. `resolve.repo_dir` matches folders
+    without regard to case. Stale repos with no EDF: scta-texts/.github#20 (housekeeping, not blocking).
 - [x] **Stale data after the nightly build** (2026-11-28). The SPARQL cache (`src/scta_api/cache.py`) is keyed by a
   build label and starts over empty when it changes; it refills from requests. The label is the clock for now:
   daily at 05:00 America/New_York (`SCTA_CACHE_RESET`, `SCTA_CACHE_TZ`), after the 02:30 build. All instances

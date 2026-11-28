@@ -23,7 +23,28 @@ R = "http://scta.info/resource/"
 P = "http://scta.info/property/"
 _DOC = re.compile(r"^https?://github\.com/scta-texts/([^/]+)/raw/[^/]+/([^#]+)(?:#(.+))?$")
 
+_folders: dict[str, str] = {}  # lower-cased repo name -> folder name in TEXTS_DIR
 
+
+def repo_dir(repo: str) -> Path:
+    """The folder of a scta-texts repo in TEXTS_DIR, matching the name without regard to case.
+
+    The graph's hasDocument lower-cases repo names (`.../scta-texts/gi9qrr/...` for the repo `Gi9qrR`;
+    scta/scta-rdf#52), and GitHub and macOS ignore case, but Linux does not. This returns the
+    folder whose name matches when lower-cased, found in a listing of TEXTS_DIR (not `exists()`, which on macOS would
+    accept any case and give back the name as asked). The listing is kept and reread on a miss (the texts sync
+    adds repos).
+    """
+    global _folders
+    if not repo:
+        return config.TEXTS_DIR
+    key = repo.lower()
+    if key not in _folders:
+        try:  # a new dict, swapped in whole, so other threads never see it half-filled
+            _folders = {p.name.lower(): p.name for p in config.TEXTS_DIR.iterdir()}
+        except FileNotFoundError:
+            pass
+    return config.TEXTS_DIR / _folders.get(key, repo)
 
 
 @dataclass(frozen=True)
@@ -59,7 +80,7 @@ def local_path(document: str) -> tuple[Path | None, str | None]:
     if not m:
         return None, None
     repo, rel, frag = m.groups()
-    return config.TEXTS_DIR / repo / rel, frag
+    return repo_dir(repo) / rel, frag
 
 
 def _info(the_id: str) -> dict:

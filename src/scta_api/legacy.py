@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import config, sparql
 from .extract import Options, paragraphs
+from .resolve import repo_dir
 
 R = "http://scta.info/resource/"
 P = "http://scta.info/property/"
@@ -78,7 +79,7 @@ def _targets(the_id: str, rows: list[dict]) -> list[Target]:
             fileid = f"{parts[1] if len(parts) > 1 else ''}_{parts[0]}"
         cid = sparql.short_id(row.get("topLevelTranscription", "")).split("/")[0] if row.get("topLevelTranscription") else ""
         folder = first if level == "1" else cid
-        path = config.TEXTS_DIR / folder / itemid / f"{fileid}.xml"
+        path = repo_dir(folder) / itemid / f"{fileid}.xml"
         element_id = None if typ in ("structureCollection", "structureItem") else first
         out.append(Target(path, element_id, first if level == "1" else cid))
     return out

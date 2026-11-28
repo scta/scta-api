@@ -47,7 +47,8 @@ Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-
 - Texts: local clones of the scta-texts repos, `$SCTA_TEXTS_DIR` (default `~/Projects/scta/scta-texts`),
   laid out `<toplevel>/<item>/<file>.xml`, the same layout eXist uses under `/db/apps/scta-data/`. Deployed,
   `SCTA_TEXTS_SYNC=github` fills that folder from GitHub instead (each repo a symlink into `.store/`, swapped in
-  one step on update).
+  one step on update). Repo folders are matched without regard to case (`resolve.repo_dir`): the graph's
+  `hasDocument` lower-cases repo names (scta/scta-rdf#52) and Linux file systems don't ignore case.
 - Metadata (which file holds a resource's text): SPARQL at `$SCTA_SPARQL_URL` (default
   `https://sparql.scta.info/ds/query`).
 
