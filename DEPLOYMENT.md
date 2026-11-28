@@ -7,7 +7,7 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 ## Where things stand (2026-11-28)
 
 Local git, no remote; 79 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
-image `d666d66`).
+image `54d1a31` since 15:32; the views live).
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -29,8 +29,8 @@ image `d666d66`).
     `/texts` answers 503 until then, the resource API 200 at once; `/texts` for `lectio1`, `plaoulcommentary` and a
     `Gi9qrR` item (lower-cased in the graph), the legacy CSV and the IIIF collection identical to a local server;
     links follow `X-Forwarded-Proto/Host`; the sync's start and result are in the container log.
-  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:d666d66` and `:latest` (linux/amd64; docs at `/api/docs`;
-    the first push was `3caf0d1`). Push again after
+  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:54d1a31` and `:latest` (linux/amd64; the `tree` view and
+    legacy `tei-to-json.xq`; earlier `d666d66` docs at `/api/docs`, `3caf0d1` first push). Push again after
     code changes. Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
     `latest`; the Nomad job deploys a tag:
     ```bash
@@ -69,6 +69,8 @@ image `d666d66`).
     (08 had ~800 MB unreserved; now ~285 MB). Texts downloaded in 67 s and 76 s, 287 repos, none failed.
     Redeploy: `cd ../scta-nomad && scripts/deploy.sh scta-api -var image_tag=<tag>`; stop: `nomad job stop scta-api`
     (the three paths then fall back to sctasite, which answers any unknown path with an empty 200).
+    Logs: `nomad alloc logs -task server <alloc>` (podman sends everything to stdout; stderr lines are marked
+    `stderr F`, so `-stderr` shows nothing).
   - [x] Checked 2026-11-28 on scta.info: resource API (path and `?resource=`), `/texts` and `/nav` for `lectio1`, a
     `Gi9qrR` item (lower-cased in the graph: the case fix works on Linux), the IIIF collection (links
     `https://scta.info/api/iiif/v2/...`), `/api/docs`, `/api/openapi.json`; `/resource/{id}` still sctasite. Was: `https://scta.info/api/resource/v1/resources/lectio1`, `/api/corpus/v1/texts/lectio1` (503 for about
