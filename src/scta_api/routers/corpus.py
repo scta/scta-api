@@ -1,19 +1,21 @@
 """The SCTA corpus API, v1: the texts as a body of texts.
 
 /api/corpus/v1/texts/{id} (the text) and /api/corpus/v1/nav/{id} (the structure); later /search.
+`?resource=<id or IRI>` is an alternative to the id in the path (docs/api-design.md, rule 8).
 (Was the "text API" at /api/text/v1 until 2026-11-27; renamed before anything depended on it.)
 """
 
 import csv
 import io
 from typing import Literal
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from .. import nav, text
 from ..resolve import NotFound, resolve
-from ..web import origin
+from ..web import OtherIRI, canonical, origin, resource_id
 
 PREFIX = "/api/corpus/v1"
 router = APIRouter(prefix=PREFIX, tags=["corpus"])
@@ -36,6 +38,8 @@ def index(request: Request):
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
+        "query form": f"{b}/texts{{?resource,...}} and {b}/nav{{?resource,children}}: resource is an SCTA id or "
+                      "a full IRI (http://scta.info/resource/...); the answer names the path form as canonical",
         "examples": [f"{b}/nav/scta",
                      f"{b}/nav/plaoulcommentary",
                      f"{b}/nav/plaoulcommentary?children=items",
@@ -55,6 +59,21 @@ def index(request: Request):
     }
 
 
+def _named(the_id: str, named: str | None) -> tuple[str, bool]:
+    try:
+        return resource_id(the_id, named)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    except OtherIRI as e:
+        raise HTTPException(404, f"not an SCTA resource IRI (http://scta.info/resource/...): {e}") from None
+
+
+def _canonical_url(request: Request, route: str, the_id: str) -> str:
+    """The path form of a ?resource= request, with its other query parameters."""
+    params = urlencode([(k, v) for k, v in request.query_params.multi_items() if k != "resource"])
+    return f"{base(request)}/{route}/{the_id}" + (f"?{params}" if params else "")
+
+
 def _format(fmt: str | None, accept: str) -> str:
     if fmt:
         if fmt not in FORMATS:
@@ -66,15 +85,23 @@ def _format(fmt: str | None, accept: str) -> str:
     return "json"
 
 
+@router.get("/texts")
 @router.get("/texts/{the_id:path}")
 def texts(
-    the_id: str,
     request: Request,
+    the_id: str = "",
+    named: str | None = Query(None, alias="resource"),
     format: str | None = None,
     profile: str = "plain",
     quotes: Literal["include", "exclude"] = "include",
     punctuation: Literal["keep", "strip"] = "keep",
 ):
+    the_id, by_query = _named(the_id, named)
+    r = _texts(the_id, request, format, profile, quotes, punctuation)
+    return canonical(r, _canonical_url(request, "texts", the_id)) if by_query else r
+
+
+def _texts(the_id: str, request: Request, format: str | None, profile: str, quotes: str, punctuation: str):
     fmt = _format(format, request.headers.get("accept", ""))
     try:
         res = resolve(the_id)
@@ -131,10 +158,17 @@ def _entry(n: nav.Node, b: str) -> dict:
     return e
 
 
+@router.get("/nav")
 @router.get("/nav/{the_id:path}")
-def navigation(the_id: str, request: Request,
-               children: Literal["parts", "items", "expressions"] = "parts"):
-    the_id = the_id.strip("/")
+def navigation(request: Request, the_id: str = "",
+               children: Literal["parts", "items", "expressions"] = "parts",
+               named: str | None = Query(None, alias="resource")):
+    the_id, by_query = _named(the_id, named)
+    out = _navigation(the_id, request, children)
+    return canonical(JSONResponse(out), _canonical_url(request, "nav", the_id)) if by_query else out
+
+
+def _navigation(the_id: str, request: Request, children: str) -> dict:
     b = base(request)
     try:
         node = nav.node(the_id)

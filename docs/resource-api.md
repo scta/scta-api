@@ -11,6 +11,7 @@ Example responses (real data, 2026-11-28) are in `docs/examples/resource/`.
 | `https://scta.info/resource/{id}` | **The SCTA URI itself.** Dereferences with content negotiation (below). |
 | `https://scta.info/api/resource/v1/resources/{id}?format=jsonld\|ttl\|rdf\|nt&view=concise` | The same description, the format chosen in the URL (or by Accept if `format` is absent). |
 | `https://scta.info/api/resource/v1/incoming/{id}?property=&type=&limit=&offset=` | Resources that link *to* `{id}`, a page at a time. |
+| `…/resources?resource={id or IRI}`, `…/incoming?resource={id or IRI}` | The same, with the resource named in a query parameter (below). |
 | `https://scta.info/api/resource/v1/` | Describes the API. |
 
 `{id}` is the part after `http://scta.info/resource/`, slashes included: `lectio1`, `lectio1/critical/transcription`, `reims/1r`.
@@ -19,11 +20,28 @@ Example responses (real data, 2026-11-28) are in `docs/examples/resource/`.
 resource's own triples (below). On `/resource/{id}` in a browser it asks the catalogue for its data view, the
 same triples as a table.
 
-**Why the id is in the path, not a query parameter.** The resource *is* the thing the URL names, so the path
-names it, as `/resource/{id}` does. Ids with slashes are handled (the rest of the path is the id). It
-keeps API URLs parallel to the URIs (`/resource/lectio1` ↔ `/api/resource/v1/resources/lectio1`) and cacheable as
-plain paths. A query parameter (`?resource=<full IRI>`) is the pattern of DTS (`/api/dts/v1`, planned), where
-an external spec asks for it; it may be added here later for IRIs outside `http://scta.info/resource/`.
+**The id in the path is the canonical form.** The resource *is* the thing the URL names, so the path names
+it, as `/resource/{id}` does. Ids with slashes are handled (the rest of the path is the id). It keeps API URLs
+parallel to the URIs (`/resource/lectio1` ↔ `/api/resource/v1/resources/lectio1`) and cacheable as plain paths.
+
+**`?resource=` is an alternative** (added 2026-11-28), on `/resources` and `/incoming` (not on
+`/resource/{id}`, which is the URI itself):
+
+```
+GET /api/resource/v1/resources?resource=lectio1
+GET /api/resource/v1/resources?resource=http://scta.info/resource/lectio1&format=ttl
+GET /api/resource/v1/incoming?resource=http://scta.info/resource/peter-plaoul&property=role:AUT
+```
+
+- The value is an SCTA id (`lectio1`, `lectio1/critical`) or a full IRI (`http://scta.info/resource/lectio1`,
+  `https` accepted). So a client holding an IRI from the graph passes it as it is. (URL-encode it if your client
+  doesn't: `?resource=http%3A%2F%2Fscta.info%2Fresource%2Flectio1`.) IRIs outside `http://scta.info/resource/`
+  answer 404 for now; this form is where other URI spaces (`/property/…`) could be served later.
+- The answer is the same, with 200 (no redirect), plus `Link: <path form>; rel="canonical"` and
+  `Content-Location` naming the path form, so caches and clients learn the one canonical URL. The other query
+  parameters (`format`, `view`, `property`, …) are unchanged; `next`/`prev` links on `/incoming` use the path form.
+- 400: both a path id and `resource` given; `resource` empty. DTS (`/api/dts/v1`, planned) also names
+  resources with `?resource=`, so a client using both sees one convention.
 
 ## Dereferencing `scta.info/resource/{id}`
 
@@ -156,7 +174,8 @@ GET /api/resource/v1/incoming/peter-plaoul?property=role:AUT&type=sctar:expressi
 ## Errors
 
 - 404: no triple has the resource as subject (or the id can't be an IRI).
-- 400: unknown `format`; a `property`/`type` that isn't an IRI.
+- 400: unknown `format` or `view`; a `property`/`type` that isn't an IRI; an id both in the path and in
+  `resource`, or neither.
 - 406: `/resource/{id}` with an Accept that allows none of the representations.
 
 ## Open

@@ -46,6 +46,12 @@ SCTA corpus API is the opposite: **it assumes the SCTA model and makes the commo
    the ids to ask `/texts` for. It replaces what the old `scta.info/csv/<id>` JSON listings did under a
    misleading name. DTS's Navigation can later be built on the same code.
 
+8. **The id goes in the path; `?resource=` is an alternative** (decided 2026-11-28). `/texts?resource=…` and
+   `/nav?resource=…` take an SCTA id or a full IRI (`http://scta.info/resource/lectio1`) and give the same
+   answer with 200, plus `Link: rel="canonical"` and `Content-Location` naming the path form. Both an id in
+   the path and `resource`, or neither, is a 400. The same rules as the resource API (`docs/resource-api.md`);
+   links in `/nav` answers use the path form.
+
 ```
 GET /                       → description of the API (parameters, examples)
 GET /nav/{id}               → the resource, its parent, its children, its manifestations/transcriptions
@@ -54,6 +60,7 @@ GET /nav/scta?children=expressions  → every work in the archive (the old scta.
 GET /texts/{id}             → json
 GET /texts/{id}?format=csv&punctuation=strip&quotes=exclude
 GET /texts/l1-cpspfs/reims/transcription?format=xml
+GET /texts?resource=http://scta.info/resource/l1-cpspfs&format=txt   → the same as /texts/l1-cpspfs?format=txt
 ```
 
 JSON:

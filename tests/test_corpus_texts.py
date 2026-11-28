@@ -75,3 +75,17 @@ def test_formats(client):
 
 def units_txt0():
     return "Quaero utrum Deus sit, et sic patet."
+
+
+def test_query_form(client):
+    path = client.get("/api/corpus/v1/texts/item1?format=csv")
+    for value in ("item1", "http://scta.info/resource/item1", "https://scta.info/resource/item1/"):
+        r = client.get("/api/corpus/v1/texts", params={"resource": value, "format": "csv"})
+        assert r.status_code == 200 and r.text == path.text
+        assert r.headers["content-location"] == "http://testserver/api/corpus/v1/texts/item1?format=csv"
+        assert r.headers["link"] == '<http://testserver/api/corpus/v1/texts/item1?format=csv>; rel="canonical"'
+    assert "content-location" not in path.headers
+    assert client.get("/api/corpus/v1/texts/item1?resource=item1").status_code == 400  # both
+    assert client.get("/api/corpus/v1/texts").status_code == 400  # neither
+    assert client.get("/api/corpus/v1/texts?resource=").status_code == 400
+    assert client.get("/api/corpus/v1/texts?resource=http://www.wikidata.org/entity/Q1").status_code == 404

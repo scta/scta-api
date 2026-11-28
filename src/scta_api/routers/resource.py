@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import config, resource
 from ..resolve import NotFound
-from ..web import origin
+from ..web import OtherIRI, canonical, origin, resource_id
 
 PREFIX = "/api/resource/v1"
 api = APIRouter(prefix=PREFIX, tags=["resource"])
@@ -122,8 +122,10 @@ def index(request: Request):
                        "plus the title, order numbers and author of each resource it links to (view=concise: "
                        "the resource's own triples only). Incoming links are listed separately.",
         "resources": f"{b}/resources/{{id}}{{?format,view}}",
+        "resources (query form)": f"{b}/resources{{?resource,format,view}} (resource: an SCTA id or full IRI)",
         "views": list(VIEWS),
         "incoming": f"{b}/incoming/{{id}}{{?property,type,limit,offset}}",
+        "incoming (query form)": f"{b}/incoming{{?resource,property,type,limit,offset}}",
         "dereference": f"{origin(request)}/resource/{{id}} (content negotiation; the same descriptions)",
         "formats": FORMATS,
         "examples": [f"{b}/resources/plaoulcommentary", f"{b}/resources/lectio1?format=ttl",
@@ -132,21 +134,39 @@ def index(request: Request):
     }
 
 
+def _named(the_id: str, resource_param: str | None) -> tuple[str, bool]:
+    """The id from the path, or from ?resource= (an id or a full IRI; see docs/resource-api.md)."""
+    try:
+        return resource_id(the_id, resource_param)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    except OtherIRI as e:
+        raise HTTPException(404, f"not an SCTA resource IRI (http://scta.info/resource/...): {e}") from None
+
+
+@api.get("/resources")
 @api.get("/resources/{the_id:path}")
-def resources(the_id: str, request: Request, format: str | None = None, view: str | None = None):
-    the_id = the_id.strip("/")
+def resources(request: Request, the_id: str = "", format: str | None = None, view: str | None = None,
+              named: str | None = Query(None, alias="resource")):
+    the_id, by_query = _named(the_id, named)
     concise = _concise(view)
     if format is None:
         format = negotiate(request.headers.get("accept"), html=False) or "jsonld"
     if format not in FORMATS:
         raise HTTPException(400, f"unknown format {format!r}; use one of {', '.join(FORMATS)}")
-    return _describe(request, the_id, format, concise=concise)
+    r = _describe(request, the_id, format, concise=concise)
+    if by_query:
+        params = "&".join(f"{k}={v}" for k, v in (("format", request.query_params.get("format")),
+                                                  ("view", view)) if v)
+        canonical(r, f"{origin(request)}{PREFIX}/resources/{the_id}" + (f"?{params}" if params else ""))
+    return r
 
 
+@api.get("/incoming")
 @api.get("/incoming/{the_id:path}")
-def incoming(the_id: str, request: Request, property: str | None = None, type: str | None = None,
-             limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0)):
-    the_id = the_id.strip("/")
+def incoming(request: Request, the_id: str = "", property: str | None = None, type: str | None = None,
+             limit: int = Query(100, ge=1, le=1000), offset: int = Query(0, ge=0), named: str | None = Query(None, alias="resource")):
+    the_id, by_query = _named(the_id, named)
     try:
         items, more = resource.incoming(the_id, property, type, limit, offset)
     except ValueError as e:
@@ -161,6 +181,8 @@ def incoming(the_id: str, request: Request, property: str | None = None, type: s
         out["next"] = f"{b}?limit={limit}&offset={offset + limit}{params}"
     if offset:
         out["prev"] = f"{b}?limit={limit}&offset={max(0, offset - limit)}{params}"
+    if by_query:
+        return canonical(JSONResponse(out), f"{b}?limit={limit}&offset={offset}{params}")
     return out
 
 

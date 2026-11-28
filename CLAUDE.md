@@ -30,6 +30,9 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
     `scripts/iiif_parity.py` (`SCTA_NEW_PREFIX=/api/iiif/v2` for the new paths). Annotation lists and search
     still point to eXist.
   - Planned: DTS.
+- **Ids go in the path** (canonical); `?resource=<id or full IRI>` is an alternative on `/resources`,
+  `/incoming`, `/texts` and `/nav`, answering the same with a canonical link to the path form
+  (`web.resource_id`, `web.canonical`).
 - **`SCTA_APIS`** (comma-separated, default all) chooses which routers a deployment serves, so an API can
   later run as its own Nomad job from the same image. `app.py` refuses unknown names.
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's

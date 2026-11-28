@@ -108,3 +108,18 @@ def test_incoming_paging(client):
 def test_negotiate_without_html():
     assert negotiate("text/html", html=False) is None
     assert negotiate("text/html, */*;q=0.1", html=False) == "jsonld"
+
+
+def test_query_form(client):
+    path = client.get("/api/resource/v1/resources/lectio1?format=ttl")
+    for value in ("lectio1", "http://scta.info/resource/lectio1"):
+        r = client.get("/api/resource/v1/resources", params={"resource": value, "format": "ttl"})
+        assert r.status_code == 200 and r.text == path.text
+        assert r.headers["content-location"] == "http://testserver/api/resource/v1/resources/lectio1?format=ttl"
+        assert r.headers["link"].startswith('<http://testserver/api/resource/v1/resources/lectio1?format=ttl>; rel="canonical", ')
+    j = client.get("/api/resource/v1/incoming?resource=http://scta.info/resource/plaoul&property=role:AUT&limit=2")
+    assert j.json()["next"].startswith("http://testserver/api/resource/v1/incoming/plaoul?")
+    assert j.headers["content-location"].startswith("http://testserver/api/resource/v1/incoming/plaoul?limit=2")
+    assert client.get("/api/resource/v1/resources/lectio1?resource=lectio1").status_code == 400
+    assert client.get("/api/resource/v1/resources").status_code == 400
+    assert client.get("/api/resource/v1/resources?resource=http://scta.info/property/level").status_code == 404

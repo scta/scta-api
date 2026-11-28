@@ -53,3 +53,10 @@ def test_nav_errors(client):
 def test_root_and_health(client):
     assert client.get("/health").json()["apis"] == ["corpus", "legacy", "oai", "resource", "iiif"]
     assert client.get("/").json()["apis"]["corpus"] == "http://testserver/api/corpus/v1/"
+
+
+def test_nav_query_form(client):
+    j = client.get("/api/corpus/v1/nav?resource=http://scta.info/resource/work1&children=items")
+    assert j.status_code == 200 and j.json()["id"] == "work1"
+    assert j.headers["content-location"] == "http://testserver/api/corpus/v1/nav/work1?children=items"
+    assert j.json()["nav"] == "http://testserver/api/corpus/v1/nav/work1"  # links use the path form
