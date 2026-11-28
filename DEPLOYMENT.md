@@ -66,10 +66,10 @@ Local git, no remote; 78 tests pass; not deployed.
   - [ ] Deploy: `cd ../scta-nomad && scripts/deploy.sh scta-api -var image_tag=3caf0d1`
   - [ ] Check: `https://scta.info/api/resource/v1/resources/lectio1`, `/api/corpus/v1/texts/lectio1` (503 for about
     a minute after a start, then 200), `/api/iiif/v2/scta/collection`; `nomad alloc logs` shows `texts sync: done`.
-- [x] **Traefik rules** (in the job, 2026-11-28): one router for `/api/corpus/v1`, `/api/resource/v1` and
-  `/api/iiif/v2` on `scta.info`, priority 100 over `sctasite`, nothing stripped. Each later switch adds its path
-  to the rule. Not routed: `/docs` and `/openapi.json` (scta.info/docs belongs to scta-docs), so the Swagger
-  page isn't public yet; moving it under `/api/` would fix that.
+- [x] **Traefik rules** (in the job, 2026-11-28): one router for `/api/corpus/v1`, `/api/resource/v1`,
+  `/api/iiif/v2` and the interactive docs (`/api/docs`, `/api/openapi.json`; moved from FastAPI's default `/docs`,
+  which on scta.info belongs to scta-docs) on `scta.info`, priority 100 over `sctasite`, nothing stripped. Each
+  later switch adds its path to the rule.
 
 ## 2. Switch over, lowest risk first
 

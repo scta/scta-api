@@ -57,7 +57,7 @@ Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
-.venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/corpus/v1/
+.venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/docs
 ```
 
 ## Container

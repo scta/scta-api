@@ -48,7 +48,9 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="scta-api", lifespan=lifespan)
+# The interactive docs live under /api/, not at FastAPI's default /docs: on scta.info, /docs belongs to scta-docs.
+app = FastAPI(title="scta-api", lifespan=lifespan,
+              docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"],
                    expose_headers=["Link", "Content-Location"])
 for name in config.APIS:
@@ -78,4 +80,4 @@ def root(request: Request):
         apis["iiif"] = f"{o}{iiif.PREFIX}/scta/collection"
     if "oai" in config.APIS:
         apis["oai"] = f"{o}{oai.PATH}?verb=Identify"
-    return {"service": "scta-api", "apis": apis}
+    return {"service": "scta-api", "apis": apis, "docs": f"{o}/api/docs"}
