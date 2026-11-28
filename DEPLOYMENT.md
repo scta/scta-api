@@ -28,7 +28,8 @@ Local git, no remote; 78 tests pass; not deployed.
     `/texts` answers 503 until then, the resource API 200 at once; `/texts` for `lectio1`, `plaoulcommentary` and a
     `Gi9qrR` item (lower-cased in the graph), the legacy CSV and the IIIF collection identical to a local server;
     links follow `X-Forwarded-Proto/Host`; the sync's start and result are in the container log.
-  - [ ] Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
+  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:3caf0d1` and `:latest` (linux/amd64). Push again after
+    code changes. Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
     `latest`; the Nomad job deploys a tag:
     ```bash
     TAG=$(git rev-parse --short HEAD)
