@@ -19,14 +19,26 @@ Local git, no remote; 78 tests pass; not deployed.
 ## 1. Before going live
 
 - [ ] **Remote.** A GitHub repo (`../ISSUES.md` #1). scta-docs imports this repo's docs once it has one.
-- [ ] **Container image.** A Dockerfile; build and push like scta-interpretation (`docker buildx --push`, deploy
-  a tagged image).
+- [ ] **Container image** (`Dockerfile`, 2026-11-28). The app only: no texts or data baked in, so a new image is
+  needed only for a code change. Python 3.13 slim, runs as an ordinary user (uid 1000), one uvicorn worker on port
+  8000, `--proxy-headers`, no `--root-path` (Traefik strips nothing). The image sets `SCTA_TEXTS_SYNC=github` and
+  `SCTA_TEXTS_DIR=/data/texts`: the texts live in the container's own file system (about 1.3 GB per running
+  container on the node's Docker disk) and are downloaded again whenever a container starts.
+  - [x] Built for linux/amd64 and run locally (2026-11-28, under emulation on a Mac): first sync in 34–48 s;
+    `/texts` answers 503 until then, the resource API 200 at once; `/texts` for `lectio1`, `plaoulcommentary` and a
+    `Gi9qrR` item (lower-cased in the graph), the legacy CSV and the IIIF collection identical to a local server;
+    links follow `X-Forwarded-Proto/Host`; the sync's start and result are in the container log.
+  - [ ] Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
+    `latest`; the Nomad job deploys a tag:
+    ```bash
+    TAG=$(git rev-parse --short HEAD)
+    docker buildx build --platform linux/amd64 -t docker.io/jeffreycwitt/scta-api:$TAG -t docker.io/jeffreycwitt/scta-api:latest --push .
+    ```
 - [x] **Texts for the container** (2026-11-28; `src/scta_api/texts_sync.py`). With `SCTA_TEXTS_SYNC=github` the
   container downloads every scta-texts repo from GitHub at startup (archive downloads, no git, no token, no host
   volume), then daily at 04:00 New York time only the repos pushed since. Text routes answer 503 until the first
-  sync finishes; the SPARQL routes work at once. State: `/health` → `texts`. Full first sync timed (below). In the Nomad job: `ephemeral_disk` of
-  about 3 GB (1 GB of XML, plus room to unpack a repo next to its old copy), one uvicorn worker per container
-  (each worker would sync on its own), `SCTA_TEXTS_DIR` inside the allocation (e.g. `${NOMAD_ALLOC_DIR}/data/texts`).
+  sync finishes; the SPARQL routes work at once. State: `/health` → `texts`. Full first sync timed (below). Where the texts live and the
+  one-worker rule: see the container image item.
   - [x] Time a full first sync (2026-11-28, from a home connection): 288 repos, 287 downloaded in 42 s, 1.1 GB on
     disk (211,000 XML files), 200 MB peak memory; a night with nothing changed: 0.2 s. One repo, `boninimetaph`,
     has no commits and is noted as empty. 40 random repos compared with the local clones: identical apart from
@@ -45,8 +57,10 @@ Local git, no remote; 78 tests pass; not deployed.
   Also the basis for ETags. Full fix for mixed data *during* a build: scta-rdf builds into a fresh TDB and
   switches Fuseki to it in one step.
 - [ ] **Nomad job** `../scta-nomad/jobs/scta-api.nomad`. Environment: `SCTA_HTML_ORIGIN` (the catalogue's
-  internal address), `SCTA_SPARQL_URL` (internal Fuseki address, if there is one), `SCTA_TEXTS_SYNC=github`,
-  `SCTA_TEXTS_DIR`, `SCTA_APIS`.
+  internal address), `SCTA_SPARQL_URL` (internal Fuseki address, if there is one), `SCTA_APIS`.
+  (`SCTA_TEXTS_SYNC` and `SCTA_TEXTS_DIR` are set in the image.) Room for about 1.3 GB of texts per container on
+  the node; a health check on `/health`, but not one that waits for `texts.state` to be `ready`, or every restart
+  would take the instance out of service for a minute while the SPARQL routes could already answer.
   `SCTA_PUBLIC_ORIGIN` only if the forwarded headers aren't enough.
 - [ ] **Traefik rules.** `sctasite` matches every path on `scta.info`, so each rule needs a higher priority (as
   `scta-interpretation.nomad` does). Strip nothing: the app serves its full paths.

@@ -8,6 +8,7 @@ everything; if one API needs its own scaling or isolation, a second job runs the
 different SCTA_APIS and gets its own Traefik rules.
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -24,6 +25,16 @@ ROUTERS = {
     "resource": (resource.api, resource.deref),  # /api/resource/v1, and the SCTA URIs /resource/{id}
     "iiif": (iiif.router, iiif.legacy),  # /api/iiif/v2: IIIF Presentation 2; /iiif: the same, scta-site's paths
 }
+
+# The app's own log lines (the texts sync's progress) next to uvicorn's, in the container log. uvicorn sets up
+# only its own loggers, so without this only warnings would show.
+_log = logging.getLogger("scta_api")
+if not _log.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
+    _log.addHandler(_handler)
+    _log.setLevel(logging.INFO)
+    _log.propagate = False
 
 unknown = set(config.APIS) - ROUTERS.keys()
 if unknown:

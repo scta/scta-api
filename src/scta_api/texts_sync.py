@@ -223,6 +223,7 @@ def next_run(now: datetime | None = None) -> datetime:
 
 def _run_once(root: Path):
     started = datetime.now(ZoneInfo(config.CACHE_TZ))
+    log.info("texts sync: starting (%s)", root)
     result = sync(root)
     with STATUS.lock:
         STATUS.last_sync = started.isoformat(timespec="seconds")
@@ -230,7 +231,7 @@ def _run_once(root: Path):
         STATUS.empty = result["empty"]
         STATUS.last_error = None
         STATUS.state = "ready"
-    log.info("texts sync: %s", result)
+    log.info("texts sync: done in %.0fs: %s", (datetime.now(started.tzinfo) - started).total_seconds(), result)
 
 
 def _loop(root: Path):

@@ -60,6 +60,18 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/corpus/v1/
 ```
 
+## Container
+
+`Dockerfile`: the app only; the texts are downloaded from GitHub when the container starts (the image sets
+`SCTA_TEXTS_SYNC=github`, `SCTA_TEXTS_DIR=/data/texts`). Build for the cluster (x86_64) and try it locally:
+
+```bash
+docker buildx build --platform linux/amd64 --load -t scta-api:dev .
+docker run --rm -p 8011:8000 scta-api:dev        # /health shows the texts loading, then ready (~1 min)
+```
+
+Pushing: `DEPLOYMENT.md`.
+
 ## Checking the corpus API's /texts
 
 ```bash
