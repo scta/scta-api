@@ -6,7 +6,7 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
 
 - **core**: `sparql.py` (SPARQL client; `sparql.iri(id)` is the only way an id goes into a query), `resolve.py` (SCTA id → TEI documents/elements, through the
   graph's `hasDocument`), `extract.py` (the TEI → text element rules), `nav.py` (the hasPart tree),
-  `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions),
+  `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions), `iiif.py` (IIIF Presentation 2),
   `web.py` (link origin).
 - **routers** (`routers/`), each serving its full public path:
   - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
@@ -22,6 +22,9 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
     **and the SCTA URIs themselves**, `/resource/{id}`: 200 with content negotiation, no redirect; text/html is
     proxied to the HTML client at `SCTA_HTML_ORIGIN` (scta-catalogue). The JSON-LD shape is a contract with
     scta-catalogue: `docs/resource-api.md`, examples in `docs/examples/resource/`. Change the doc first.
+  - `iiif.py` at `/iiif`: IIIF Presentation 2 (collections, manifests with ranges, layers, annotation lists),
+    the same JSON as scta-site at the same paths, with three bugs fixed (`docs/iiif.md`). Check against the
+    live service: `scripts/iiif_parity.py`. Annotation lists and search still point to eXist.
   - Planned: DTS.
 - **`SCTA_APIS`** (comma-separated, default all) chooses which routers a deployment serves, so an API can
   later run as its own Nomad job from the same image. `app.py` refuses unknown names.

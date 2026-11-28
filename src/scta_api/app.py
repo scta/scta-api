@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
-from .routers import corpus, legacy, oai, resource
+from .routers import corpus, iiif, legacy, oai, resource
 from .web import origin
 
 ROUTERS = {
@@ -20,6 +20,7 @@ ROUTERS = {
     "legacy": legacy.router,  # /exist/apps/scta-app: the old eXist CSV routes
     "oai": oai.router,        # /oai: OAI-PMH (Dublin Core records of the scta work group's expressions)
     "resource": (resource.api, resource.deref),  # /api/resource/v1, and the SCTA URIs /resource/{id}
+    "iiif": iiif.router,      # /iiif: IIIF Presentation 2 (collections, manifests, ranges, layers)
 }
 
 unknown = set(config.APIS) - ROUTERS.keys()
@@ -50,6 +51,8 @@ def root(request: Request):
         apis["legacy"] = f"{o}{legacy.EXIST}/ (old eXist CSV routes)"
     if "resource" in config.APIS:
         apis["resource"] = f"{o}{resource.PREFIX}/"
+    if "iiif" in config.APIS:
+        apis["iiif"] = f"{o}{iiif.PREFIX}/scta/collection"
     if "oai" in config.APIS:
         apis["oai"] = f"{o}{oai.PATH}?verb=Identify"
     return {"service": "scta-api", "apis": apis}

@@ -13,7 +13,7 @@ every property's value an array, literals as strings, linked resources as `{"@id
 
 from dataclasses import dataclass
 
-from rdflib import Graph, Literal, URIRef
+from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import XSD
 
 from .sparql import NotFound, iri, select
@@ -59,12 +59,13 @@ def uri(the_id: str) -> str:
 def triples(the_id: str) -> tuple[dict[str, list[Value]], dict[str, list[str]]]:
     """({predicate: [values]}, {linked resource: [titles]}) for one resource. NotFound if it has no triples."""
     s = uri(the_id)
-    rows = select(f"SELECT ?p ?o (isIRI(?o) AS ?iri) (LANG(?o) AS ?lang) (DATATYPE(?o) AS ?dt) {{ <{s}> ?p ?o }}")
+    rows = select(f"SELECT ?p ?o (isIRI(?o) AS ?iri) (isBlank(?o) AS ?blank) (LANG(?o) AS ?lang) (DATATYPE(?o) AS ?dt) {{ <{s}> ?p ?o }}")
     if not rows:
         raise NotFound(the_id)
     props: dict[str, list[Value]] = {}
     for r in rows:
-        iri = r["iri"] == "true"
+        # a blank node ("_:b0", see sparql.py) is a node, not a literal: kept as {"@id": "_:b0"}
+        iri = r["iri"] == "true" or r.get("blank") == "true"
         dt = r.get("dt")
         props.setdefault(r["p"], []).append(Value(
             r["o"], iri, r.get("lang") or None,
@@ -116,7 +117,7 @@ def graph(the_id: str) -> Graph:
     s = URIRef(uri(the_id))
     for p, vs in props.items():
         for v in vs:
-            o = URIRef(v.value) if v.iri else Literal(v.value, lang=v.lang,
+            o = (BNode(v.value[2:]) if v.value.startswith("_:") else URIRef(v.value)) if v.iri else Literal(v.value, lang=v.lang,
                                                       datatype=URIRef(v.datatype) if v.datatype else None)
             g.add((s, URIRef(p), o))
     for o, ts in titles.items():

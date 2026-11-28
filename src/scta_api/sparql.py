@@ -14,7 +14,7 @@ class NotFound(Exception):
     """No such SCTA resource (or an id that can't be one)."""
 
 
-BAD_ID_CHARS = frozenset('<>"{}|^`\\ \t\n\r')
+BAD_ID_CHARS = frozenset("'" + '<>"{}|^`\\ \t\n\r')  # ' too: some queries quote an id as a literal
 
 
 def iri(the_id: str) -> str:
@@ -41,7 +41,9 @@ def _select(query: str) -> tuple[dict[str, str], ...]:
     )
     r.raise_for_status()
     rows = r.json()["results"]["bindings"]
-    return tuple({k: v["value"] for k, v in row.items()} for row in rows)
+    # blank nodes as "_:b0" (the N-Triples form, and what scta-site's Ruby RDF library wrote), not bare "b0"
+    return tuple({k: ("_:" + v["value"] if v["type"] == "bnode" else v["value"]) for k, v in row.items()}
+                 for row in rows)
 
 
 def short_id(uri: str) -> str:

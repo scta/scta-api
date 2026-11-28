@@ -1,0 +1,74 @@
+# IIIF Presentation 2 (`/iiif/...`)
+
+The IIIF routes scta-site served, at the same paths, with the same JSON. Ported 2026-11-27 from scta-site's
+`app.rb` (/iiif routes), `lib/collections.rb`, `lib/manifests.rb`, `lib/ranges.rb`, `lib/custom_functions.rb`
+and `lib/notifications.rb`. Code: `src/scta_api/iiif.py` (building), `src/scta_api/routers/iiif.py` (routes).
+
+Known users: Mirador at mirador.scta.info (`/iiif/{id}/collection`, `/iiif/codex/{codex}/manifest`),
+LombardPress viewers, aggregators. Canvas, image and annotation IRIs come from the graph and are passed through.
+
+## Routes
+
+| Path | What |
+| --- | --- |
+| `/iiif/{id}/collection` | `scta` or `authors`: every author of a top-level work. `codices`: every codex's official manifest. A person: their top-level works. A work group: its works. A work: its manifestations (born-digital `critical` editions left out). |
+| `/iiif/collection/scta` | 302 to `/iiif/scta/collection` |
+| `/iiif/codex/{codex}/manifest` | every page of a codex. With no pages in the graph, the codex's official manifest is fetched and passed through |
+| `/iiif/{expression}/{manifestation}/manifest` | the pages of one manifestation, with its table of contents as `structures` |
+| `/iiif/custom/{id}/manifest` | every page that holds an instance of `{id}` (`marginalNote` for marginal notes) |
+| `/iiif/{e}/{m}/ranges/toc/wrapper` | the table of contents as one wrapper range |
+| `/iiif/{e}/{m}/supplement/{ranges/toc, service/searchwithin, layer/transcription}` | supplements (an old draft IIIF pattern) |
+| `/iiif/{e}/{m}/notification/{…same}` | the same as notifications (`Announce`) |
+| `/iiif/{e}/{m}/service/searchwithin` | the search service description (points to eXist) |
+| `/iiif/{e}/{m}/layer/transcription` | the transcription layer: one annotation list per page (on eXist) |
+| `/iiif/{e}/{m}/list/transcription/{folio}` | one annotation per paragraph zone on a page |
+| `/iiif/iiif-presentation-context.jsonld`, `/iiif/iiif-image-context.jsonld` | the context files (copied from scta-site's `public/`) |
+
+## Parity with scta.info
+
+`scripts/iiif_parity.py` fetches each path from scta.info and from this app and compares the parsed JSON
+(the local origin is rewritten to https://scta.info first). On 2026-11-27: every route in its default sample
+is identical apart from the fixes below (18 paths), and so are 25 random works' collections with up to two
+manifests each (47 paths). The one difference found, blank-node ids (`b0` vs scta-site's `_:b0`), was fixed in
+`sparql.py`.
+
+## Deliberate differences (bugs fixed)
+
+- **Codex manifests: image width.** scta-site wrote the image's height as its width (`create_manifest`).
+- **Range labels that were null.** In `create_range2` (works without top divisions) a misspelt key
+  (`part_itle`) left the label of every range that has sub-ranges null.
+- **A collection that answered 500.** In `create_collection`, a manifestation with no pages whose official
+  manifest was the placeholder `http://localhost:3030/ds/data?default` hit an undefined variable (`idbase`),
+  so the whole collection failed. It now gets its scta.info manifest URL.
+- **scta.info URLs come from the request's origin** (https://scta.info when deployed). scta-site wrote
+  `https://scta.info` literally in manifests and ranges; the deployed output is the same.
+- Notification timestamps are the time of the request (as before), so they never compare equal.
+
+Kept on purpose, though odd: range numbering by position among *all* items (not within the division), duplicate
+child ranges in `create_range2`, custom-manifest canvas sizes as strings, the `folio-annotaiton-list` typo in eXist
+URLs (it is the real file name there), `http://exist.scta.info` in the search service.
+
+## Not ported (stay on scta-site until retired)
+
+- `/iiif/{msname}/manifest` (one path segment): 70 static manifests from 2016 in scta-site's `public/`
+  (19 MB), marked deprecated in the code.
+- `/iiif/{slug}/list/translation/{folio}` and `/list/comments/{folio}`: hard-coded test files.
+- `/iiif/{id}/collection_old`, `/iiif/testrange/...`: deprecated or test routes.
+- `/iiif/{e}/{m}/supplement/layer/translation`, `/layer/comments`, `/layer/translation`: scta-site answered
+  these with `null` (an unhandled type).
+
+So the Traefik rule for this app must not take all of `/iiif/`: it should match the ported patterns (e.g. a
+`PathRegexp` for `/iiif/[^/]+/collection`, `/iiif/codex/…`, `/iiif/custom/…`, and the two-segment
+`/iiif/{e}/{m}/…` routes), leaving one-segment `/iiif/{msname}/manifest` to scta-site.
+
+## Still on eXist
+
+Annotation lists (`folio-annotation-list.xq`, `folio-annotaiton-list-from-simpleXmlCoordinates.xq`) and
+search within (`/iiif/{codex}/search`, `/iiif2/{slug}/search`) are served by eXist, and these manifests point
+there. Replacing them needs a line index (text plus coordinates from scta-coordinates); see REDESIGN.md.
+
+## Open
+
+- These are the heaviest routes (a manifest is up to ~650 KB, from several SPARQL queries) and change only
+  with the nightly build: the first candidates for caching per build.
+- IIIF Presentation 3 could be added later at a versioned path, if viewers need it.
