@@ -116,6 +116,35 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
   scta-coordinates). eXist can't be retired before this.
 - [ ] IIIF Presentation 3 at `/api/iiif/v3`, if viewers need it.
 
+## 4. Retiring scta-site, route by route
+
+Decision (`../REDESIGN.md`, 2026-11-28): old URLs keep working while clients move to the new APIs one at a time;
+a route is removed only when the access logs show no real traffic left; scta-site goes with its last route.
+For each route: find its callers (`../scta-nomad/scripts/traefik-logs.sh analyze`, own clients first:
+LombardPress viewers, scta-scikit, scripts), move them, add deprecation headers (`Deprecation`,
+`Link: rel="successor-version"`), check the logs again, then remove.
+
+Inventory (scta-site `app.rb`, 2026-11-28). "Clients" to be filled in from the logs.
+
+| scta-site route | What it is | Replacement | Clients |
+| --- | --- | --- | --- |
+| `/resource/{id}` and other paths caught by the final catch-all | resource pages and RDF; unknown paths get an empty 200 | scta-api `/resource/{id}` + scta-catalogue (**trial live**); kept for good (identifiers) | |
+| `/iiif/...` collections, manifests, ranges, layers | IIIF Presentation 2 | `/api/iiif/v2`; the `/iiif` alias in scta-api is kept for good (pattern rules; the 70 static 2016 manifests stay) | |
+| `/iiif/.../list/...`, `.../service/searchwithin` | annotation lists, search within (point to eXist) | open: needs a line index (section 3) | |
+| `/iiif/*-context.jsonld` | JSON-LD contexts | served by scta-api | |
+| `/oai` (GET, POST) | OAI-PMH | scta-api `/oai` (ready, switch in section 2); kept for good (WorldCat) | |
+| `/csv/:id` | JSON from `create_csv` (not eXist's CSV) | `/api/corpus/v1/texts` or `/nav`; check what callers use first | |
+| `/api/presentation/1.0/:id` | IIIF Presentation 1 | `/api/iiif/v2`, or drop | |
+| `/api/timeline/1.0/:type` | timeline data | none yet; drop unless the logs say otherwise | |
+| `/dts/apidoc`, `/dts/collections` | old DTS draft | DTS at `/api/dts/v1` (planned, rebuilt to the current spec) | |
+| `/list/:type` | lists of resources by type | resource API / catalogue; check | |
+| `/search`, `/searchresults` | text search pages (eXist) | corpus `/search` (planned) | |
+| `/sparqlquery` (POST) | SPARQL passthrough | `sparql.scta.info` directly | |
+| `/`, `/about`, `/donate`, `/technical-details`, `/stats` | site pages | catalogue landing page (**trial live**), scta-docs | |
+| `/community` | community page | scta-docs (`scta.info/community`, already routed there) | |
+| `/images/:filename`, `/logo.png` | static images | catalogue `/assets/`, scta-theme | |
+| `/old/...` | old resource paths | drop after the logs | |
+
 ## Order (both apps)
 
 1. Remotes, images, texts copy, stale-cache fix, Nomad jobs (this app and the catalogue).
@@ -123,3 +152,4 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
 3. Switch `/resource/{id}` (scta-api + catalogue).
 4. Switch `/oai`, the `/iiif/` alias, the legacy CSV routes, each after its checks.
 5. Retire the eXist routes (waits on search and annotation lists).
+6. Retire scta-site route by route as clients move (section 4); it goes with its last route.
