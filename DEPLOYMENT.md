@@ -57,14 +57,19 @@ Local git, no remote; 78 tests pass; not deployed.
   `cache.build_label()` reads it instead of the clock, so the cache starts over exactly when a build finishes.
   Also the basis for ETags. Full fix for mixed data *during* a build: scta-rdf builds into a fresh TDB and
   switches Fuseki to it in one step.
-- [ ] **Nomad job** `../scta-nomad/jobs/scta-api.nomad`. Environment: `SCTA_HTML_ORIGIN` (the catalogue's
-  internal address), `SCTA_SPARQL_URL` (internal Fuseki address, if there is one), `SCTA_APIS`.
-  (`SCTA_TEXTS_SYNC` and `SCTA_TEXTS_DIR` are set in the image.) Room for about 1.3 GB of texts per container on
-  the node; a health check on `/health`, but not one that waits for `texts.state` to be `ready`, or every restart
-  would take the instance out of service for a minute while the SPARQL routes could already answer.
-  `SCTA_PUBLIC_ORIGIN` only if the forwarded headers aren't enough.
-- [ ] **Traefik rules.** `sctasite` matches every path on `scta.info`, so each rule needs a higher priority (as
-  `scta-interpretation.nomad` does). Strip nothing: the app serves its full paths.
+- [ ] **Nomad job** `../scta-nomad/jobs/scta-api.nomad` (written 2026-11-28; symlinked here as `scta-api.nomad`,
+  gitignored). Two instances spread over the nodes, podman, image `jeffreycwitt/scta-api:${image_tag}`, no volumes.
+  Memory 512 MB reserved, 1 GB hard cap (measured: ~500 MB after a whole-work text, 555 MB peak with three at
+  once). Health check on `/health`, which answers while the texts load. SPARQL goes to the public endpoint (no
+  internal Fuseki address used); `SCTA_HTML_ORIGIN` comes with the `/resource/{id}` switch. `nomad job validate`
+  passes and `nomad job plan` places both instances.
+  - [ ] Deploy: `cd ../scta-nomad && scripts/deploy.sh scta-api -var image_tag=3caf0d1`
+  - [ ] Check: `https://scta.info/api/resource/v1/resources/lectio1`, `/api/corpus/v1/texts/lectio1` (503 for about
+    a minute after a start, then 200), `/api/iiif/v2/scta/collection`; `nomad alloc logs` shows `texts sync: done`.
+- [x] **Traefik rules** (in the job, 2026-11-28): one router for `/api/corpus/v1`, `/api/resource/v1` and
+  `/api/iiif/v2` on `scta.info`, priority 100 over `sctasite`, nothing stripped. Each later switch adds its path
+  to the rule. Not routed: `/docs` and `/openapi.json` (scta.info/docs belongs to scta-docs), so the Swagger
+  page isn't public yet; moving it under `/api/` would fix that.
 
 ## 2. Switch over, lowest risk first
 
