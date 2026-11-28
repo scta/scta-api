@@ -85,7 +85,9 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
 
 - [x] **New paths** (nothing existing changes): `/api/resource/v1`, `/api/corpus/v1`, `/api/iiif/v2`, `/api/docs`
   (live 2026-11-28).
-- [ ] **`/resource/{id}`** (together with the catalogue: its checklist's section 2 comes first).
+- [ ] **`/resource/{id}`** (together with the catalogue: its checklist's section 2 comes first). **Trial since
+  2026-11-28**: routed to scta-api by the scta-catalogue job, `SCTA_HTML_ORIGIN` from Consul in this job (see
+  `../scta-catalogue/DEPLOYMENT.md`); `nomad job stop scta-catalogue` ends it.
   - [ ] Access logs: any use of RDF/JSON (`application/json` on `/resource/` got the Talis format)?
 - [ ] **`/oai`**
   - [ ] Run an OAI-PMH validator.
