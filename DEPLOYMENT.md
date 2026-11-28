@@ -28,7 +28,8 @@ Local git, no remote; 78 tests pass; not deployed.
     `/texts` answers 503 until then, the resource API 200 at once; `/texts` for `lectio1`, `plaoulcommentary` and a
     `Gi9qrR` item (lower-cased in the graph), the legacy CSV and the IIIF collection identical to a local server;
     links follow `X-Forwarded-Proto/Host`; the sync's start and result are in the container log.
-  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:3caf0d1` and `:latest` (linux/amd64). Push again after
+  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:d666d66` and `:latest` (linux/amd64; docs at `/api/docs`;
+    the first push was `3caf0d1`). Push again after
     code changes. Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
     `latest`; the Nomad job deploys a tag:
     ```bash
@@ -63,7 +64,7 @@ Local git, no remote; 78 tests pass; not deployed.
   once). Health check on `/health`, which answers while the texts load. SPARQL goes to the public endpoint (no
   internal Fuseki address used); `SCTA_HTML_ORIGIN` comes with the `/resource/{id}` switch. `nomad job validate`
   passes and `nomad job plan` places both instances.
-  - [ ] Deploy: `cd ../scta-nomad && scripts/deploy.sh scta-api -var image_tag=3caf0d1`
+  - [ ] Deploy: `cd ../scta-nomad && scripts/deploy.sh scta-api -var image_tag=d666d66`
   - [ ] Check: `https://scta.info/api/resource/v1/resources/lectio1`, `/api/corpus/v1/texts/lectio1` (503 for about
     a minute after a start, then 200), `/api/iiif/v2/scta/collection`; `nomad alloc logs` shows `texts sync: done`.
 - [x] **Traefik rules** (in the job, 2026-11-28): one router for `/api/corpus/v1`, `/api/resource/v1`,
