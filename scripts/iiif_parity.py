@@ -2,8 +2,10 @@
 
     .venv/bin/python scripts/iiif_parity.py [PATH ...]      # default: a sample of every kind of route
     SCTA_NEW=http://localhost:8010 (default)
+    SCTA_NEW_PREFIX=/api/iiif/v2 ...    # check the new paths instead of the /iiif alias (default /iiif)
 
-The local origin is rewritten to https://scta.info before comparing. Known deliberate differences
+Paths are given as scta.info has them (/iiif/...). The local origin and prefix are rewritten to
+https://scta.info/iiif before comparing. Known deliberate differences
 (docs/iiif.md) are reported as FIXED, not as failures:
 - a codex manifest's image width (scta-site wrote the height);
 - range labels that scta-site left null (a misspelt key in create_range2);
@@ -18,6 +20,7 @@ import httpx
 
 OLD = "https://scta.info"
 NEW = os.environ.get("SCTA_NEW", "http://localhost:8010")
+NEW_PREFIX = os.environ.get("SCTA_NEW_PREFIX", "/iiif")
 
 SAMPLE = [
     "/iiif/scta/collection", "/iiif/authors/collection", "/iiif/codices/collection",
@@ -72,8 +75,8 @@ def main(paths):
     failed = 0
     for path in paths:
         sa, ta = get(OLD, path)
-        sb, tb = get(NEW, path)
-        tb = tb.replace(NEW, OLD)
+        sb, tb = get(NEW, NEW_PREFIX + path.removeprefix("/iiif"))
+        tb = tb.replace(NEW + NEW_PREFIX, OLD + "/iiif").replace(NEW, OLD)
         if sa != sb:
             print(f"DIFFERENT STATUS {sa}/{sb}  {path}")
             failed += 1

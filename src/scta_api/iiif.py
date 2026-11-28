@@ -6,8 +6,10 @@ so viewers (Mirador at mirador.scta.info, LombardPress) and aggregators see no c
 checks it against the live scta.info. The few deliberate differences (bug fixes) are listed in `docs/iiif.md`
 and marked FIX below.
 
-`o` is the public origin ('https://scta.info' when deployed). scta-site wrote 'https://scta.info' literally in
-manifests and ranges, and the request's base URL in collections; here every scta.info/iiif URL is built from `o`.
+`o` is a `Base`: the public origin ('https://scta.info' when deployed; `f"{o}"` gives it, for the logo) and
+the IIIF prefix under it (`o.iiif`): https://scta.info/api/iiif/v2, or https://scta.info/iiif on the legacy
+alias, which so gives scta-site's URLs unchanged. scta-site wrote 'https://scta.info' literally in manifests and
+ranges, and the request's base URL in collections; here every IIIF URL is built from `o.iiif`.
 IRIs that come from the graph (canvases, images, annotations) are passed through untouched.
 
 Annotation lists and search still point to eXist (exist.scta.info), as before: replacing those is a separate
@@ -17,9 +19,27 @@ step (line-level text and coordinates; see REDESIGN.md).
 import re
 from datetime import datetime, timezone
 
+from dataclasses import dataclass
+
 import httpx
 
 from . import sparql
+
+
+@dataclass(frozen=True)
+class Base:
+    origin: str  # https://scta.info
+    path: str    # /api/iiif/v2, or /iiif (the legacy alias)
+
+    @property
+    def iiif(self) -> str:
+        return self.origin + self.path
+
+    def __str__(self) -> str:
+        return self.origin
+
+    def __format__(self, spec: str) -> str:  # f"{o}/logo.png"
+        return format(self.origin, spec)
 
 R = "http://scta.info/resource/"
 P = "http://scta.info/property/"
@@ -82,7 +102,7 @@ def resource_type(the_id: str) -> str | None:
 
 # --- collections ---------------------------------------------------------------------------------
 
-def collection(the_id: str, o: str) -> dict:
+def collection(the_id: str, o: Base) -> dict:
     """/iiif/{id}/collection: chooses the kind of collection as scta-site did."""
     if the_id in ("authors", "scta"):
         return all_person_collection(o)
@@ -96,7 +116,7 @@ def collection(the_id: str, o: str) -> dict:
     return expression_collection(the_id, o)
 
 
-def wg_collection(wg: str, o: str) -> dict:
+def wg_collection(wg: str, o: Base) -> dict:
     rows = sparql.select(f"""
   SELECT ?expression ?expression_shortid ?expression_label ?wg_label
   {{
@@ -108,8 +128,8 @@ def wg_collection(wg: str, o: str) -> dict:
   """)
     if not rows:
         raise NotFound(wg)
-    return {"@id": f"{o}/iiif/{wg}/collection", "@type": "sc:Collection", "label": rows[0]["wg_label"],
-            "collections": [{"@id": f"{o}/iiif/{r['expression_shortid']}/collection", "@type": "sc:Collection",
+    return {"@id": f"{o.iiif}/{wg}/collection", "@type": "sc:Collection", "label": rows[0]["wg_label"],
+            "collections": [{"@id": f"{o.iiif}/{r['expression_shortid']}/collection", "@type": "sc:Collection",
                              "label": r["expression_label"]} for r in rows]}
 
 
@@ -124,7 +144,7 @@ def official_manifest_url(codex: str) -> str:
     return rows[0]["manifest"] if rows else ""
 
 
-def expression_collection(eid: str, o: str) -> dict:
+def expression_collection(eid: str, o: Base) -> dict:
     rows = sparql.select(f"""
   SELECT ?m ?m_shortid ?m_label (COUNT(?surface) AS ?count)
   {{
@@ -147,14 +167,14 @@ def expression_collection(eid: str, o: str) -> dict:
             mid = official_manifest_url(last_seg(r["m_shortid"]))
             if mid == "http://localhost:3030/ds/data?default":
                 # FIX: scta-site referred to an undefined variable here and answered 500 for the whole collection
-                mid = f"{o}/iiif/{r['m_shortid']}/manifest"
+                mid = f"{o.iiif}/{r['m_shortid']}/manifest"
         else:
-            mid = f"{o}/iiif/{r['m_shortid']}/manifest"
+            mid = f"{o.iiif}/{r['m_shortid']}/manifest"
         manifests.append({"@id": mid, "@type": "sc:Manifest", "label": r["m_label"]})
-    return {"@id": f"{o}/iiif/{eid}/collection", "@type": "sc:Collection", "label": eid, "manifests": manifests}
+    return {"@id": f"{o.iiif}/{eid}/collection", "@type": "sc:Collection", "label": eid, "manifests": manifests}
 
 
-def person_collection(pid: str, o: str) -> dict:
+def person_collection(pid: str, o: Base) -> dict:
     rows = sparql.select(f"""
   SELECT ?expression ?expression_title ?expression_short_id
   {{
@@ -165,12 +185,12 @@ def person_collection(pid: str, o: str) -> dict:
     ?expression <{P}shortId> ?expression_short_id
   }}
   """)
-    return {"@id": f"{o}/iiif/{pid}/collection", "@type": "sc:Collection", "label": pid,
-            "collections": [{"@id": f"{o}/iiif/{r['expression_short_id']}/collection", "@type": "sc:Collection",
+    return {"@id": f"{o.iiif}/{pid}/collection", "@type": "sc:Collection", "label": pid,
+            "collections": [{"@id": f"{o.iiif}/{r['expression_short_id']}/collection", "@type": "sc:Collection",
                              "label": r["expression_title"]} for r in rows]}
 
 
-def all_person_collection(o: str) -> dict:
+def all_person_collection(o: Base) -> dict:
     rows = sparql.select(f"""
   SELECT DISTINCT ?author ?author_short_id ?author_title
   {{
@@ -181,12 +201,12 @@ def all_person_collection(o: str) -> dict:
   }}
   ORDER BY ?author_title
   """)
-    return {"@id": f"{o}/iiif/authors/collection", "@type": "sc:Collection", "label": "SCTA Authors",
-            "collections": [{"@id": f"{o}/iiif/{r['author_short_id']}/collection", "@type": "sc:Collection",
+    return {"@id": f"{o.iiif}/authors/collection", "@type": "sc:Collection", "label": "SCTA Authors",
+            "collections": [{"@id": f"{o.iiif}/{r['author_short_id']}/collection", "@type": "sc:Collection",
                              "label": r["author_title"]} for r in rows]}
 
 
-def all_codices_collection(o: str) -> dict:
+def all_codices_collection(o: Base) -> dict:
     rows = sparql.select(f"""
   SELECT ?codex ?codexTitle ?codexItem ?manifest
   {{
@@ -197,7 +217,7 @@ def all_codices_collection(o: str) -> dict:
   }}
   ORDER BY ?codexTitle
   """)
-    return {"@id": f"{o}/iiif/codices/collection", "@type": "sc:Collection", "label": "SCTA Codices",
+    return {"@id": f"{o.iiif}/codices/collection", "@type": "sc:Collection", "label": "SCTA Codices",
             "manifests": [{"@id": r["manifest"], "@type": "sc:Manifest", "label": r["codexTitle"]} for r in rows]}
 
 
@@ -264,7 +284,7 @@ def _canvas(r: dict, label, other_content: list | None, int_size: bool = True, i
     return c
 
 
-def codex_manifest(codex: str, o: str) -> dict | str:
+def codex_manifest(codex: str, o: Base) -> dict | str:
     """/iiif/codex/{codex}/manifest. With no surfaces in the graph, the codex's official manifest (fetched
     and returned as is, a str) if it has one, as scta-site did; else NotFound."""
     rows = sparql.select(f"""
@@ -292,7 +312,7 @@ def codex_manifest(codex: str, o: str) -> dict | str:
         previous = r["canvas"]
     return {
         "@context": CONTEXT,
-        "@id": f"{o}/iiif/codex/{codex}/manifest",
+        "@id": f"{o.iiif}/codex/{codex}/manifest",
         "@type": "sc:Manifest",
         "label": codex,
         "description": "Manifest Description",
@@ -301,15 +321,15 @@ def codex_manifest(codex: str, o: str) -> dict | str:
                     "@id": f"{EXIST}/iiif/{codex}/search",
                     "profile": "http://iiif.io/api/search/1/search",
                     "label": "Search within this manifest"},
-        "sequences": [_sequence(f"{o}/iiif/codex/{codex}/sequence/normal", canvases)],
+        "sequences": [_sequence(f"{o.iiif}/codex/{codex}/sequence/normal", canvases)],
     }
 
 
-def official_manifest(codex: str, o: str) -> str:
+def official_manifest(codex: str, o: Base) -> str:
     url = official_manifest_url(codex)
     # scta-site fetched any official manifest URL once; one pointing back at scta.info's own codex manifest
     # would loop, and it guarded against that with an attempt counter. Same effect here.
-    if not url.startswith(("http://", "https://")) or "/iiif/codex/" in url and "scta.info" in url:
+    if not url.startswith(("http://", "https://")) or re.search(r"/iiif/(v\d+/)?codex/", url) and "scta.info" in url:
         raise NotFound(codex)
     try:
         r = httpx.get(url, timeout=30, follow_redirects=True)
@@ -324,7 +344,7 @@ def _sequence(sid: str, canvases: list) -> dict:
             "viewingDirection": "left-to-right", "viewingHint": "paged", "canvases": canvases}
 
 
-def expression_manifest(mid: str, o: str) -> dict:
+def expression_manifest(mid: str, o: Base) -> dict:
     """/iiif/{expression}/{manifestation}/manifest: the pages of one manifestation, with its table of contents."""
     rows = uniq(sparql.select(f"""SELECT {_SELECT}
  {{
@@ -350,7 +370,7 @@ def expression_manifest(mid: str, o: str) -> dict:
         previous = r["canvas"]
     return {
         "@context": CONTEXT,
-        "@id": f"{o}/iiif/{mid}/manifest",
+        "@id": f"{o.iiif}/{mid}/manifest",
         "@type": "sc:Manifest",
         "label": mid,
         "description": "Manifest Description",
@@ -359,12 +379,12 @@ def expression_manifest(mid: str, o: str) -> dict:
                     "@id": f"{EXIST}/iiif2/{last_seg(mid)}/search",
                     "profile": "http://iiif.io/api/search/1/search",
                     "label": "Search within this manifest"},
-        "sequences": [_sequence(f"{o}/iiif/{mid}/sequence/normal", canvases)],
+        "sequences": [_sequence(f"{o.iiif}/{mid}/sequence/normal", canvases)],
         "structures": ranges(mid, o),
     }
 
 
-def custom_manifest(shortid: str, o: str) -> dict:
+def custom_manifest(shortid: str, o: Base) -> dict:
     """/iiif/custom/{id}/manifest: every page holding an instance of {id} (e.g. a person or work quoted)."""
     if shortid == "marginalNote":
         line = (f"?quote <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <{R}marginalNote> .\n"
@@ -398,12 +418,12 @@ def custom_manifest(shortid: str, o: str) -> dict:
                 for r in rows]
     return {
         "@context": CONTEXT,
-        "@id": f"{o}/iiif/custom/manifest",
+        "@id": f"{o.iiif}/custom/manifest",
         "@type": "sc:Manifest",
         "label": f"custom query generated manifest for {shortid}",
         "description": f"custom query generated manifest showing canvases with instances of {R}{shortid}",
         "license": LICENSE,
-        "sequences": [_sequence(f"{o}/iiif/custom/sequence/normal", canvases)],
+        "sequences": [_sequence(f"{o.iiif}/custom/sequence/normal", canvases)],
     }
 
 
@@ -415,7 +435,7 @@ def _range(o, mid, rid, rtype_fields: dict, desc_name: str) -> dict:
             "logo": f"{o}/logo.png", "license": LICENSE}
 
 
-def ranges(mid: str, o: str) -> list[dict]:
+def ranges(mid: str, o: Base) -> list[dict]:
     """scta-site's create_range: a manifestation of a work divided into top divisions (books) and items.
     Falls back to `ranges_toplevel` (create_range2), then `ranges_division` (create_range3)."""
     rows = sparql.select(f"""
@@ -443,9 +463,9 @@ def ranges(mid: str, o: str) -> list[dict]:
     return _division_ranges(rows, mid, o, "longTitle")
 
 
-def _division_ranges(rows: list[dict], mid: str, o: str, title_key: str) -> list[dict]:
+def _division_ranges(rows: list[dict], mid: str, o: Base, title_key: str) -> list[dict]:
     """The shared body of create_range and create_range3 (they differ only in the query and the label field)."""
-    base = f"{o}/iiif/{mid}/range"
+    base = f"{o.iiif}/{mid}/range"
     msname = last_seg(mid)
     topdivisions = list(dict.fromkeys((r["topdivision"], r.get("topdivision_title")) for r in rows))
     items = list(dict.fromkeys((r["item"], r.get("title"), r.get(title_key), r["topdivision"],
@@ -476,9 +496,9 @@ def _division_ranges(rows: list[dict], mid: str, o: str, title_key: str) -> list
     return out
 
 
-def ranges_toplevel(mid: str, o: str) -> list[dict]:
+def ranges_toplevel(mid: str, o: Base) -> list[dict]:
     """scta-site's create_range2: a work without top divisions, from its collection and item levels."""
-    base = f"{o}/iiif/{mid}/range"
+    base = f"{o.iiif}/{mid}/range"
     rows = sparql.select(f"""
   SELECT ?expression ?expression_title ?level ?part ?part_title ?part_longTitle ?part_order ?part_level ?canvas ?part_child ?part_child_order ?part_parent ?part_order ?part_child_longTitle ?surface_order
   {{
@@ -548,7 +568,7 @@ def ranges_toplevel(mid: str, o: str) -> list[dict]:
     return out
 
 
-def ranges_division(mid: str, o: str) -> list[dict]:
+def ranges_division(mid: str, o: Base) -> list[dict]:
     """scta-site's create_range3: a manifestation of a part below the top level (e.g. one book)."""
     rows = sparql.select(f"""
   SELECT ?wrapper_title ?topdivision ?topdivision_title ?item ?item_expression ?order ?title ?witness ?canvas ?surface_order
@@ -574,8 +594,8 @@ def ranges_division(mid: str, o: str) -> list[dict]:
     return _division_ranges(rows, mid, o, "title") if rows else []
 
 
-def toc_wrapper(mid: str, o: str) -> dict:
-    return {"@id": f"{o}/iiif/{mid}/ranges/toc/wrapper", "@type": "sc:Range", "label": mid,
+def toc_wrapper(mid: str, o: Base) -> dict:
+    return {"@id": f"{o.iiif}/{mid}/ranges/toc/wrapper", "@type": "sc:Range", "label": mid,
             "viewingHint": "wrapper", "attribution": ATTRIBUTION,
             "description": f"A range list for Sentences Commentary {mid}", "logo": f"{o}/logo.png",
             "license": LICENSE, "ranges": ranges(mid, o)}
@@ -590,7 +610,7 @@ def searchwithin(mid: str) -> dict:
             "label": "Search within this manifest"}
 
 
-def transcription_layer(mid: str, o: str) -> dict:
+def transcription_layer(mid: str, o: Base) -> dict:
     rows = sparql.select(f"""
           SELECT ?canvas ?surface_title ?order ?surface
           {{
@@ -607,14 +627,14 @@ def transcription_layer(mid: str, o: str) -> dict:
           """)
     lists = list({(f"{EXIST}/folio-annotation-list.xq?surface_id={r['surface']}", r["canvas"]): None
                   for r in rows})
-    return {"@context": CONTEXT, "@id": f"{o}/iiif/{mid}/layer/transcription", "@type": "sc:Layer",
+    return {"@context": CONTEXT, "@id": f"{o.iiif}/{mid}/layer/transcription", "@type": "sc:Layer",
             "label": "Diplomatic Transcription", "attribution": ATTRIBUTION,
             "description": f"Transcription layer published by the Sentences Commentary {mid}",
             "logo": f"{o}/logo.png", "license": LICENSE,
             "otherContent": [{"@id": i, "sc:forCanvas": c} for i, c in lists]}
 
 
-def transcription_list(expressionpart: str, manifestationpart: str, folio: str, o: str) -> dict:
+def transcription_list(expressionpart: str, manifestationpart: str, folio: str, o: Base) -> dict:
     """/iiif/{e}/{m}/list/transcription/{folio}: one annotation per paragraph zone on a page."""
     mid = f"{expressionpart}/{manifestationpart}"
     f = sparql.iri(f"{manifestationpart}/{folio}")
@@ -645,7 +665,7 @@ def transcription_list(expressionpart: str, manifestationpart: str, folio: str, 
             text = ""
         annotations.append({
             "@type": "oa:Annotation",
-            "@id": f"{o}/iiif/{mid}/annotation/{pid}/{r['position']}",
+            "@id": f"{o.iiif}/{mid}/annotation/{pid}/{r['position']}",
             "motivation": "sc:painting",
             "resource": {"@id": r["plaintext"], "@type": "dctypes:Text",
                          "chars": f"{text}</br> Metadata avaialble for this paragraph here: "
@@ -654,8 +674,8 @@ def transcription_list(expressionpart: str, manifestationpart: str, folio: str, 
             "on": f"{r['canvasid']}#xywh={r['x']},{r['y']},{r['w']},{r['h']}",
         })
     return {"@context": "http://iiif.io/api/presentation/2/context.jsonld",
-            "@id": f"{o}/iiif/{mid}/list/{folio}", "@type": "sc:AnnotationList",
-            "within": {"@id": f"{o}/iiif/{mid}/layer/transcription", "@type": "sc:Layer",
+            "@id": f"{o.iiif}/{mid}/list/{folio}", "@type": "sc:AnnotationList",
+            "within": {"@id": f"{o.iiif}/{mid}/layer/transcription", "@type": "sc:Layer",
                        "label": "Diplomatic Transcription"},
             "resources": annotations}
 
@@ -664,25 +684,25 @@ SUPPLEMENT_TYPES = {"ranges/toc": "rangelist", "service/searchwithin": "searchwi
                     "layer/transcription": "layerTranscription"}
 
 
-def supplement(mid: str, kind: str, o: str) -> dict:
+def supplement(mid: str, kind: str, o: Base) -> dict:
     rows = sparql.select(f"SELECT ?manifestOfficial {{ {sparql.iri(mid)} <{P}manifestOfficial> ?manifestOfficial . }}")
-    manifest = rows[0]["manifestOfficial"] if rows else f"{o}/iiif/{mid}/manifest"
+    manifest = rows[0]["manifestOfficial"] if rows else f"{o.iiif}/{mid}/manifest"
     common = {"within": [manifest], "viewingHint": "http://iiif.io/api/services/webmention/discard",
               "attribution": ATTRIBUTION}
     tail = {"logo": f"{o}/logo.png", "license": LICENSE}
     if kind == "rangelist":
-        return {"@id": f"{o}/iiif/{mid}/supplement/ranges/toc", "@type": "sc:supplement",
+        return {"@id": f"{o.iiif}/{mid}/supplement/ranges/toc", "@type": "sc:supplement",
                 "profile": "http://iiif.io/api/0.1/supplement/ranges", **common,
                 "description": f"A range list for Sentences Commentary {mid}", **tail, "ranges": ranges(mid, o)}
     if kind == "searchwithin":
-        return {"@id": f"{o}/iiif/{mid}/supplement/search/searchwithin", "@type": "sc:supplement",
+        return {"@id": f"{o.iiif}/{mid}/supplement/search/searchwithin", "@type": "sc:supplement",
                 "profile": "http://iiif.io/api/0.1/supplement/service", **common,
                 "description": f"A search within service for Sentences Commentary {mid}", **tail,
                 "service": searchwithin(mid)}
-    return {"@id": f"{o}/iiif/{mid}/supplement/layer/transcription", "@type": "sc:supplement",
+    return {"@id": f"{o.iiif}/{mid}/supplement/layer/transcription", "@type": "sc:supplement",
             "profile": "http://iiif.io/api/0.1/supplement/layer", **common,
             "description": f"Layers published by the Sentences Commentary {mid}", **tail,
-            "layer": f"{o}/iiif/{mid}/layer/transcription"}
+            "layer": f"{o.iiif}/{mid}/layer/transcription"}
 
 
 def _ruby_utc_now() -> str:
@@ -690,7 +710,7 @@ def _ruby_utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
-def notification(mid: str, kind: str, o: str) -> dict:
+def notification(mid: str, kind: str, o: Base) -> dict:
     rows = sparql.select(f"""
           SELECT ?manifestOfficial
           {{
@@ -701,19 +721,19 @@ def notification(mid: str, kind: str, o: str) -> dict:
           ?codexItem <{P}hasOfficialManifest> ?manifestOfficial .
           }}
           """)
-    manifest = rows[0]["manifestOfficial"] if rows else f"{o}/iiif/{mid}/manifest"
+    manifest = rows[0]["manifestOfficial"] if rows else f"{o.iiif}/{mid}/manifest"
     now = _ruby_utc_now()
     if kind == "rangelist":
         return {"@context": "https://iiif.io/api/presentation/2/context.json", "@type": "Announce",
                 "motivation": "supplementing", "published": now,
-                "actor": {"@id": o, "label": "SCTA"}, "target": manifest,
-                "object": {"@id": f"{o}/iiif/{mid}/ranges/toc/wrapper", "@type": "sc:Range",
+                "actor": {"@id": o.origin, "label": "SCTA"}, "target": manifest,
+                "object": {"@id": f"{o.iiif}/{mid}/ranges/toc/wrapper", "@type": "sc:Range",
                            "attribution": ATTRIBUTION, "description": f"A Table of Contents for {mid}",
                            "license": "https://creativecommons.org/licenses/by-sa/4.0/", "logo": f"{o}/logo.png"}}
     if kind == "searchwithin":
-        return {"@id": f"{o}/iiif/{mid}/notification/service/searchwithin", "@type": "Announce",
+        return {"@id": f"{o.iiif}/{mid}/notification/service/searchwithin", "@type": "Announce",
                 "target": [manifest], "source": "http://scta.info", "updated": now,
-                "object": f"{o}/iiif/{mid}/service/searchwithin"}
-    return {"@id": f"{o}/iiif/{mid}/notification/layer/transcription", "@type": "Announce",
+                "object": f"{o.iiif}/{mid}/service/searchwithin"}
+    return {"@id": f"{o.iiif}/{mid}/notification/layer/transcription", "@type": "Announce",
             "target": [manifest], "source": "http://scta.info", "updated": now,
-            "object": f"{o}/iiif/{mid}/layer/transcription"}
+            "object": f"{o.iiif}/{mid}/layer/transcription"}

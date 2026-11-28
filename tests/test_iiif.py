@@ -36,8 +36,8 @@ def client(monkeypatch):
 
 
 def test_codex_manifest(client):
-    j = client.get("/iiif/codex/cod/manifest").json()
-    assert j["@id"] == "http://testserver/iiif/codex/cod/manifest"
+    j = client.get("/api/iiif/v2/codex/cod/manifest").json()
+    assert j["@id"] == "http://testserver/api/iiif/v2/codex/cod/manifest"
     canvases = j["sequences"][0]["canvases"]
     assert len(canvases) == 1  # the second surface on the same canvas is skipped
     img = canvases[0]["images"][0]["resource"]
@@ -46,14 +46,33 @@ def test_codex_manifest(client):
 
 
 def test_expression_collection_skips_critical(client):
-    j = client.get("/iiif/work1/collection").json()
-    assert [m["@id"] for m in j["manifests"]] == ["http://testserver/iiif/work1/a/manifest"]
+    j = client.get("/api/iiif/v2/work1/collection").json()
+    assert [m["@id"] for m in j["manifests"]] == ["http://testserver/api/iiif/v2/work1/a/manifest"]
 
 
 def test_routing_and_errors(client):
+    r = client.get("/api/iiif/v2/collection/scta", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "http://testserver/api/iiif/v2/scta/collection"
+    assert client.get("/api/iiif/v2/nothing/collection").status_code == 404
+    assert client.get("/api/iiif/v2/codex/none/manifest").status_code == 404  # no surfaces and no official manifest
+    assert client.get("/api/iiif/v2/a/b/supplement/layer/comments").status_code == 404
+    assert client.get("/api/iiif/v2/iiif-presentation-context.jsonld").json()["@context"]
+
+
+def test_legacy_alias_keeps_scta_site_urls(client):
+    """/iiif/... serves the same JSON as /api/iiif/v2/..., with its URLs under /iiif (as scta-site gave them)."""
+    for path in ("/codex/cod/manifest", "/work1/collection"):
+        new = client.get("/api/iiif/v2" + path).text
+        old = client.get("/iiif" + path).text
+        assert old == new.replace("http://testserver/api/iiif/v2/", "http://testserver/iiif/")
+        assert "/api/iiif/v2" not in old
     r = client.get("/iiif/collection/scta", follow_redirects=False)
-    assert r.status_code == 302 and r.headers["location"] == "http://testserver/iiif/scta/collection"
-    assert client.get("/iiif/nothing/collection").status_code == 404
-    assert client.get("/iiif/codex/none/manifest").status_code == 404  # no surfaces and no official manifest
-    assert client.get("/iiif/a/b/supplement/layer/comments").status_code == 404
-    assert client.get("/iiif/iiif-presentation-context.jsonld").json()["@context"]
+    assert r.headers["location"] == "http://testserver/iiif/scta/collection"
+    assert client.get("/iiif/iiif-presentation-context.jsonld").status_code == 200
+
+
+def test_official_manifest_loop_guard(monkeypatch):
+    for url in ("https://scta.info/iiif/codex/x/manifest", "https://scta.info/api/iiif/v2/codex/x/manifest"):
+        monkeypatch.setattr(iiif, "official_manifest_url", lambda codex, url=url: url)
+        with pytest.raises(iiif.NotFound):
+            iiif.official_manifest("x", iiif.Base("https://scta.info", "/api/iiif/v2"))

@@ -1,35 +1,47 @@
-# IIIF Presentation 2 (`/iiif/...`)
+# IIIF Presentation 2 (`/api/iiif/v2/...`, and `/iiif/...`)
 
-The IIIF routes scta-site served, at the same paths, with the same JSON. Ported 2026-11-27 from scta-site's
-`app.rb` (/iiif routes), `lib/collections.rb`, `lib/manifests.rb`, `lib/ranges.rb`, `lib/custom_functions.rb`
+The IIIF routes scta-site served, with the same JSON, at `/api/iiif/v2/...`. The `v2` is the version of the IIIF
+Presentation API, not of an SCTA API: Presentation 3 can be added later at `/api/iiif/v3` beside it.
+
+**`/iiif/...` is a legacy alias** with the same routes. It builds its URLs (`@id`s of collections, manifests,
+sequences, ranges, layers, lists) under `/iiif`, so it serves exactly what scta-site served: those ids are
+referenced from annotations, Mirador configurations and aggregators, and must not change under them. New clients
+use `/api/iiif/v2`, whose `@id`s are under `/api/iiif/v2`. (Canvas and image ids come from the graph and are the
+same in both.)
+
+Ported 2026-11-27 from scta-site's `app.rb` (/iiif routes), `lib/collections.rb`, `lib/manifests.rb`, `lib/ranges.rb`, `lib/custom_functions.rb`
 and `lib/notifications.rb`. Code: `src/scta_api/iiif.py` (building), `src/scta_api/routers/iiif.py` (routes).
 
-Known users: Mirador at mirador.scta.info (`/iiif/{id}/collection`, `/iiif/codex/{codex}/manifest`),
-LombardPress viewers, aggregators. Canvas, image and annotation IRIs come from the graph and are passed through.
+Known users (all on the `/iiif` paths today): Mirador at mirador.scta.info (`/iiif/{id}/collection`,
+`/iiif/codex/{codex}/manifest`), LombardPress viewers, aggregators. Canvas, image and annotation IRIs come from the graph and are passed through.
 
 ## Routes
 
+Paths below are relative to `/api/iiif/v2` (or `/iiif` on the alias).
+
 | Path | What |
 | --- | --- |
-| `/iiif/{id}/collection` | `scta` or `authors`: every author of a top-level work. `codices`: every codex's official manifest. A person: their top-level works. A work group: its works. A work: its manifestations (born-digital `critical` editions left out). |
-| `/iiif/collection/scta` | 302 to `/iiif/scta/collection` |
-| `/iiif/codex/{codex}/manifest` | every page of a codex. With no pages in the graph, the codex's official manifest is fetched and passed through |
-| `/iiif/{expression}/{manifestation}/manifest` | the pages of one manifestation, with its table of contents as `structures` |
-| `/iiif/custom/{id}/manifest` | every page that holds an instance of `{id}` (`marginalNote` for marginal notes) |
-| `/iiif/{e}/{m}/ranges/toc/wrapper` | the table of contents as one wrapper range |
-| `/iiif/{e}/{m}/supplement/{ranges/toc, service/searchwithin, layer/transcription}` | supplements (an old draft IIIF pattern) |
-| `/iiif/{e}/{m}/notification/{…same}` | the same as notifications (`Announce`) |
-| `/iiif/{e}/{m}/service/searchwithin` | the search service description (points to eXist) |
-| `/iiif/{e}/{m}/layer/transcription` | the transcription layer: one annotation list per page (on eXist) |
-| `/iiif/{e}/{m}/list/transcription/{folio}` | one annotation per paragraph zone on a page |
-| `/iiif/iiif-presentation-context.jsonld`, `/iiif/iiif-image-context.jsonld` | the context files (copied from scta-site's `public/`) |
+| `/{id}/collection` | `scta` or `authors`: every author of a top-level work. `codices`: every codex's official manifest. A person: their top-level works. A work group: its works. A work: its manifestations (born-digital `critical` editions left out). |
+| `/collection/scta` | 302 to `/scta/collection` |
+| `/codex/{codex}/manifest` | every page of a codex. With no pages in the graph, the codex's official manifest is fetched and passed through |
+| `/{expression}/{manifestation}/manifest` | the pages of one manifestation, with its table of contents as `structures` |
+| `/custom/{id}/manifest` | every page that holds an instance of `{id}` (`marginalNote` for marginal notes) |
+| `/{e}/{m}/ranges/toc/wrapper` | the table of contents as one wrapper range |
+| `/{e}/{m}/supplement/{ranges/toc, service/searchwithin, layer/transcription}` | supplements (an old draft IIIF pattern) |
+| `/{e}/{m}/notification/{…same}` | the same as notifications (`Announce`) |
+| `/{e}/{m}/service/searchwithin` | the search service description (points to eXist) |
+| `/{e}/{m}/layer/transcription` | the transcription layer: one annotation list per page (on eXist) |
+| `/{e}/{m}/list/transcription/{folio}` | one annotation per paragraph zone on a page |
+| `/iiif-presentation-context.jsonld`, `/iiif-image-context.jsonld` | the context files (copied from scta-site's `public/`) |
 
 ## Parity with scta.info
 
 `scripts/iiif_parity.py` fetches each path from scta.info and from this app and compares the parsed JSON
-(the local origin is rewritten to https://scta.info first). On 2026-11-27: every route in its default sample
+(the local origin is rewritten to https://scta.info first). By default it checks the `/iiif` alias;
+`SCTA_NEW_PREFIX=/api/iiif/v2` checks the new paths, rewriting their prefix to `/iiif` before comparing. On 2026-11-27: every route in its default sample
 is identical apart from the fixes below (18 paths), and so are 25 random works' collections with up to two
-manifests each (47 paths). The one difference found, blank-node ids (`b0` vs scta-site's `_:b0`), was fixed in
+manifests each (47 paths). On 2026-11-28, after the move to `/api/iiif/v2`, the default sample was
+identical again on both prefixes. The one difference found, blank-node ids (`b0` vs scta-site's `_:b0`), was fixed in
 `sparql.py`.
 
 ## Deliberate differences (bugs fixed)
@@ -57,7 +69,7 @@ URLs (it is the real file name there), `http://exist.scta.info` in the search se
 - `/iiif/{e}/{m}/supplement/layer/translation`, `/layer/comments`, `/layer/translation`: scta-site answered
   these with `null` (an unhandled type).
 
-So the Traefik rule for this app must not take all of `/iiif/`: it should match the ported patterns (e.g. a
+`/api/iiif/v2/` can go to this app whole. But the Traefik rule for the `/iiif` alias must not take all of `/iiif/`: it should match the ported patterns (e.g. a
 `PathRegexp` for `/iiif/[^/]+/collection`, `/iiif/codex/…`, `/iiif/custom/…`, and the two-segment
 `/iiif/{e}/{m}/…` routes), leaving one-segment `/iiif/{msname}/manifest` to scta-site.
 

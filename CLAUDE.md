@@ -22,9 +22,12 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
     **and the SCTA URIs themselves**, `/resource/{id}`: 200 with content negotiation, no redirect; text/html is
     proxied to the HTML client at `SCTA_HTML_ORIGIN` (scta-catalogue). The JSON-LD shape is a contract with
     scta-catalogue: `docs/resource-api.md`, examples in `docs/examples/resource/`. Change the doc first.
-  - `iiif.py` at `/iiif`: IIIF Presentation 2 (collections, manifests with ranges, layers, annotation lists),
-    the same JSON as scta-site at the same paths, with three bugs fixed (`docs/iiif.md`). Check against the
-    live service: `scripts/iiif_parity.py`. Annotation lists and search still point to eXist.
+  - `iiif.py` at `/api/iiif/v2` (v2 = IIIF Presentation 2; Presentation 3 would go at `/api/iiif/v3`):
+    collections, manifests with ranges, layers, annotation lists, the same JSON as scta-site with three bugs
+    fixed (`docs/iiif.md`). The same routes at `/iiif` are a legacy alias with scta-site's URLs: its `@id`s
+    stay under `/iiif`, so existing references don't change. Check against the live service:
+    `scripts/iiif_parity.py` (`SCTA_NEW_PREFIX=/api/iiif/v2` for the new paths). Annotation lists and search
+    still point to eXist.
   - Planned: DTS.
 - **`SCTA_APIS`** (comma-separated, default all) chooses which routers a deployment serves, so an API can
   later run as its own Nomad job from the same image. `app.py` refuses unknown names.

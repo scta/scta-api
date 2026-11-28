@@ -20,7 +20,7 @@ ROUTERS = {
     "legacy": legacy.router,  # /exist/apps/scta-app: the old eXist CSV routes
     "oai": oai.router,        # /oai: OAI-PMH (Dublin Core records of the scta work group's expressions)
     "resource": (resource.api, resource.deref),  # /api/resource/v1, and the SCTA URIs /resource/{id}
-    "iiif": iiif.router,      # /iiif: IIIF Presentation 2 (collections, manifests, ranges, layers)
+    "iiif": (iiif.router, iiif.legacy),  # /api/iiif/v2: IIIF Presentation 2; /iiif: the same, scta-site's paths
 }
 
 unknown = set(config.APIS) - ROUTERS.keys()
