@@ -1,0 +1,75 @@
+# Deploying scta-api: checklist
+
+What remains before (and after) scta-api goes live. Written 2026-11-28; tick items as they are done.
+The catalogue's own steps are in `../scta-catalogue/DEPLOYMENT.md`; the two meet at `/resource/{id}`, which
+scta-api answers and, for browsers, proxies to the catalogue. Decisions and reasons: `../REDESIGN.md`.
+
+## Where things stand (2026-11-28)
+
+Local git, no remote; 62 tests pass; not deployed.
+
+| API | Path | Status |
+| --- | --- | --- |
+| Corpus | `/api/corpus/v1/texts`, `/nav` | Works for any SCTA id; text equals the legacy output unit for unit; `?resource=` alternative |
+| Legacy CSV | `/exist/apps/scta-app/...` | Byte-identical to eXist (30/30 items, 7/7 whole works) |
+| OAI-PMH | `/oai` | 384/384 records identical to scta.info; protocol bugs fixed; datestamps fixed at 2001-12-14 |
+| Resource | `/api/resource/v1/resources`, `/incoming`; `/resource/{id}` | Four RDF formats; linked resources carry title, order, author; `?view=concise`; content negotiation, no redirect; HTML proxied to the catalogue. Contract: `docs/resource-api.md` |
+| IIIF Presentation 2 | `/api/iiif/v2/...`, `/iiif/...` alias | Identical to scta.info on 18 sample and 47 random routes, three bugs fixed |
+
+## 1. Before going live
+
+- [ ] **Remote.** A GitHub repo (`../ISSUES.md` #1). scta-docs imports this repo's docs once it has one.
+- [ ] **Container image.** A Dockerfile; build and push like scta-interpretation (`docker buildx --push`, deploy
+  a tagged image).
+- [ ] **Texts for the container.** `/api/corpus/v1/texts` and the legacy CSV routes read scta-texts files
+  (`SCTA_TEXTS_DIR`). Decided (not built): a copy of the clones on a host volume, kept current by a GitHub
+  webhook or nightly pull, or a download at start. OAI, resource and IIIF need only SPARQL, so they can go
+  live first with `SCTA_APIS=oai,resource,iiif`.
+- [ ] **Stale data after the nightly build.** `sparql.select()` is cached for the life of the process, so a
+  long-running container would keep serving the previous build. Stopgap: restart the job after the nightly
+  build. Real fix: the build-keyed cache (`../REDESIGN.md`, Idea 2), which also gives ETags.
+- [ ] **Nomad job** `../scta-nomad/jobs/scta-api.nomad`. Environment: `SCTA_HTML_ORIGIN` (the catalogue's
+  internal address), `SCTA_SPARQL_URL` (internal Fuseki address, if there is one), `SCTA_TEXTS_DIR`, `SCTA_APIS`.
+  `SCTA_PUBLIC_ORIGIN` only if the forwarded headers aren't enough.
+- [ ] **Traefik rules.** `sctasite` matches every path on `scta.info`, so each rule needs a higher priority (as
+  `scta-interpretation.nomad` does). Strip nothing: the app serves its full paths.
+
+## 2. Switch over, lowest risk first
+
+Each existing route is switched only after its checks. Before each switch, rerun the parity scripts against
+production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.py`).
+
+- [ ] **New paths** (nothing existing changes): `/api/resource/v1`, `/api/corpus/v1`, `/api/iiif/v2`.
+- [ ] **`/resource/{id}`** (together with the catalogue: its checklist's section 2 comes first).
+  - [ ] Access logs: any use of RDF/JSON (`application/json` on `/resource/` got the Talis format)?
+- [ ] **`/oai`**
+  - [ ] Run an OAI-PMH validator.
+- [ ] **`/iiif/...` alias**: pattern rules, not the whole prefix (the 70 static 2016 manifests stay on scta-site;
+  `docs/iiif.md`).
+  - [ ] Access logs: which `/iiif/` paths are really hit.
+  - [ ] Caching or rate limits first: manifests are up to ~650 KB from several SPARQL queries, and scrapers hit them.
+- [ ] **Legacy CSV on `exist.scta.info`**
+  - [ ] Access logs: which variants (`csv`, `csv-pct*`, `csv-canonical`, `format=json`) are used.
+
+## 3. After launch (not blocking)
+
+- [ ] What the catalogue asks of the API (`../scta-catalogue/NOTES-for-scta-api.md`): an author's top-level
+  works, property labels, a route for the catalogue's assets through the proxy.
+- [ ] Data fixes in the graph (scta-rdf build, not this app):
+  - [ ] Describe vocabulary terms (`sctar:expression`, `structureItem`, `codexTypeManuscript`, …) with a `dc:title`.
+  - [ ] `l1-cpspfs`: `sctap:previous` is the bare namespace.
+  - [ ] `reims/1r/item1`: empty `dc:title`.
+  - [ ] Manifest URLs pointing to `localhost:3030`.
+  - [ ] eXist returns nothing for `wodehamordinatio` and `romet`.
+- [ ] DTS at `/api/dts/v1`; `/search` in the corpus API.
+- [ ] Replace eXist's IIIF annotation lists and search-within (needs a line index from the TEI +
+  scta-coordinates). eXist can't be retired before this.
+- [ ] IIIF Presentation 3 at `/api/iiif/v3`, if viewers need it.
+
+## Order (both apps)
+
+1. Remotes, images, texts copy, stale-cache fix, Nomad jobs (this app and the catalogue).
+2. Live on the new `/api/*` paths only.
+3. Switch `/resource/{id}` (scta-api + catalogue).
+4. Switch `/oai`, the `/iiif/` alias, the legacy CSV routes, each after its checks.
+5. Retire the eXist routes (waits on search and annotation lists).

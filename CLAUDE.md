@@ -38,6 +38,8 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
   origin (`X-Forwarded-Proto/Host`, or `SCTA_PUBLIC_ORIGIN`).
 
+Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-catalogue).
+
 ## Data
 
 - Texts: local clones of the scta-texts repos, `$SCTA_TEXTS_DIR` (default `~/Projects/scta/scta-texts`),
