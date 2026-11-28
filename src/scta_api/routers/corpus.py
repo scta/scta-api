@@ -1,19 +1,21 @@
 """The SCTA corpus API, v1: the texts as a body of texts.
 
-/api/corpus/v1/texts/{id} (the text) and /api/corpus/v1/nav/{id} (the structure); later /search.
+/api/corpus/v1/texts/{id} (the text), /api/corpus/v1/nav/{id} (the structure) and /api/corpus/v1/views/{view}/{id}
+(prepared conversions, e.g. `tree`); later /search.
 `?resource=<id or IRI>` is an alternative to the id in the path (docs/api-design.md, rule 8).
 (Was the "text API" at /api/text/v1 until 2026-11-27; renamed before anything depended on it.)
 """
 
 import csv
 import io
+import json
 from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
-from .. import nav, text
+from .. import nav, text, tree
 from ..resolve import NotFound, resolve
 from ..web import OtherIRI, canonical, origin, require_texts, resource_id
 
@@ -38,6 +40,7 @@ def index(request: Request):
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
+        "views": f"{b}/views (prepared conversions of the TEI, e.g. {b}/views/tree/{{id}})",
         "query form": f"{b}/texts{{?resource,...}} and {b}/nav{{?resource,children}}: resource is an SCTA id or "
                       "a full IRI (http://scta.info/resource/...); the answer names the path form as canonical",
         "examples": [f"{b}/nav/scta",
@@ -159,6 +162,49 @@ def _texts(the_id: str, request: Request, format: str | None, profile: str, quot
                    **({"temporaryId": True} if u.tmp_id else {})} for u in result.units],
         **({"missing": result.missing} if result.missing else {}),
     })
+
+
+VIEWS = {
+    "tree": {"version": tree.VERSION,
+             "description": "The TEI as a JSON tree of elements and text, without lb/cb/pb (text around a break "
+                            "joined): an array of top nodes, one per document part in reading order. The shape of "
+                            "eXist's tei-to-json.xq, with its bugs fixed (docs/api-design.md)."},
+}
+
+
+@router.get("/views")
+def views(request: Request):
+    """The prepared conversions (views) of the TEI this API offers."""
+    b = base(request)
+    return {"views": [{"name": k, **v, "url": f"{b}/views/{k}/{{id}}", "example": f"{b}/views/{k}/lectio1"}
+                      for k, v in VIEWS.items()],
+            "planned": ["word-lines (word positions in the lines of a page)", "lines (a page's text, line by line)"]}
+
+
+@router.get("/views/tree/{the_id:path}")
+def view_tree(the_id: str, request: Request):
+    """The `tree` view of the resource named by the id in the path (the canonical form)."""
+    the_id, _ = _named(the_id, request.query_params.get("resource"))
+    return _view_tree(the_id)
+
+
+@router.get("/views/tree")
+def view_tree_by_query(request: Request, named: str = Query(..., alias="resource", description="An SCTA id (lectio1) or a full IRI (http://scta.info/resource/lectio1). The answer names the path form as canonical.")):
+    """The same, with the resource named in ?resource=."""
+    the_id, _ = _named("", named)
+    return canonical(_view_tree(the_id), _canonical_url(request, "views/tree", the_id))
+
+
+def _view_tree(the_id: str) -> Response:
+    require_texts()
+    try:
+        res = resolve(the_id)
+    except NotFound as e:
+        raise HTTPException(404, f"no SCTA expression, manifestation or transcription {e}") from None
+    nodes = tree.view(res)
+    if not nodes:
+        raise HTTPException(404, f"{the_id} resolves to no TEI (transcription: {res.transcription or 'none'})")
+    return Response(json.dumps(nodes, ensure_ascii=False, separators=(",", ":")), media_type="application/json")
 
 
 def _entry(n: nav.Node, b: str) -> dict:

@@ -1,7 +1,7 @@
 """The old eXist CSV routes, reproduced so existing clients keep working.
 
-Ports of scta-app's doc/csv.xq (`/csv/<transcriptionid>`) and doc/csv-canonical.xq
-(`/doc/csv-canonical.xq?eid=`), quirks included: the same SPARQL, the same file-path guessing,
+Ports of scta-app's doc/csv.xq (`/csv/<transcriptionid>`), doc/csv-canonical.xq
+(`/doc/csv-canonical.xq?eid=`) and tei-to-json.xq (`/tei-to-json.xq?transcriptionid=`), quirks included: the same SPARQL, the same file-path guessing,
 the same output bytes. Their design is not a model for the new API (docs/api-design.md);
 this module exists for compatibility and as a test oracle.
 """
@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import config, sparql
-from .extract import Options, paragraphs
+from . import tree
+from .extract import Options, paragraphs, parse, NS
 from .resolve import repo_dir
 
 R = "http://scta.info/resource/"
@@ -35,6 +36,23 @@ def _csv_query(tid: str) -> str:
     OPTIONAL {{ {s} <{P}isPartOfStructureItem> ?item . {s} <{P}isPartOfTopLevelTranscription> ?topLevelTranscription . }}
     OPTIONAL {{ {s} <{P}isPartOfTopLevelTranscription> ?topLevelTranscription . }}
   }}"""
+
+
+def _tree_query(tid: str) -> str:
+    """tei-to-json.xq's query: csv.xq's, plus each item's totalOrderNumber (inside the OPTIONALs) and ORDER BY."""
+    s = sparql.iri(tid)
+    order = f"?item <{P}isTranscriptionOf> ?m . ?m <{P}isManifestationOf> ?e . ?e <{P}totalOrderNumber> ?order ."
+    return f"""
+  SELECT ?type ?item ?topLevelTranscription ?level ?order
+  WHERE {{
+    {s} <{P}structureType> ?type .
+    OPTIONAL {{ {s} <{P}level> ?level . {s} <{P}hasStructureItem> ?item . {order} }}
+    OPTIONAL {{ {s} <{P}hasStructureItem> ?item . {s} <{P}isPartOfTopLevelTranscription> ?topLevelTranscription . {order} }}
+    OPTIONAL {{ {s} <{P}isPartOfStructureItem> ?item . {s} <{P}isPartOfTopLevelTranscription> ?topLevelTranscription . {order} }}
+    OPTIONAL {{ {s} <{P}isPartOfTopLevelTranscription> ?topLevelTranscription . {s} <{P}isTranscriptionOf> ?m .
+               ?m <{P}isManifestationOf> ?e . ?e <{P}totalOrderNumber> ?order . }}
+  }}
+  ORDER BY ?order"""
 
 
 def _canonical_query(eid: str) -> str:
@@ -114,3 +132,30 @@ def csv_canonical(eid: str, quote: str = "true", pct: str = "false", fmt: str = 
     except sparql.NotFound:  # an id that can't be an IRI: no rows, as for any unknown id
         rows = []
     return _render(_targets(eid, rows), opts, fmt)
+
+
+def tree_nodes(targets: list[Target], exist_quirks: bool = False) -> list[list[dict]]:
+    """tei-to-json.xq's loop: per SPARQL row, the item's body div (or the element with the id) as a tree.
+    A missing file or element gives nothing for that row."""
+    out = []
+    for t in targets:
+        if not t.path.is_file():
+            continue
+        doc = parse(t.path)
+        if t.element_id is None:
+            found = doc.xpath("/tei:TEI/tei:text/tei:body/tei:div", namespaces=NS)
+        else:
+            found = doc.xpath("/tei:TEI/tei:text/tei:body//*[@xml:id=$id]", namespaces=NS, id=t.element_id)
+        if found:
+            out.append([tree.element(found[0], exist_quirks)])
+    return out
+
+
+def tei_to_json(transcription_id: str) -> str:
+    """GET /tei-to-json.xq?transcriptionid= . eXist writes a single result as itself, several as an array."""
+    try:
+        rows = sparql.select(_tree_query(transcription_id))
+    except sparql.NotFound:
+        rows = []
+    results = tree_nodes(_targets(transcription_id, rows), exist_quirks=True)
+    return tree.dumps(results[0] if len(results) == 1 else results)

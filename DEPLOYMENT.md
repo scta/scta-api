@@ -114,6 +114,11 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
 - [ ] DTS at `/api/dts/v1`; `/search` in the corpus API.
 - [ ] Replace eXist's IIIF annotation lists and search-within (needs a line index from the TEI +
   scta-coordinates). eXist can't be retired before this.
+- [x] `tree` view (`/api/corpus/v1/views/tree/{id}`) and the legacy `tei-to-json.xq` (2026-11-28; contract in
+  `docs/api-design.md`, "/views"). Then move the Reader and lbp-components to the view.
+- [ ] `word-lines` and `lines` views (replacing `word-line-lookup.xq` and `folio-lines-xml.xq`): first decide
+  how the container gets scta-coordinates' derived line data (`output/simpleXmlCoordinates`). eXist can't be
+  retired before these either.
 - [ ] IIIF Presentation 3 at `/api/iiif/v3`, if viewers need it.
 
 ## 4. Retiring scta-site, route by route
@@ -133,7 +138,7 @@ Inventory (scta-site `app.rb`, 2026-11-28). "Clients" to be filled in from the l
 | `/iiif/.../list/...`, `.../service/searchwithin` | annotation lists, search within (point to eXist) | open: needs a line index (section 3) | |
 | `/iiif/*-context.jsonld` | JSON-LD contexts | served by scta-api | |
 | `/oai` (GET, POST) | OAI-PMH | scta-api `/oai` (ready, switch in section 2); kept for good (WorldCat) | |
-| `/csv/:id` | JSON from `create_csv` (not eXist's CSV) | `/api/corpus/v1/texts` or `/nav`; check what callers use first | |
+| `/csv/:id` | JSON listing from `lib/csv.rb`: a work group's collections or an expression's items, with eXist CSV URLs (`docs/legacy-routes.md`) | `/api/corpus/v1/nav` (`?children=items` / `expressions`) | **scta-scikit** (`/csv/scta`) |
 | `/api/presentation/1.0/:id` | IIIF Presentation 1 | `/api/iiif/v2`, or drop | |
 | `/api/timeline/1.0/:type` | timeline data | none yet; drop unless the logs say otherwise | |
 | `/dts/apidoc`, `/dts/collections` | old DTS draft | DTS at `/api/dts/v1` (planned, rebuilt to the current spec) | |

@@ -10,6 +10,9 @@ while the new API is designed freely; they are not the model for it.
 | `exist…/scta-app/csv/<id>?format=json` | `doc/csv-json.xq` | ? | not yet (JSON output, ordered by totalOrderNumber) |
 | `exist…/scta-app/doc/csv-canonical.xq?eid=<toplevel>` | `doc/csv-canonical.xq` | **scta-scikit** `fetch_texts` | **ported** (`legacy.csv_canonical`); only works for top-level ids (the XQuery's path logic breaks below that) |
 | `exist…/scta-app/csv-pct.xq`, `csv-pct-noquote.xq`, `csv-pct-canonical.xq` | top-level `.xq` files | ? | not yet. Punctuation-keeping variants; also strip `¶` and `/`; noquote drops `<del>` |
+| `exist…/scta-app/tei-to-json.xq?transcriptionid=<id>` | `tei-to-json.xq` | **LombardPress Reader, lbp-components** (`NodeContext`) | **ported** (`legacy.tei_to_json`, 2026-11-28); byte-identical on 48/49 sampled items incl. a 16 MB whole work. Not reproduced: eXist writing some text nodes as `unknown` in a few documents (rule not derivable from the TEI). New clients: the `tree` view, `/api/corpus/v1/views/tree/{id}` |
+| `exist…/scta-app/word-line-lookup.xq?tid=<transcription IRI>` | `word-line-lookup.xq` | LombardPress (word ↔ line positions) | not yet; planned as the `word-lines` view. Needs scta-coordinates' `output/simpleXmlCoordinates` |
+| `exist…/scta-app/folio-lines-xml.xq?surface_id=<surface IRI>` | `folio-lines-xml.xq` | LombardPress (a page's text line by line) | not yet; planned as the `lines` view. Needs the same line data |
 
 `exist…` = `https://exist.scta.info/exist/apps/scta-app`.
 

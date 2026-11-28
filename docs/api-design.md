@@ -106,6 +106,49 @@ parts (books, …) → items → divisions → paragraphs. Manifestations and tr
 A unit's `transcription` is the item-level transcription it was read from, even when a division or
 paragraph was requested.
 
+### `/views`: prepared conversions (added 2026-11-28)
+
+`/texts` delivers the content (units, or the TEI itself) and nothing more. A **view** is different: a named,
+documented conversion of the TEI into a shape a client can use directly, so clients don't each write and
+maintain the conversion. Views replace the eXist XQueries that did this work.
+
+- `GET /views` lists the views, each with a description, a version and its URL template.
+- `GET /views/{view}/{id}` (or `/views/{view}?resource=`): the view of any SCTA id, resolved as for `/texts`
+  (an expression means its canonical transcription; an item, a division or a paragraph, or a whole work).
+- Each view's rules are written down here and versioned: a change that alters the output for the same TEI is
+  a new version, announced in `/views`.
+- JSON, compact (no indentation).
+
+**`tree` (v1)**: the TEI as a JSON tree of its elements and text, with line, column and page breaks removed.
+The shape of eXist's `tei-to-json.xq`, which the LombardPress Reader and lbp-components read:
+
+- The answer is an **array of top nodes**, one per document part, in reading order: for an item, its body
+  `<div>`; for a division, block or paragraph, that element; for a work, one body `<div>` per item.
+- An element: `{"node-type": "element", "node-name", "attributes": [{"name", "value"}], "child-nodes": [...]}`.
+  Names as written in the TEI (`xml:id`); attributes in document order.
+- A text node: `{"node-type": "text", "value"}`. Whitespace-only text is kept, so the tree can be laid
+  out as the TEI is.
+- `<lb>`, `<cb>`, `<pb>` are removed at any depth, and the text on both sides becomes one text node (a word
+  broken across a line is one string). Line and page positions are another view's job (below).
+- Comments and processing instructions: `{"type": "unknown", "node": "<!--...-->"}`, as eXist gives them.
+- **Differences from `tei-to-json.xq`**, both eXist bugs: text values are the text (`&`, not `&amp;`); and
+  every text node is a text node (eXist writes some, in a few documents, as `unknown`, and clients skip them,
+  losing words). For a whole work eXist returns an array of arrays (one per item); the view returns one flat
+  array, so `data[0]` is the first item's `<div>` either way, and for an item exactly what eXist gives.
+- The old URL, `/exist/apps/scta-app/tei-to-json.xq?transcriptionid=`, is kept by the legacy router,
+  byte-identical to eXist (bugs included, except the `unknown` text nodes, whose rule can't be derived from
+  the TEI).
+
+**Planned views** (needed before eXist can be retired):
+
+- `word-lines`: for a transcription, where each word of a paragraph sits in the lines of the page (replaces
+  `word-line-lookup.xq?tid=`). Needs the line coordinates derived from scta-coordinates
+  (`output/simpleXmlCoordinates`).
+- `lines`: the text of one page (surface), line by line (replaces `folio-lines-xml.xq?surface_id=`). Needs
+  the same line data, keyed by surface.
+
+Both need scta-coordinates' derived data in the container, as the texts are; how is still open.
+
 ### The `plain` profile
 
 - **Left out:** `rdg`, `note`, `bibl`, `orig`, `head`, `lb`; `corr` unless inside a `<lem>`. These are the

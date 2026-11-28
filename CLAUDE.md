@@ -13,8 +13,9 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
 - **routers** (`routers/`), each serving its full public path:
   - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
-    and `/texts`. Design and decisions: `docs/api-design.md`.
-  - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes, reproduced byte for byte
+    and `/texts`; `/views/{view}/{id}` gives prepared conversions of the TEI (`tree`, in `tree.py`: eXist's
+    tei-to-json shape; planned `word-lines`, `lines`). Design and decisions: `docs/api-design.md`.
+  - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes and `tei-to-json.xq`, reproduced byte for byte
     (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.
     "CSV" is an output format, not the name of an API.
   - `oai.py` at `/oai`: OAI-PMH 2.0 (Dublin Core records of the `scta` work group's expressions). Identifiers,
