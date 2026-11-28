@@ -98,6 +98,9 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
 
 ## 3. After launch (not blocking)
 
+- [ ] Consider keeping scta-api off facresearch08 (nearly fully reserved; one instance landed there):
+  `../scta-nomad/ISSUES.md` #12 has the constraint line.
+
 - [ ] What the catalogue asks of the API (`../scta-catalogue/NOTES-for-scta-api.md`): an author's top-level
   works, property labels, a route for the catalogue's assets through the proxy.
 - [ ] Data fixes in the graph (scta-rdf build, not this app):
