@@ -21,10 +21,14 @@ Local git, no remote; 62 tests pass; not deployed.
 - [ ] **Remote.** A GitHub repo (`../ISSUES.md` #1). scta-docs imports this repo's docs once it has one.
 - [ ] **Container image.** A Dockerfile; build and push like scta-interpretation (`docker buildx --push`, deploy
   a tagged image).
-- [ ] **Texts for the container.** `/api/corpus/v1/texts` and the legacy CSV routes read scta-texts files
-  (`SCTA_TEXTS_DIR`). Decided (not built): a copy of the clones on a host volume, kept current by a GitHub
-  webhook or nightly pull, or a download at start. OAI, resource and IIIF need only SPARQL, so they can go
-  live first with `SCTA_APIS=oai,resource,iiif`.
+- [x] **Texts for the container** (2026-11-28; `src/scta_api/texts_sync.py`). With `SCTA_TEXTS_SYNC=github` the
+  container downloads every scta-texts repo from GitHub at startup (archive downloads, no git, no token, no host
+  volume), then daily at 04:00 New York time only the repos pushed since. Text routes answer 503 until the first
+  sync finishes; the SPARQL routes work at once. State: `/health` → `texts`. Tested on two real repos (identical
+  to the local clones); a full first sync is estimated at a few minutes. In the Nomad job: `ephemeral_disk` of
+  about 3 GB (1 GB of XML, plus room to unpack a repo next to its old copy), one uvicorn worker per container
+  (each worker would sync on its own), `SCTA_TEXTS_DIR` inside the allocation (e.g. `${NOMAD_ALLOC_DIR}/data/texts`).
+  - [ ] Time a full first sync of all ~290 repos (`python -m scta_api.texts_sync DIR`).
 - [x] **Stale data after the nightly build** (2026-11-28). The SPARQL cache (`src/scta_api/cache.py`) is keyed by a
   build label and starts over empty when it changes; it refills from requests. The label is the clock for now:
   daily at 05:00 America/New_York (`SCTA_CACHE_RESET`, `SCTA_CACHE_TZ`), after the 02:30 build. All instances
@@ -35,7 +39,8 @@ Local git, no remote; 62 tests pass; not deployed.
   Also the basis for ETags. Full fix for mixed data *during* a build: scta-rdf builds into a fresh TDB and
   switches Fuseki to it in one step.
 - [ ] **Nomad job** `../scta-nomad/jobs/scta-api.nomad`. Environment: `SCTA_HTML_ORIGIN` (the catalogue's
-  internal address), `SCTA_SPARQL_URL` (internal Fuseki address, if there is one), `SCTA_TEXTS_DIR`, `SCTA_APIS`.
+  internal address), `SCTA_SPARQL_URL` (internal Fuseki address, if there is one), `SCTA_TEXTS_SYNC=github`,
+  `SCTA_TEXTS_DIR`, `SCTA_APIS`.
   `SCTA_PUBLIC_ORIGIN` only if the forwarded headers aren't enough.
 - [ ] **Traefik rules.** `sctasite` matches every path on `scta.info`, so each rule needs a higher priority (as
   `scta-interpretation.nomad` does). Strip nothing: the app serves its full paths.

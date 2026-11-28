@@ -4,7 +4,8 @@ Several SCTA APIs in one app, each a router over a shared core. It replaces scta
 parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where this fits in the ecosystem.
 (Started as scta-text-service; renamed 2026-11-27 when OAI-PMH and the resource API were added to its scope.)
 
-- **core**: `sparql.py` (SPARQL client; `sparql.iri(id)` is the only way an id goes into a query), `cache.py` (its
+- **core**: `sparql.py` (SPARQL client; `sparql.iri(id)` is the only way an id goes into a query), `texts_sync.py` (deployment only, `SCTA_TEXTS_SYNC=github`: downloads the scta-texts repos from
+  GitHub at startup and daily at 04:00; never touches local clones), `cache.py` (the SPARQL
   result cache: emptied daily at 05:00 New York time, after the nightly build, and refilled by requests; state in `/health`), `resolve.py` (SCTA id → TEI documents/elements, through the
   graph's `hasDocument`), `extract.py` (the TEI → text element rules), `nav.py` (the hasPart tree),
   `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions), `iiif.py` (IIIF Presentation 2),
@@ -44,7 +45,9 @@ Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-
 ## Data
 
 - Texts: local clones of the scta-texts repos, `$SCTA_TEXTS_DIR` (default `~/Projects/scta/scta-texts`),
-  laid out `<toplevel>/<item>/<file>.xml`, the same layout eXist uses under `/db/apps/scta-data/`.
+  laid out `<toplevel>/<item>/<file>.xml`, the same layout eXist uses under `/db/apps/scta-data/`. Deployed,
+  `SCTA_TEXTS_SYNC=github` fills that folder from GitHub instead (each repo a symlink into `.store/`, swapped in
+  one step on update).
 - Metadata (which file holds a resource's text): SPARQL at `$SCTA_SPARQL_URL` (default
   `https://sparql.scta.info/ds/query`).
 

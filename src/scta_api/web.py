@@ -1,8 +1,15 @@
 """Helpers shared by the routers."""
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 
-from . import config
+from . import config, texts_sync
+
+
+def require_texts():
+    """503 while the texts are still being downloaded (SCTA_TEXTS_SYNC=github, first sync not finished)."""
+    if not texts_sync.ready():
+        raise HTTPException(503, "the texts are still loading (this instance just started); try again in a few minutes",
+                            headers={"Retry-After": "120"})
 
 
 def origin(request: Request) -> str:

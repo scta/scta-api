@@ -8,10 +8,12 @@ everything; if one API needs its own scaling or isolation, a second job runs the
 different SCTA_APIS and gets its own Traefik rules.
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config, sparql
+from . import config, sparql, texts_sync
 from .routers import corpus, iiif, legacy, oai, resource
 from .web import origin
 
@@ -27,7 +29,15 @@ unknown = set(config.APIS) - ROUTERS.keys()
 if unknown:
     raise RuntimeError(f"SCTA_APIS names unknown APIs: {', '.join(sorted(unknown))}; known: {', '.join(ROUTERS)}")
 
-app = FastAPI(title="scta-api")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Only the corpus and legacy routes read the texts; a deployment without them never downloads them.
+    if {"corpus", "legacy"} & set(config.APIS):
+        texts_sync.start()
+    yield
+
+
+app = FastAPI(title="scta-api", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"],
                    expose_headers=["Link", "Content-Location"])
 for name in config.APIS:
@@ -38,7 +48,9 @@ for name in config.APIS:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "apis": config.APIS, "cache": sparql.CACHE.state()}
+    return {"ok": True, "apis": config.APIS, "cache": sparql.CACHE.state(),
+            "texts": {"source": "github" if texts_sync.enabled() else f"local ({config.TEXTS_DIR})",
+                      **texts_sync.STATUS.as_dict()}}
 
 
 @app.get("/")

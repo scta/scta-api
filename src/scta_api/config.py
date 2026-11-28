@@ -18,6 +18,14 @@ PUBLIC_ORIGIN = os.environ.get("SCTA_PUBLIC_ORIGIN")
 # Which APIs (routers) this deployment serves, comma-separated. Default: all.
 APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif").split(",") if a.strip()]
 
+# Where the texts come from. Unset (local development): the clones already in TEXTS_DIR, never touched.
+# "github" (deployment): TEXTS_DIR is filled from the scta-texts org on GitHub at startup and updated daily at
+# TEXTS_SYNC_AT (HH:MM in CACHE_TZ) with the repos pushed since (texts_sync.py). GITHUB_TOKEN is optional.
+TEXTS_SYNC = os.environ.get("SCTA_TEXTS_SYNC", "").strip().lower()
+TEXTS_SYNC_AT = os.environ.get("SCTA_TEXTS_SYNC_AT", "04:00")
+TEXTS_SYNC_WORKERS = int(os.environ.get("SCTA_TEXTS_SYNC_WORKERS", "8"))
+GITHUB_TOKEN = os.environ.get("SCTA_GITHUB_TOKEN")
+
 # The SPARQL result cache (cache.py): emptied once a day at CACHE_RESET (HH:MM) in CACHE_TZ, after the nightly
 # scta-rdf build (starts 02:30 America/New_York), and refilled by requests. At most CACHE_SIZE queries.
 CACHE_RESET = os.environ.get("SCTA_CACHE_RESET", "05:00")

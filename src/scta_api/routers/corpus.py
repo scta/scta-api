@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from .. import nav, text
 from ..resolve import NotFound, resolve
-from ..web import OtherIRI, canonical, origin, resource_id
+from ..web import OtherIRI, canonical, origin, require_texts, resource_id
 
 PREFIX = "/api/corpus/v1"
 router = APIRouter(prefix=PREFIX, tags=["corpus"])
@@ -118,6 +118,7 @@ def texts_by_query(
 
 
 def _texts(the_id: str, request: Request, format: str | None, profile: str, quotes: str, punctuation: str):
+    require_texts()
     fmt = _format(format, request.headers.get("accept", ""))
     try:
         res = resolve(the_id)
