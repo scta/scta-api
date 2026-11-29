@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from . import config, sparql, texts_sync
 from .routers import corpus, iiif, legacy, oai, resource
@@ -53,6 +54,9 @@ app = FastAPI(title="scta-api", lifespan=lifespan,
               docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"],
                    expose_headers=["Link", "Content-Location"])
+# gzip for clients that accept it (responses over 1 KB). The JSON views and whole-work texts shrink ~7-10x;
+# measured 2026-11-28, uncompressed responses made the tree view finish later than eXist despite starting sooner.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 for name in config.APIS:
     routers = ROUTERS[name]
     for r in routers if isinstance(routers, tuple) else (routers,):
