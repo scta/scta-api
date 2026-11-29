@@ -6,8 +6,8 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 
 ## Where things stand (2026-11-28)
 
-Local git, no remote; 79 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
-image `54d1a31` since 15:32; the views live).
+Local git, no remote; 84 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
+image `d0f0220` since 22:10: gzip; the views live since `54d1a31`).
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -29,8 +29,9 @@ image `54d1a31` since 15:32; the views live).
     `/texts` answers 503 until then, the resource API 200 at once; `/texts` for `lectio1`, `plaoulcommentary` and a
     `Gi9qrR` item (lower-cased in the graph), the legacy CSV and the IIIF collection identical to a local server;
     links follow `X-Forwarded-Proto/Host`; the sync's start and result are in the container log.
-  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:54d1a31` and `:latest` (linux/amd64; the `tree` view and
-    legacy `tei-to-json.xq`; earlier `d666d66` docs at `/api/docs`, `3caf0d1` first push). Push again after
+  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:d0f0220` and `:latest` (linux/amd64; gzip responses.
+    Tree view vs eXist's tei-to-json.xq after it: lectio1 0.20 s vs 0.28 s, plaoulcommentary 1.1-1.4 s vs 3.1-3.8 s;
+    earlier `54d1a31` the `tree` view and legacy `tei-to-json.xq`, `d666d66` docs at `/api/docs`, `3caf0d1` first push). Push again after
     code changes. Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
     `latest`; the Nomad job deploys a tag:
     ```bash
