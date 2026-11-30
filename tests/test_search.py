@@ -73,13 +73,21 @@ def test_normalized_matching(db):
 def test_filters_and_facets(db):
     r = s.search(db, "caritas", {"expressionType": ["liber1"]}, facets=("work", "author"))
     assert {x["id"] for x in r["results"]} == {"p1", "p2"}
-    assert r["facets"]["work"] == [{"id": "w1", "title": "Work One", "count": 2}]
+    assert r["facets"]["work"] == {"count": 1, "values": [{"id": "w1", "title": "Work One", "count": 2}]}
     r = s.search(db, "caritas", {"author": ["a1", "a2"], "within": ["w1"]}, facets=("within",))
     assert r["total"] == 3
-    assert {(f["id"], f["count"]) for f in r["facets"]["within"]} == {("w1-l1", 2), ("w1-l2", 1)}
+    assert {(f["id"], f["count"]) for f in r["facets"]["within"]["values"]} == {("w1-l1", 2), ("w1-l2", 1)}
     assert r["query"]["titles"] == {"a1": "Author One", "a2": "Author Two", "w1": "Work One"}
     with pytest.raises(s.QueryError):
         s.search(db, "caritas", {"within": ["nope"]})
+
+
+def test_facet_lists_full_or_cut(db):
+    r = s.search(db, "caritas", {"within": ["w1"]}, facets=("author", "within"), facet_limit=1)
+    assert r["facets"]["author"]["count"] == 1 and len(r["facets"]["author"]["values"]) == 1  # authors: in full
+    assert r["facets"]["within"]["count"] == 2 and len(r["facets"]["within"]["values"]) == 1   # parts: cut
+    r = s.search(db, "caritas", {"within": ["w1"]}, facets=("within",), facet_limit=0)
+    assert len(r["facets"]["within"]["values"]) == 2
 
 
 def test_within_a_paragraph(db):

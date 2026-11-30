@@ -275,7 +275,10 @@ def search_texts(
     offset: int = Query(0, ge=0),
     context: int = Query(10, ge=0, le=50, description="Words shown before and after each hit."),
     facets: str = Query("", description="Comma-separated: author, work, workGroup, expressionType, within "
-                                        "(the parts one level below a single `within`)."),
+                                        "(the parts one level below a single `within`). Each facet: the number of "
+                                        "distinct values and the values by count; all but within in full, "
+                                        "within cut to facetLimit."),
+    facetLimit: int = Query(50, ge=0, description="Values sent for within, the parts of a work (0: all)."),
 ):
     """Full-text search of the canonical paragraphs. Each result is a paragraph with its hits; each hit has a
     word range, `<pid>@<start>-<end>`, counted by the word rule (1-based, both ends included)."""
@@ -286,7 +289,7 @@ def search_texts(
         return search.search(db, q, {"within": within, "workGroup": workGroup, "author": author,
                                      "expressionType": expressionType},
                              sort=sort, limit=limit, offset=offset, context=context,
-                             facets=tuple(f.strip() for f in facets.split(",") if f.strip()))
+                             facets=tuple(f.strip() for f in facets.split(",") if f.strip()), facet_limit=facetLimit)
     except search.QueryError as e:
         raise HTTPException(400, str(e)) from None
     finally:

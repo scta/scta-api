@@ -101,7 +101,8 @@ def _keys(db, name: str, values: list[str]) -> tuple[list[int], list[int]]:
 
 
 def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None = None, sort: str = "relevance",
-           limit: int = 20, offset: int = 0, context: int = 10, facets: tuple[str, ...] = ()) -> dict:
+           limit: int = 20, offset: int = 0, context: int = 10, facets: tuple[str, ...] = (),
+           facet_limit: int = 50) -> dict:
     query = parse(q)
     filters = {k: v for k, v in (filters or {}).items() if v}
     # FTS5 first (materialized), then each filter as an EXISTS on member (para, key): a filter inside the FTS
@@ -173,11 +174,20 @@ def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None 
     out = {"query": {"q": q, "filters": filters, "titles": titles, "sort": sort, "limit": limit, "offset": offset},
            "total": total, "results": results}
     if facets:
-        out["facets"] = _facets(db, matches, args, facets, within_keys)
+        out["facets"] = _facets(db, matches, args, facets, within_keys, facet_limit)
     return out
 
 
-def _facets(db, matches: str, args: list, names: tuple[str, ...], within_keys: list[int], top: int = 25) -> dict:
+# Facets with a bounded number of values (about 400 works, fewer authors, 16 work groups, 511 sections) come in full,
+# so a client can filter and sort the whole list; the parts of a work (thousands of items in the largest) are cut to
+# `facet_limit` (0: all).
+FULL_FACETS = {"author", "work", "workGroup", "expressionType"}
+
+
+def _facets(db, matches: str, args: list, names: tuple[str, ...], within_keys: list[int],
+            facet_limit: int = 50) -> dict:
+    """{facet: {"count": distinct values, "values": [{id, title, count}] by count}}. Counting every group costs the
+    same as counting the top ones (SQLite groups them all either way), so the cut is only in what is sent."""
     out = {}
     for name in names:
         if name not in FACETS:
@@ -191,6 +201,7 @@ def _facets(db, matches: str, args: list, names: tuple[str, ...], within_keys: l
             cond, cargs = "t.kind = ?", [name]
         rows = db.execute(f"""SELECT t.id, t.title, count(*) c FROM ({matches}) m
             JOIN member mb ON mb.para = m.rowid JOIN term t ON t.key = mb.key
-            WHERE {cond} GROUP BY t.key ORDER BY c DESC LIMIT ?""", args + cargs + [top]).fetchall()
-        out[name] = [{"id": i, "title": t, "count": c} for i, t, c in rows]
+            WHERE {cond} GROUP BY t.key ORDER BY c DESC, t.title""", args + cargs).fetchall()
+        shown = rows if name in FULL_FACETS or facet_limit <= 0 else rows[:facet_limit]
+        out[name] = {"count": len(rows), "values": [{"id": i, "title": t, "count": c} for i, t, c in shown]}
     return out
