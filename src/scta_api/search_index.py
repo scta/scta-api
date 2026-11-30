@@ -133,6 +133,7 @@ class Builder:
     def key(self, kind: str, the_id: str, title: str | None = None, level: int | None = None) -> int:
         k = self.keys.get((kind, the_id))
         if k is None:
+            title = " ".join(title.split()) if title else title  # graph titles can hold the TEI's newlines and indents
             k = self.db.execute("INSERT INTO term (kind, id, title, level) VALUES (?, ?, ?, ?)",
                                 (kind, the_id, title, level)).lastrowid
             self.keys[(kind, the_id)] = k

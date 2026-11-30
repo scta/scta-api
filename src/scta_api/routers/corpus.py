@@ -265,7 +265,7 @@ def _navigation(the_id: str, request: Request, children: str) -> dict:
 def search_texts(
     q: str = Query(..., description='FTS5 syntax: words (all must occur), "phrases", prefix*, OR, NOT, '
                                     'NEAR(a b, 5). Words are matched normalized (vel = uel, caelum = celum).'),
-    within: list[str] = Query([], description="A work, or any part of one (repeatable: any of them)."),
+    within: list[str] = Query([], description="A work, any part of one, or a paragraph (repeatable: any of them)."),
     workGroup: list[str] = Query([], description="A work group, e.g. sententiae (repeatable)."),
     author: list[str] = Query([], description="An author id, e.g. peter-plaoul (repeatable)."),
     expressionType: list[str] = Query([], description="A specific expression type, e.g. liber1-distinctio17 "

@@ -4,7 +4,7 @@ PROTOTYPE (branch `search`): design in docs/search.md.
 
 - The query is FTS5 syntax: words (all must occur), "phrases", prefix*, OR, NOT, NEAR(a b, 5), parentheses.
   Its words are normalized like the index (`search_index.normalize`); operators are left alone.
-- Filters: "the paragraph is a member of X". `within` (a work or any structure in one), `workGroup`, `author`,
+- Filters: "the paragraph is a member of X". `within` (a work, any structure in one, or a paragraph), `workGroup`, `author`,
   `expressionType`. Several values of one filter: any of them; different filters: all of them.
 - Each result is one paragraph with its hits: word ranges (`<pid>@<start>-<end>`, 1-based, both ends
   included, counted by the word rule) and a snippet of `context` words on each side.
@@ -82,16 +82,22 @@ def ranges(words: list[str], terms: list[tuple[list[str], bool]]) -> list[tuple[
 # --- searching ----------------------------------------------------------------------------------------
 
 
-def _keys(db, name: str, values: list[str]) -> list[int]:
+def _keys(db, name: str, values: list[str]) -> tuple[list[int], list[int]]:
+    """The term keys a filter's values name, and (for `within` only) the paragraphs it names directly:
+    `within` takes any structure or work, and also a paragraph (search inside the focused paragraph)."""
     kinds = FILTERS[name]
     marks = ",".join("?" * len(kinds))
-    keys = []
+    keys, paras = [], []
     for v in values:
         row = db.execute(f"SELECT key FROM term WHERE id = ? AND kind IN ({marks})", (v, *kinds)).fetchone()
-        if row is None:
+        if row is not None:
+            keys.append(row[0])
+            continue
+        para = db.execute("SELECT rowid FROM para WHERE id = ?", (v,)).fetchone() if name == "within" else None
+        if para is None:
             raise QueryError(f"{name}={v}: not in the search index")
-        keys.append(row[0])
-    return keys
+        paras.append(para[0])
+    return keys, paras
 
 
 def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None = None, sort: str = "relevance",
@@ -105,11 +111,16 @@ def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None 
     for name, values in filters.items():
         if name not in FILTERS:
             raise QueryError(f"unknown filter {name}")
-        keys = _keys(db, name, values)
+        keys, paras = _keys(db, name, values)
         if name == "within":
-            within_keys = keys
-        conds.append(f"EXISTS (SELECT 1 FROM member WHERE para = f.rowid AND key IN ({','.join('?' * len(keys))}))")
-        fargs += keys
+            within_keys = keys if not paras else []
+        alts = []
+        if keys:
+            alts.append(f"EXISTS (SELECT 1 FROM member WHERE para = f.rowid AND key IN ({','.join('?' * len(keys))}))")
+        if paras:
+            alts.append(f"f.rowid IN ({','.join('?' * len(paras))})")
+        conds.append("(" + " OR ".join(alts) + ")")
+        fargs += keys + paras
     matches = ("SELECT f.rowid AS rowid, f.rank AS rank FROM "
                "(SELECT rowid, rank FROM fts WHERE fts MATCH ?) f" + (" WHERE " + " AND ".join(conds) if conds else ""))
     args = [query.fts] + fargs
@@ -153,7 +164,13 @@ def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None 
             r["stable"] = False  # a tmp: id: its word ranges aren't stable ids
         results.append(r)
 
-    out = {"query": {"q": q, "filters": filters, "sort": sort, "limit": limit, "offset": offset},
+    titles = {}  # the filter values' titles, so a client can show "Difficultates circa fidem", not l1-Dd1e339
+    for values in filters.values():
+        for v in values:
+            row = db.execute("SELECT title FROM term WHERE id = ? AND title IS NOT NULL AND title != ''", (v,)).fetchone()
+            if row:
+                titles[v] = row[0]
+    out = {"query": {"q": q, "filters": filters, "titles": titles, "sort": sort, "limit": limit, "offset": offset},
            "total": total, "results": results}
     if facets:
         out["facets"] = _facets(db, matches, args, facets, within_keys)

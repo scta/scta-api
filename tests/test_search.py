@@ -77,8 +77,16 @@ def test_filters_and_facets(db):
     r = s.search(db, "caritas", {"author": ["a1", "a2"], "within": ["w1"]}, facets=("within",))
     assert r["total"] == 3
     assert {(f["id"], f["count"]) for f in r["facets"]["within"]} == {("w1-l1", 2), ("w1-l2", 1)}
+    assert r["query"]["titles"] == {"a1": "Author One", "a2": "Author Two", "w1": "Work One"}
     with pytest.raises(s.QueryError):
         s.search(db, "caritas", {"within": ["nope"]})
+
+
+def test_within_a_paragraph(db):
+    r = s.search(db, "caritas", {"within": ["p2"]})
+    assert [x["id"] for x in r["results"]] == ["p2"]
+    assert [x["id"] for x in s.search(db, "caritas", {"within": ["p2", "w2"]})["results"]] in (["p2", "p4"], ["p4", "p2"])
+    assert s.search(db, "caritas", {"within": ["p2"]}, sort="text")["total"] == 1
 
 
 def test_sort_text_only_within_one_work(db):
