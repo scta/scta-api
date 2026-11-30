@@ -2,7 +2,7 @@
 
 Working notes for the corpus search (`/api/corpus/v1/search`), which replaces eXist's
 `jsonsearch/json-search-text.xq`. Branch `search`. Started 2026-11-29. Move settled items into
-`api-design.md` once the search is built; keep this file for what is still open.
+`api-design.md` once the search is built; keep this file for what is still open and to do.
 
 ## Decided
 
@@ -55,25 +55,27 @@ Inconsistencies found so far (2026-11-29):
   punctuation, adjusting for `lb break="no"`).
 - Not yet checked: whether the tree view's word order matches.
 
-## Open questions
+## Settled 2026-11-29 (were open questions)
 
+- **No compatibility with `json-search-text.xq`.** The API is designed from the ground up; no legacy alias.
+  The web component is redesigned afterwards as **Search4** (lbp-components), on this API only.
+- **Word ranges: best effort** with the rule above. Implementations in the wild already disagree
+  (see the list above); they get cleaned up later, against the written standard.
 - **Facets** (the filter sidebar): each response returns counts for the matching paragraphs by author,
   work, work group and expression type; by subdivision once one work is chosen (the next level down).
-  Clicking one adds that filter to the query. Keep facets a general list, so new ones (for example
+  Clicking one adds that filter to the query. Facets are a general list, so new ones (for example
   interpretation-API concepts, copied in at build time) don't change the response format. Measure the
   cost on the real index.
-- **Index updates:** the texts change at 04:00 (sync), the metadata at 05:00 (graph build). Proposal:
-  one rebuild after 05:00 (text changes searchable at most an hour later). Measure the full build time.
-- **Response shape:** per paragraph: id, title, author, work, hits (word range, `pid@start-end`,
+- **Index updates:** one rebuild after the 05:00 graph reset (the texts sync runs at 04:00), so text changes
+  are searchable at most an hour later. Measure the full build time.
+- **Response shape:** per paragraph: id, title, author, work, and its hits (word range, `pid@start-end`,
   snippet); totals and facets at the top. JSON only.
-- **Filters without `q`** (browse a subdivision in text order)? Proposal: no, `q` is required for now.
-- **Old clients:** a legacy alias for `json-search-text.xq`, or move Search3 to the new API directly?
-  Proposal: move Search3, no alias.
-- **Query syntax:** FTS5 as is (words, `"phrases"`, `prefix*`, OR, NOT, `NEAR(a b, 5)`), with a clear 400
-  for bad syntax?
+- **`q` is required.** No browsing by filters alone for now.
+- **Query syntax:** FTS5's (words, `"phrases"`, `prefix*`, OR, NOT, `NEAR(a b, 5)`); bad syntax is a 400
+  with a clear message.
 - **Latin normalization:** each word gets a normalized form used for searching (u/v, i/j, ae/æ/ę → e,
   case), while the original word is shown. One normalized form per word, so counts can't drift.
-- **Sorting:** relevance or text order (useful once a search is limited to one work).
+- **Sorting:** `relevance` (default) or `text` order (useful once a search is limited to one work).
 
 ## To do
 
@@ -82,6 +84,5 @@ Inconsistencies found so far (2026-11-29):
 - [ ] Check `textReduce`, `textRangeIdentify.js` and the tree view against it; list the differences here.
 - [ ] Count paragraphs in the canonical transcriptions; estimate the index size and build time.
 - [ ] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build.
-- [ ] Settle the open questions above.
 - [ ] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
-- [ ] Move Search3 (lbp-components) to the new API.
+- [ ] Search4 in lbp-components: a new web component on this API (after the API is done).
