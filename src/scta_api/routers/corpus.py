@@ -43,7 +43,7 @@ def index(request: Request):
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
         "docs": f"{b}/docs",
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
-        "search": f"{b}/search{{?q,within,workGroup,author,expressionType,sort,limit,offset,context,facets,facetLimit,questionFilter}}",
+        "search": f"{b}/search{{?q,target,within,workGroup,author,expressionType,sort,limit,offset,context,facets,facetLimit,questionFilter}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
         "views": f"{b}/views (prepared conversions of the TEI, e.g. {b}/views/tree/{{id}})",
         "query form": f"{b}/texts{{?resource,...}} and {b}/nav{{?resource,children}}: resource is an SCTA id or "
@@ -270,6 +270,9 @@ def search_texts(
     author: list[str] = Query([], description="An author id, e.g. peter-plaoul (repeatable)."),
     expressionType: list[str] = Query([], description="A specific expression type, e.g. liber1-distinctio17 "
                                                        "(repeatable)."),
+    target: Literal["paragraphs", "questions"] = Query("paragraphs", description="What q searches: the text "
+                                                     "(paragraphs) or the question titles (each result a question or "
+                                                     "article, with its paragraph count and where q is in its title)."),
     sort: Literal["relevance", "text"] = "relevance",
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -292,7 +295,7 @@ def search_texts(
                                      "expressionType": expressionType},
                              sort=sort, limit=limit, offset=offset, context=context,
                              facets=tuple(f.strip() for f in facets.split(",") if f.strip()), facet_limit=facetLimit,
-                             question_filter=questionFilter)
+                             question_filter=questionFilter, target=target)
     except search.QueryError as e:
         raise HTTPException(400, str(e)) from None
     finally:

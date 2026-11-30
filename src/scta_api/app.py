@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import apidocs, config, sparql, texts_sync
+from . import apidocs, config, search_build, sparql, texts_sync
 from .routers import corpus, iiif, legacy, oai, resource
 from .web import origin
 
@@ -47,6 +47,8 @@ async def lifespan(app: FastAPI):
     # Only the corpus and legacy routes read the texts; a deployment without them never downloads them.
     if {"corpus", "legacy"} & set(config.APIS):
         texts_sync.start()
+    if "corpus" in config.APIS:
+        search_build.start()  # each instance builds its own search index (deployment only)
     yield
 
 
@@ -80,7 +82,8 @@ for name in config.APIS:
 def health():
     return {"ok": True, "apis": config.APIS, "cache": sparql.CACHE.state(),
             "texts": {"source": "github" if texts_sync.enabled() else f"local ({config.TEXTS_DIR})",
-                      **texts_sync.STATUS.as_dict()}}
+                      **texts_sync.STATUS.as_dict()},
+            "search": {"index": config.SEARCH_INDEX, **search_build.STATUS.as_dict()}}
 
 
 @app.get("/")

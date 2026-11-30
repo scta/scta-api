@@ -53,6 +53,7 @@ def db():
         db.execute("INSERT INTO fts (rowid, norm) VALUES (?, ?)", (rowid, " ".join(normalize(w) for w in words.split())))
     members = {1: [1, 3, 5, 6, 8, 9, 10, 12], 2: [1, 3, 5, 6, 8, 9, 10, 12], 3: [1, 4, 6, 8], 4: [2, 11, 7, 8]}
     db.executemany("INSERT INTO member VALUES (?, ?)", [(k, p) for p, ks in members.items() for k in ks])
+    db.execute("INSERT INTO qfts (rowid, norm) VALUES (12, 'utrum caritas augeatur')")
     db.executescript(INDEXES)
     return db
 
@@ -99,6 +100,16 @@ def test_question_facet_with_title_filter(db):
     assert r["facets"]["question"]["values"] == [] and r["facets"]["question"]["matching"] == 0
     # choosing a question: the within filter, with the question's id
     assert s.search(db, "caritas", {"within": ["w1-q1"]})["total"] == 2
+
+
+def test_search_question_titles(db):
+    r = s.search(db, "augeatur", target="questions", facets=("work", "question"))
+    assert r["total"] == 1 and r["query"]["target"] == "questions"
+    assert r["results"][0] == {"id": "w1-q1", "title": "Utrum caritas augeatur", "work": {"id": "w1", "title": "Work One"},
+                               "author": [{"id": "a1", "title": "Author One"}], "paragraphs": 2, "titleHits": ["3-3"]}
+    assert r["facets"] == {"work": {"count": 1, "values": [{"id": "w1", "title": "Work One", "count": 2}]}}
+    assert s.search(db, "augeatur", {"author": ["a2"]}, target="questions")["total"] == 0  # filters: its paragraphs'
+    assert s.search(db, "fides", target="questions")["total"] == 0
 
 
 def test_within_a_paragraph(db):

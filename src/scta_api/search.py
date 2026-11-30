@@ -102,7 +102,10 @@ def _keys(db, name: str, values: list[str]) -> tuple[list[int], list[int]]:
 
 def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None = None, sort: str = "relevance",
            limit: int = 20, offset: int = 0, context: int = 10, facets: tuple[str, ...] = (),
-           facet_limit: int = 50, question_filter: str = "") -> dict:
+           facet_limit: int = 50, question_filter: str = "", target: str = "paragraphs") -> dict:
+    """target="paragraphs" (the text) or "questions" (the question titles: each result a question or article)."""
+    if target not in ("paragraphs", "questions"):
+        raise QueryError("target: paragraphs or questions")
     query = parse(q)
     filters = {k: v for k, v in (filters or {}).items() if v}
     # FTS5 first (materialized), then each filter as an EXISTS on member (para, key): a filter inside the FTS
@@ -122,6 +125,9 @@ def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None 
             alts.append(f"f.rowid IN ({','.join('?' * len(paras))})")
         conds.append("(" + " OR ".join(alts) + ")")
         fargs += keys + paras
+    if target == "questions":
+        return _search_questions(db, q, query, filters, conds, fargs, within_keys, sort, limit, offset, facets,
+                                 facet_limit, question_filter)
     matches = ("SELECT f.rowid AS rowid, f.rank AS rank FROM "
                "(SELECT rowid, rank FROM fts WHERE fts MATCH ?) f" + (" WHERE " + " AND ".join(conds) if conds else ""))
     args = [query.fts] + fargs
@@ -165,16 +171,62 @@ def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None 
             r["stable"] = False  # a tmp: id: its word ranges aren't stable ids
         results.append(r)
 
+    out = {"query": {"q": q, "target": "paragraphs", "filters": filters, "titles": _titles(db, filters), "sort": sort, "limit": limit, "offset": offset},
+           "total": total, "results": results}
+    if facets:
+        out["facets"] = _facets(db, matches, args, facets, within_keys, facet_limit, question_filter)
+    return out
+
+
+def _titles(db, filters: dict) -> dict:
     titles = {}  # the filter values' titles, so a client can show "Difficultates circa fidem", not l1-Dd1e339
     for values in filters.values():
         for v in values:
             row = db.execute("SELECT title FROM term WHERE id = ? AND title IS NOT NULL AND title != ''", (v,)).fetchone()
             if row:
                 titles[v] = row[0]
-    out = {"query": {"q": q, "filters": filters, "titles": titles, "sort": sort, "limit": limit, "offset": offset},
-           "total": total, "results": results}
-    if facets:
-        out["facets"] = _facets(db, matches, args, facets, within_keys, facet_limit, question_filter)
+    return titles
+
+
+def _search_questions(db, q, query, filters, conds, fargs, within_keys, sort, limit, offset, facets, facet_limit,
+                      question_filter) -> dict:
+    """The questions and articles whose title matches q (qfts), kept if one of their paragraphs passes the filters.
+    Each result: the question, its work and author, how many paragraphs it holds, where q occurs in its title."""
+    pconds = [c.replace("f.rowid", "mb.para") for c in conds]
+    keep = (f"AND EXISTS (SELECT 1 FROM member mb WHERE mb.key = t.key AND {' AND '.join(pconds)})" if pconds else "")
+    found = (f"SELECT t.key AS key, q.rank AS rank FROM (SELECT rowid, rank FROM qfts WHERE qfts MATCH ?) q "
+             f"JOIN term t ON t.key = q.rowid WHERE t.kind = 'question' {keep}")
+    args = [query.fts] + fargs
+    if sort == "relevance":
+        order = "f.rank"
+    elif sort == "text":
+        order = "w.title, t.key"  # by work, then in the order the build met them (text order within a work)
+    else:
+        raise QueryError("sort: relevance or text")
+    try:
+        total = db.execute(f"SELECT count(*) FROM ({found})", args).fetchone()[0]
+        page = db.execute(f"""SELECT t.id, t.title, t.work, w.id, w.title,
+              (SELECT count(*) FROM member m WHERE m.key = t.key)
+            FROM ({found}) f JOIN term t ON t.key = f.key LEFT JOIN term w ON w.key = t.work
+            ORDER BY {order} LIMIT ? OFFSET ?""", args + [limit, offset]).fetchall()
+    except sqlite3.OperationalError as e:
+        raise QueryError(f"q: {e}") from None
+    authors, results = {}, []
+    for qid, title, wkey, wid, wtitle, n in page:
+        if wkey not in authors:
+            authors[wkey] = [{"id": a, "title": t} for a, t in db.execute(
+                "SELECT t.id, t.title FROM work_author wa JOIN term t ON t.key = wa.author WHERE wa.work = ?",
+                (wkey,))]
+        results.append({"id": qid, "title": title, "work": {"id": wid, "title": wtitle}, "author": authors[wkey],
+                        "paragraphs": n,
+                        "titleHits": [f"{a}-{b}" for a, b in ranges((title or "").split(), query.terms)]})
+    out = {"query": {"q": q, "target": "questions", "filters": filters, "titles": _titles(db, filters), "sort": sort,
+                     "limit": limit, "offset": offset}, "total": total, "results": results}
+    if facets:  # counted over the paragraphs of the matching questions (that pass the filters)
+        paras = (f"SELECT DISTINCT mb.para AS rowid FROM ({found}) f JOIN member mb ON mb.key = f.key"
+                 + (f" WHERE {' AND '.join(pconds)}" if pconds else ""))
+        out["facets"] = _facets(db, paras, args + fargs, tuple(f for f in facets if f != "question"), within_keys,
+                                facet_limit, question_filter)
     return out
 
 

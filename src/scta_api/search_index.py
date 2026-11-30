@@ -38,6 +38,8 @@ CREATE TABLE work_author (work INTEGER, author INTEGER, PRIMARY KEY (work, autho
 CREATE TABLE member (key INTEGER NOT NULL, para INTEGER NOT NULL, PRIMARY KEY (key, para)) WITHOUT ROWID;
 CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
 CREATE VIRTUAL TABLE fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
+-- the question titles (term kind 'question'), normalized like the paragraphs; rowid = term.key (target=questions)
+CREATE VIRTUAL TABLE qfts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
 """
 INDEXES = """
 CREATE INDEX para_id ON para (id);  -- not UNIQUE: 3 ids occur twice in the data (2026-11-29; docs/search.md)
@@ -251,8 +253,12 @@ class Builder:
 
     def finish(self) -> None:
         t = time.time()
+        self.db.executemany("INSERT INTO qfts (rowid, norm) VALUES (?, ?)",
+                            [(k, " ".join(normalize(w) for w in title.split())) for k, title in
+                             self.db.execute("SELECT key, title FROM term WHERE kind = 'question'")])
         self.db.executescript(INDEXES)
         self.db.execute("INSERT INTO fts (fts) VALUES ('optimize')")
+        self.db.execute("INSERT INTO qfts (qfts) VALUES ('optimize')")
         self.db.execute("INSERT INTO meta VALUES ('built', datetime('now'))")
         self.db.commit()
         self.db.execute("VACUUM")
@@ -283,3 +289,14 @@ def build(path: Path, work_ids: list[str] | None = None, log=print) -> dict:
     return {"seconds": round(time.time() - t, 1), **{k: round(v, 1) for k, v in b.stats.items()},
             "bytes": path.stat().st_size, "failed": failed, "empty": empty}
 
+
+
+if __name__ == "__main__":
+    # python -m scta_api.search_index OUT.sqlite [work ...]: what search_build.py runs (one JSON line per work on
+    # stdout, the totals last); also scripts/build_search_index.py.
+    import json
+    import sys
+
+    _out, _works = Path(sys.argv[1]), sys.argv[2:] or None
+    _summary = build(_out, _works, log=lambda r: print(json.dumps(r), flush=True))
+    print(json.dumps({"summary": _summary}), flush=True)
