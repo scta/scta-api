@@ -104,13 +104,134 @@ remove_diacritics 2`, text stored in a plain table, FTS5 as an external-content 
   0.8–1 GB with metadata. Raise `ephemeral_disk` in `scta-nomad/jobs/scta-api.nomad` (e.g. to 4,000 MB)
   when the search is deployed.
 
+## Index design (draft 2026-11-29)
+
+### Where the metadata is in the graph (checked 2026-11-29)
+
+- **Ancestors:** each paragraph's `scta:isMemberOf` lists every structure above it, the work included
+  (`l1-cpspfs` → `l1-Dd1e126`, `lectio1`, `pp-deFide`, `plaoulcommentary`). Use it rather than walking
+  `dct:isPartOf`: it is faster, and more complete (in plaoulcommentary 182 paragraphs have a broken
+  `isPartOf` chain but a complete `isMemberOf`; bible: no difference).
+- **Text order:** `scta:totalOrderNumber` on each paragraph (within its work).
+- **Work groups:** flat (no group inside another); `?group scta:hasExpression ?work`. A work is in several
+  (`scta` holds all 400; plaoulcommentary is also in `sententiae`).
+- **Author:** `loc:relators/AUT` on the work (possibly more than one).
+- **Expression types** are on structures, not on works or paragraphs (except the generic `paragraph`).
+  Two kinds: generic (`quaestio` 4,454 items, `capitulum`, `lectio`, `distinctio`, `division` 2,601
+  collections, ...) and specific, e.g. `liber1-distinctio17` on the part of a Sentences commentary that
+  covers that distinction: the useful cross-work filter ("Book 1, Distinction 17 in every commentary").
+  The types form a hierarchy: `liber1-distinctio17` `dct:isPartOf` `liber1` (511 types in all).
+  A paragraph's types: those on its ancestors, each with the types above it, so `expressionType=liber1`
+  also finds paragraphs under `liber1-distinctio17`.
+
+### Build: queries and timings
+
+One set of queries per work (about 236 with text), plus two global ones:
+
+| Query | Rows (plaoulcommentary / bible) | Time |
+| --- | --- | --- |
+| paragraphs × `isMemberOf` | 21,419 / 105,813 | 2.9 s / 17.8 s |
+| paragraphs' `totalOrderNumber` | 4,531 / 35,271 | 0.6 s / 2.1 s |
+| structures in the work: title, structure type, level, expression types | 2,299 / 1,386 | 10.4 s / 2.7 s |
+| (global) works: title, author, author name, work groups | | |
+| (global) expression types and their `isPartOf` | 511 | 3.8 s |
+
+(Walking `dct:isPartOf` instead took 24 s / 152 s: much slower.) The text comes from the same code as
+`/texts`: resolve each work, extract with `punctuation=strip`. plaoulcommentary: 4,532 paragraphs,
+309,000 words in 1.2 s (plus 3 s to resolve). Estimate for everything: SPARQL roughly 10–15 minutes,
+extraction 5–15 minutes on the cluster (the task's CPU share is small). Measure on the cluster.
+
+Paragraphs are matched to the graph by `xml:id`. A paragraph in the TEI but not in the graph (or with a
+`tmp:` id) is indexed with its item's ancestors (the item is known from the resolution), and marked.
+
+### Tables
+
+Ids are stored once, in `term`, and referred to by integer, so the large tables stay small.
+
+```sql
+-- every id the index refers to: works, structures, work groups, authors, expression types
+CREATE TABLE term (key INTEGER PRIMARY KEY, kind TEXT, id TEXT, title TEXT, level INTEGER,
+                   UNIQUE (kind, id));
+-- one row per paragraph: the words (punctuation=strip) and what a result shows
+CREATE TABLE para (rowid INTEGER PRIMARY KEY, id TEXT UNIQUE, work INTEGER, item INTEGER,
+                   ord INTEGER, words TEXT, stable INTEGER);   -- stable = 0 for tmp: ids
+-- everything a paragraph can be filtered or counted by: each ancestor (kind 'structure', the work
+-- included), work groups, authors, expression types. One table for all of them, so a new facet
+-- (e.g. interpretation-API concepts) is new rows, not a new column.
+CREATE TABLE member (key INTEGER, para INTEGER, PRIMARY KEY (key, para)) WITHOUT ROWID;
+CREATE INDEX member_para ON member (para, key);
+-- the full-text index over the normalized words (contentless: only the index is stored)
+CREATE VIRTUAL TABLE fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
+```
+
+- **Normalization:** `norm` is the paragraph's words, each normalized (lower case; u/v → u, j → i,
+  ae/æ/œ/ę → e; diacritics removed by the tokenizer), so `uel` finds `vel` and `celum` finds `caelum`.
+  The query's words are normalized the same way before they go to FTS5 (operators untouched).
+  Because FTS5 is contentless, the normalized text isn't stored; `para.words` is what is shown.
+- **Word ranges:** for each paragraph on the result page, Python splits `words` (the word rule makes
+  that exactly the list of words), normalizes each, and finds the query's words, phrases, prefixes and
+  `NEAR` groups in it: `start-end`, 1-based. FTS5's own positions aren't used.
+- **Filters:** each filter is "the paragraph is a member of X": `within` (any structure, the work
+  included), `workGroup`, `author`, `expressionType`. Several values of one filter: any of them;
+  different filters: all of them.
+- **Facets:** a count over `member` for the matching paragraphs, grouped by key, for the kinds
+  asked for. Subdivisions: once one structure is chosen (`within`), the counts of the structures one
+  `level` below it.
+- **Sort:** `relevance` (FTS5's `rank`, bm25) or `text` (work, then `ord`).
+- **Size:** about 770,000 paragraphs; text 418 MB; FTS index about 300 MB; `member` roughly 10–15 rows
+  per paragraph (8–12 million) and its two indexes perhaps 200–300 MB. About 1–1.2 GB in all: measure.
+
+### Building and serving
+
+- Built by each instance, in a background thread like the texts sync, into the allocation folder
+  (`$SCTA_TEXTS_DIR/../search.sqlite`): written to a new file and renamed into place only when complete,
+  so a failed build (e.g. Fuseki down during the nightly swap) leaves yesterday's index serving.
+- When: after the 05:00 graph reset (the texts sync runs at 04:00); and at startup if there is no index.
+  The file survives a task restart, like the texts.
+- Until the first index exists, `/search` answers 503 with `Retry-After`, like `/texts` while the texts load.
+- State in `/health` (`search`: state, built at, paragraphs, build seconds, last error) and checked by
+  `scta-nomad/scripts/api-health.sh` (index more than 26 hours old = a problem).
+
+### API (draft)
+
+```
+GET /api/corpus/v1/search?q=potentia absoluta&author=peter-plaoul&within=pp-deFide
+    &expressionType=liber1-distinctio17&workGroup=sententiae
+    &sort=relevance&limit=20&offset=0&context=10&facets=author,work,workGroup,expressionType,within
+```
+
+```json
+{
+  "query": {"q": "...", "filters": {...}, "sort": "relevance", "limit": 20, "offset": 0},
+  "total": 803,
+  "results": [
+    {"id": "l1-cpspfs", "work": {"id": "plaoulcommentary", "title": "Sentences Commentary"},
+     "author": {"id": "peter-plaoul", "title": "Peter Plaoul"},
+     "item": {"id": "lectio1", "title": "Lectio 1"},
+     "hits": [{"id": "l1-cpspfs@12-13", "range": "12-13",
+               "before": "ten words", "hit": "potentia absoluta", "after": "ten words"}]}
+  ],
+  "facets": {"author": [{"id": "peter-plaoul", "title": "Peter Plaoul", "count": 212}], "...": []}
+}
+```
+
+### Open points in this design
+
+- Expression types: index the generic ones (`division`, `paragraph`) too, or only types that help as a
+  filter? Proposal: all, and let the facet list show the useful ones first (by count).
+- Text order across several works: by work title? Proposal: `sort=text` only when the search is
+  within one work; otherwise 400.
+- The 182 broken `isPartOf` chains in plaoulcommentary (and others?) are a data problem to report to
+  scta-rdf, though the index doesn't depend on them.
+
 ## To do
 
 - [x] Write the word rule and implement it in scta-api's text extraction (`text.py`, `punctuation=strip`;
       `api-design.md`), shared by search, `/texts` and `word-lines` (4ac7922 on main).
 - [ ] Check `textReduce`, `textRangeIdentify.js` and the tree view against it; list the differences here.
 - [x] Count paragraphs in the canonical transcriptions; estimate the index size and build time (below).
-- [ ] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build.
+- [x] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build (draft above).
+- [ ] Prototype the build on two or three works; measure the `member` size and facet cost; then the whole corpus.
 - [ ] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
 - [ ] Deploy together with the search: main's 4ac7922 (the word rule in `/texts`) isn't live yet (held
       back 2026-11-29 to go out with the search), and `ephemeral_disk` needs raising (see Measurements).
