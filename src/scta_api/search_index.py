@@ -225,9 +225,19 @@ def build(path: Path, work_ids: list[str] | None = None, log=print) -> dict:
     all_works = works()
     types = specific_types()
     b = Builder(path)
+    failed, empty = {}, []
     for w in work_ids or sorted(all_works):
-        log(b.add_work(w, all_works.get(w, {"title": w}), types))
+        # A work's queries and extraction all run before anything is written, so a failure leaves no rows.
+        try:
+            r = b.add_work(w, all_works.get(w, {"title": w}), types)
+        except Exception as e:  # noqa: BLE001: one work's failure must not stop the others
+            failed[w] = f"{type(e).__name__}: {e}"
+            log({"work": w, "error": failed[w]})
+            continue
+        if r["paragraphs"] == 0:
+            empty.append(w)
+        log(r)
     b.finish()
     return {"seconds": round(time.time() - t, 1), **{k: round(v, 1) for k, v in b.stats.items()},
-            "bytes": path.stat().st_size}
+            "bytes": path.stat().st_size, "failed": failed, "empty": empty}
 

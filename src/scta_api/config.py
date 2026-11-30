@@ -35,3 +35,7 @@ CACHE_SIZE = int(os.environ.get("SCTA_CACHE_SIZE", "4096"))
 # The HTML client (scta-catalogue) that renders catalogue pages for /resource/{id} when a browser asks for
 # text/html. Unset: a minimal built-in page.
 HTML_ORIGIN = os.environ.get("SCTA_HTML_ORIGIN")
+
+# The search index (search_index.py), a SQLite file. Unset: /api/corpus/v1/search answers 503.
+# PROTOTYPE (branch search): built by hand with scripts/build_search_index.py; later each instance builds it.
+SEARCH_INDEX = os.environ.get("SCTA_SEARCH_INDEX")

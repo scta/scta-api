@@ -86,3 +86,26 @@ def test_sort_text_only_within_one_work(db):
     assert [x["id"] for x in r["results"]] == ["p1", "p2", "p3"]
     with pytest.raises(s.QueryError):
         s.search(db, "caritas", sort="text")
+
+
+def test_route(db, tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from scta_api import app as app_module
+    from scta_api import config
+    path = tmp_path / "search.sqlite"
+    db.execute(f"VACUUM INTO '{path}'")
+    c = TestClient(app_module.app)
+    monkeypatch.setattr(config, "SEARCH_INDEX", None)
+    assert c.get("/api/corpus/v1/search?q=caritas").status_code == 503
+    monkeypatch.setattr(config, "SEARCH_INDEX", str(path))
+    r = c.get("/api/corpus/v1/search", params={"q": "caritas", "within": "w1", "facets": "within,author",
+                                               "sort": "text", "context": 1})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["total"] == 3 and j["results"][0]["hits"][0] == {"id": "p1@1-1", "range": "1-1", "before": "",
+                                                               "hit": "Caritas", "after": "augetur"}
+    assert set(j["facets"]) == {"within", "author"}
+    assert c.get("/api/corpus/v1/search", params={"q": "caritas", "within": "nope"}).status_code == 400
+    assert c.get("/api/corpus/v1/search", params={"q": "caritas", "sort": "text"}).status_code == 400
+    assert "/api/corpus/v1/search" in c.get("/api/corpus/v1/openapi.json").json()["paths"]

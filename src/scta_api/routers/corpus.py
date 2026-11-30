@@ -15,7 +15,10 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
-from .. import nav, text, tree
+import sqlite3
+from pathlib import Path
+
+from .. import config, nav, search, text, tree
 from ..resolve import NotFound, resolve
 from ..web import OtherIRI, canonical, origin, require_texts, resource_id
 
@@ -40,6 +43,7 @@ def index(request: Request):
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
         "docs": f"{b}/docs",
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
+        "search": f"{b}/search{{?q,within,workGroup,author,expressionType,sort,limit,offset,context,facets}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
         "views": f"{b}/views (prepared conversions of the TEI, e.g. {b}/views/tree/{{id}})",
         "query form": f"{b}/texts{{?resource,...}} and {b}/nav{{?resource,children}}: resource is an SCTA id or "
@@ -252,3 +256,38 @@ def _navigation(the_id: str, request: Request, children: str) -> dict:
     if vs:
         out["manifestations" if node.type == "expression" else "transcriptions"] = [_entry(v, b) for v in vs]
     return out
+
+
+# --- search (PROTOTYPE, branch search; design: docs/search.md) ---------------------------------------------
+
+
+@router.get("/search")
+def search_texts(
+    q: str = Query(..., description='FTS5 syntax: words (all must occur), "phrases", prefix*, OR, NOT, '
+                                    'NEAR(a b, 5). Words are matched normalized (vel = uel, caelum = celum).'),
+    within: list[str] = Query([], description="A work, or any part of one (repeatable: any of them)."),
+    workGroup: list[str] = Query([], description="A work group, e.g. sententiae (repeatable)."),
+    author: list[str] = Query([], description="An author id, e.g. peter-plaoul (repeatable)."),
+    expressionType: list[str] = Query([], description="A specific expression type, e.g. liber1-distinctio17 "
+                                                       "(repeatable)."),
+    sort: Literal["relevance", "text"] = "relevance",
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    context: int = Query(10, ge=0, le=50, description="Words shown before and after each hit."),
+    facets: str = Query("", description="Comma-separated: author, work, workGroup, expressionType, within "
+                                        "(the parts one level below a single `within`)."),
+):
+    """Full-text search of the canonical paragraphs. Each result is a paragraph with its hits; each hit has a
+    word range, `<pid>@<start>-<end>`, counted by the word rule (1-based, both ends included)."""
+    if not config.SEARCH_INDEX or not Path(config.SEARCH_INDEX).is_file():
+        raise HTTPException(503, "the search index isn't built yet; try again later", headers={"Retry-After": "600"})
+    db = sqlite3.connect(f"file:{config.SEARCH_INDEX}?mode=ro", uri=True)
+    try:
+        return search.search(db, q, {"within": within, "workGroup": workGroup, "author": author,
+                                     "expressionType": expressionType},
+                             sort=sort, limit=limit, offset=offset, context=context,
+                             facets=tuple(f.strip() for f in facets.split(",") if f.strip()))
+    except search.QueryError as e:
+        raise HTTPException(400, str(e)) from None
+    finally:
+        db.close()
