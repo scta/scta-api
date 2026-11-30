@@ -299,7 +299,8 @@ Searches on the full index (local server, second run, all four facets unless not
 So: ordinary searches are fast with every facet, even across all texts. Only searches that match a large part of
 the corpus (a very common word, a one-letter prefix) take seconds, mostly in counting facets. Options, if those
 matter: skip facets above a number of matches (say 150,000) with a note to narrow the search; ask for facets in a
-second request after the results; cache facet answers. A long facet list is a few hundred values at most (475
+second request after the results; cache facet answers. **Decided 2026-11-29: leave them as they are** (rare,
+and not useful searches). A long facet list is a few hundred values at most (475
 sections, 235 works), which the facet UI (top 8, Show all with a filter box) handles.
 
 ## To do
