@@ -38,6 +38,14 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   (`web.resource_id`, `web.canonical`).
 - **`SCTA_APIS`** (comma-separated, default all) chooses which routers a deployment serves, so an API can
   later run as its own Nomad job from the same image. `app.py` refuses unknown names.
+- **Docs** (`apidocs.py`): each API has its own OpenAPI schema and Swagger page under its prefix,
+  `/api/<name>/<version>/docs` and `/openapi.json` (the version is in the path because the docs describe that
+  version; under the prefix, they move with the API if it's split into its own job). `/api/docs` is an HTML index
+  of all of them, scta-interpretation's `/api/interpretation/v1/docs` included. No app-wide schema. A new API
+  gets an entry in `apidocs.APIS`.
+- **Triplestore down → 503** (`sparql.Unavailable`, handled in `app.py`): unreachable, timed out, 5xx, or 404
+  (what Fuseki answers while the nightly build swaps its dataset). 503 with `Retry-After: 120`; never cached.
+  A 400 (malformed query) is a bug here and stays a 500.
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
   origin (`X-Forwarded-Proto/Host`, or `SCTA_PUBLIC_ORIGIN`).
 
@@ -58,7 +66,7 @@ Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
-.venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/docs
+.venv/bin/uvicorn scta_api.app:app --reload --port 8010    # then http://localhost:8010/api/docs (index of the APIs' docs)
 ```
 
 ## Container

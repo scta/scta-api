@@ -12,10 +12,11 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import config, sparql, texts_sync
+from . import apidocs, config, sparql, texts_sync
 from .routers import corpus, iiif, legacy, oai, resource
 from .web import origin
 
@@ -49,14 +50,26 @@ async def lifespan(app: FastAPI):
     yield
 
 
-# The interactive docs live under /api/, not at FastAPI's default /docs: on scta.info, /docs belongs to scta-docs.
-app = FastAPI(title="scta-api", lifespan=lifespan,
-              docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+# No app-wide docs: each API has its own at /api/<name>/<version>/docs, and /api/docs lists them (apidocs.py).
+# (FastAPI's default /docs would also clash with scta-docs on scta.info.)
+app = FastAPI(title="scta-api", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"],
                    expose_headers=["Link", "Content-Location"])
 # gzip for clients that accept it (responses over 1 KB). The JSON views and whole-work texts shrink ~7-10x;
 # measured 2026-11-28, uncompressed responses made the tree view finish later than eXist despite starting sooner.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+@app.exception_handler(sparql.Unavailable)
+def sparql_unavailable(request: Request, exc: sparql.Unavailable):
+    # Mostly the minutes after the nightly scta-rdf build while Fuseki's dataset is swapped (it answers 404).
+    _log.warning("SPARQL unavailable: %s (%s)", exc, request.url.path)
+    return JSONResponse({"detail": "the SCTA triplestore is unavailable for a moment (e.g. while the nightly "
+                                   "build is loaded); try again in a few minutes"},
+                        status_code=503, headers={"Retry-After": "120"})
+
+
+apidocs.install(app, config.APIS)  # before the routers, so no router path can shadow a docs path
 for name in config.APIS:
     routers = ROUTERS[name]
     for r in routers if isinstance(routers, tuple) else (routers,):

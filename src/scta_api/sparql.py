@@ -13,6 +13,12 @@ class NotFound(Exception):
     """No such SCTA resource (or an id that can't be one)."""
 
 
+class Unavailable(Exception):
+    """The triplestore can't answer right now: unreachable, timed out, an error status, or 404 while the nightly
+    build swaps the Fuseki dataset. app.py answers 503 with Retry-After (a client error worth retrying, not
+    this app's fault). A 400 (a malformed query) is a bug here and stays a 500."""
+
+
 BAD_ID_CHARS = frozenset("'" + '<>"{}|^`\\ \t\n\r')  # ' too: some queries quote an id as a literal
 
 
@@ -36,12 +42,17 @@ def select(query: str) -> list[dict[str, str]]:
 
 
 def _select(query: str) -> tuple[dict[str, str], ...]:
-    r = httpx.get(
-        config.SPARQL_URL,
-        params={"query": query},
-        headers={"Accept": "application/sparql-results+json"},
-        timeout=60,
-    )
+    try:
+        r = httpx.get(
+            config.SPARQL_URL,
+            params={"query": query},
+            headers={"Accept": "application/sparql-results+json"},
+            timeout=60,
+        )
+    except httpx.TransportError as e:  # connection refused, DNS, timeouts
+        raise Unavailable(f"{type(e).__name__}: {e}") from None
+    if r.status_code == 404 or r.status_code >= 500:
+        raise Unavailable(f"the SPARQL endpoint answered {r.status_code}")
     r.raise_for_status()
     rows = r.json()["results"]["bindings"]
     # blank nodes as "_:b0" (the N-Triples form, and what scta-site's Ruby RDF library wrote), not bare "b0"

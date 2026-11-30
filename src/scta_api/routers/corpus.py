@@ -38,6 +38,7 @@ def index(request: Request):
         "description": "The text of any SCTA resource (work, collection, item, division, paragraph; expression, "
                        "manifestation or transcription), by its SCTA id. An expression means its canonical "
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
+        "docs": f"{b}/docs",
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
         "views": f"{b}/views (prepared conversions of the TEI, e.g. {b}/views/tree/{{id}})",

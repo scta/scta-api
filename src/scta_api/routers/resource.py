@@ -121,6 +121,7 @@ def index(request: Request):
         "description": "What the SCTA graph says about one resource: every triple with the resource as subject, "
                        "plus the title, order numbers and author of each resource it links to (view=concise: "
                        "the resource's own triples only). Incoming links are listed separately.",
+        "docs": f"{b}/docs",
         "resources": f"{b}/resources/{{id}}{{?format,view}}",
         "resources (query form)": f"{b}/resources{{?resource,format,view}} (resource: an SCTA id or full IRI)",
         "views": list(VIEWS),
