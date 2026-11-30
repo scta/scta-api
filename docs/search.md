@@ -112,4 +112,6 @@ remove_diacritics 2`, text stored in a plain table, FTS5 as an external-content 
 - [x] Count paragraphs in the canonical transcriptions; estimate the index size and build time (below).
 - [ ] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build.
 - [ ] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
+- [ ] Deploy together with the search: main's 4ac7922 (the word rule in `/texts`) isn't live yet (held
+      back 2026-11-29 to go out with the search), and `ephemeral_disk` needs raising (see Measurements).
 - [ ] Search4 in lbp-components: a new web component on this API (after the API is done).
