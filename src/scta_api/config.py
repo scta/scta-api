@@ -35,3 +35,10 @@ CACHE_SIZE = int(os.environ.get("SCTA_CACHE_SIZE", "4096"))
 # The HTML client (scta-catalogue) that renders catalogue pages for /resource/{id} when a browser asks for
 # text/html. Unset: a minimal built-in page.
 HTML_ORIGIN = os.environ.get("SCTA_HTML_ORIGIN")
+
+# The search index (search_index.py), a SQLite file. With the texts sync on (deployment) each instance builds it
+# itself (search_build.py), by default next to the texts folder; locally, build one with
+# scripts/build_search_index.py and set SCTA_SEARCH_INDEX. Unset and not built: /api/corpus/v1/search answers 503.
+SEARCH_INDEX = os.environ.get("SCTA_SEARCH_INDEX") or (str(TEXTS_DIR.parent / "search.sqlite") if TEXTS_SYNC == "github"
+                                                        else None)
+SEARCH_BUILD_AT = os.environ.get("SCTA_SEARCH_BUILD_AT", "05:15")  # daily, in CACHE_TZ, plus 0-29 min per instance
