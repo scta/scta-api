@@ -9,8 +9,8 @@ Turned on with the texts sync (`SCTA_TEXTS_SYNC=github`, deployment); the index 
 - **How:** in a separate process (`python -m scta_api.search_index`), at low priority, so the build's CPU work
   (parsing every TEI file) doesn't hold up requests the way a thread would (the GIL). It writes a new file and
   renames it over the old one only when complete: requests always read a whole index, and a failed build (e.g.
-  Fuseki down during the nightly swap) leaves the previous one serving. About 45 minutes for the whole corpus on a
-  Mac (2026-11-29); memory about 0.5 GB at the peak.
+  Fuseki down during the nightly swap) leaves the previous one serving. About 9 minutes for the whole corpus on the
+  cluster (2026-11-29; 45 on a Mac against the public SPARQL endpoint); memory about 0.5 GB at the peak.
 - **State** in /health (`search`), checked by scta-nomad's `scripts/api-health.sh`.
 """
 

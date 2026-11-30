@@ -227,6 +227,14 @@ GET /api/corpus/v1/search?q=potentia absoluta&author=peter-plaoul&within=pp-deFi
   dinkelsbuhllectura 869, olivicommentary 767, plaoulreportatio 670, plaoulcommentary 235, ...).
   `isMemberOf` is complete, and the index uses only that.
 
+## Deployed (2026-11-29)
+
+Image `067e05a`, live 22:24. Both instances built their first index at once, right after the texts download:
+**about 8.5 minutes each** (502 s and 520 s; the Mac took 45 minutes, mostly waiting on the public SPARQL
+endpoint), 794,287 paragraphs, 399 works (`capreolusdefensiones` fails, as locally). Memory about 0.45 GB per
+instance during the build. Checked live: `"potentia absoluta"` 922 paragraphs (46 authors, 543 questions in the
+facets); question titles "utrum deus possit" 142.
+
 ## Question titles (2026-11-29)
 
 The graph's `questionTitle` (64,248 values) is on questions (items: "De spe secundum quod est virtus") and articles
@@ -328,4 +336,5 @@ sections, 235 works), which the facet UI (top 8, Show all with a filter box) han
 - [x] Deploy together with the search (2026-11-29 22:24, image `067e05a`, with the word rule in `/texts`);
       `ephemeral_disk` 5000 MB, `memory_max` 2048 MB (scta-nomad `jobs/scta-api.nomad`). Each instance builds its own
       index (`search_build.py`); `scripts/api-health.sh` checks it.
-- [ ] Search4 in lbp-components: a new web component on this API (after the API is done).
+- [x] Search4 in lbp-components (branch `search4`): uses the API on scta.info; in the Window in place of Search3
+      (commented out).
