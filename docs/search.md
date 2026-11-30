@@ -215,14 +215,49 @@ GET /api/corpus/v1/search?q=potentia absoluta&author=peter-plaoul&within=pp-deFi
 }
 ```
 
-### Open points in this design
+### Settled in this design (2026-11-29)
 
-- Expression types: index the generic ones (`division`, `paragraph`) too, or only types that help as a
-  filter? Proposal: all, and let the facet list show the useful ones first (by count).
-- Text order across several works: by work title? Proposal: `sort=text` only when the search is
-  within one work; otherwise 400.
-- The 182 broken `isPartOf` chains in plaoulcommentary (and others?) are a data problem to report to
-  scta-rdf, though the index doesn't depend on them.
+- **Only specific expression types** are indexed: a type the graph declares (`a scta:expressionType`)
+  that no other type uses as its category. That leaves out the categories (`distinctio`, `liber`,
+  `prologus`) and the generic types on structures (`quaestio`, `lectio`, `division`, `paragraph`: not
+  declared). Generic types aren't well used.
+- **`sort=text` only within one work**; otherwise 400.
+- **The broken `isPartOf` chains** come from `<div>`s without an `xml:id` (early texts): the parent is
+  written as the empty id `http://scta.info/resource/` (graciliscommentary 992 resources,
+  dinkelsbuhllectura 869, olivicommentary 767, plaoulreportatio 670, plaoulcommentary 235, ...).
+  `isMemberOf` is complete, and the index uses only that.
+
+## Prototype (2026-11-29)
+
+`src/scta_api/search_index.py` (build), `src/scta_api/search.py` (search), `tests/test_search.py`.
+Not wired to a route yet. Built on three works (local clones, live SPARQL):
+
+| Work | Paragraphs | Not in the graph | `member` rows | SPARQL | Extraction |
+| --- | --- | --- | --- | --- | --- |
+| plaoulcommentary | 4,531 | 1 | 39,277 | 9.1 s | 2.3 s |
+| aquinasscriptum | 22,284 | 0 | 233,813 | 18.5 s | 5.5 s |
+| bible | 35,271 | 0 | 211,626 | 8.9 s | 3.3 s |
+
+- 62,086 paragraphs, 2.4 million words, 7.8 `member` rows per paragraph; 190 expression types,
+  7,832 structures. Built in 56 s (SPARQL 36 s, extraction 11 s, inserts and indexes 3 s).
+- **File 40 MB:** text 19.4 MB, FTS index 7.2 MB, `member` and its index 9.8 MB, the rest 3 MB. Scaled to the
+  corpus (63.8 million words, 770,000 paragraphs): about 0.85–1 GB.
+- **Searches:** a word, a phrase, `NEAR`, with filters and five facets: 2–27 ms. `potent*` by one author:
+  4 ms (it was 4 s with the filter inside the FTS query; now FTS5 runs first and each filter is an
+  `EXISTS` on `member`). `sort=text` within a work: 6 ms. Worst case seen: `e*` (58,371 paragraphs) with four
+  facets, 324 ms; on the whole corpus a very broad search with facets could take seconds. Watch it; if
+  needed, skip facets above a number of matches, or cache them.
+- **Word ranges checked:** for `"potentia absoluta"` every hit's range picks exactly those two words out of
+  the paragraph's words. `uel` finds `vel`; `liber1-distinctio17` finds Aquinas's and Plaoul's
+  distinction 17 (201 paragraphs for `caritas`); the subdivision facet under `aquinasscriptum` gives its four
+  books.
+
+Data problems seen (the graph, not the index):
+
+- bible's author (`loc:relators/AUT`) is `http://localhost:3030/ds/data?graph=...bible.rdf`, a broken
+  IRI; it shows up as an author facet.
+- Author ids are irregular (`Aquinas`, `peter-plaoul`): fine for filtering, but clients need the list
+  from the facets (or `/nav`), not guesses.
 
 ## To do
 
@@ -231,7 +266,8 @@ GET /api/corpus/v1/search?q=potentia absoluta&author=peter-plaoul&within=pp-deFi
 - [ ] Check `textReduce`, `textRangeIdentify.js` and the tree view against it; list the differences here.
 - [x] Count paragraphs in the canonical transcriptions; estimate the index size and build time (below).
 - [x] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build (draft above).
-- [ ] Prototype the build on two or three works; measure the `member` size and facet cost; then the whole corpus.
+- [x] Prototype the build on two or three works; measure the `member` size and facet cost (above).
+- [ ] Build the whole corpus locally: real size, build time, the slowest searches with facets.
 - [ ] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
 - [ ] Deploy together with the search: main's 4ac7922 (the word rule in `/texts`) isn't live yet (held
       back 2026-11-29 to go out with the search), and `ephemeral_disk` needs raising (see Measurements).

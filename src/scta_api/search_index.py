@@ -1,0 +1,233 @@
+"""Building the search index: one SQLite file with the canonical paragraphs, their metadata and an FTS5 index.
+
+PROTOTYPE (branch `search`): design in docs/search.md, "Index design".
+
+- Text: the corpus API's `plain` profile with punctuation stripped (`text.units`, the same code as `/texts`),
+  so a paragraph's `words` is exactly its list of words under the word rule (docs/api-design.md).
+- Metadata from the graph, per work, at build time: each paragraph's `isMemberOf` (every structure above it,
+  the work included), its `totalOrderNumber`, the structures' titles and levels and their *specific*
+  expression types (see `specific_types`), and, globally, the works' titles, authors and work groups.
+- Tables: `term` (every id, once), `para` (one row per paragraph), `member` (what each paragraph can be
+  filtered and counted by), `fts` (contentless FTS5 over the normalized words).
+"""
+
+import sqlite3
+import time
+import unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+from . import sparql, text
+from .resolve import resolve
+
+P = "http://scta.info/property/"
+R = sparql.SCTA
+DC = "http://purl.org/dc/elements/1.1/"
+DCT = "http://purl.org/dc/terms/"
+AUT = "http://www.loc.gov/loc.terms/relators/AUT"
+
+SCHEMA = """
+CREATE TABLE term (key INTEGER PRIMARY KEY, kind TEXT NOT NULL, id TEXT NOT NULL, title TEXT, level INTEGER,
+                   UNIQUE (kind, id));
+CREATE TABLE para (rowid INTEGER PRIMARY KEY, id TEXT NOT NULL, work INTEGER NOT NULL, item INTEGER,
+                   ord INTEGER, words TEXT NOT NULL, stable INTEGER NOT NULL);
+CREATE TABLE work_author (work INTEGER, author INTEGER, PRIMARY KEY (work, author)) WITHOUT ROWID;
+CREATE TABLE member (key INTEGER NOT NULL, para INTEGER NOT NULL, PRIMARY KEY (key, para)) WITHOUT ROWID;
+CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
+CREATE VIRTUAL TABLE fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
+"""
+INDEXES = """
+CREATE UNIQUE INDEX para_id ON para (id);
+CREATE INDEX para_order ON para (work, ord);
+CREATE INDEX member_para ON member (para, key);
+"""
+
+
+# --- normalization (shared with search.py) ------------------------------------------------------------
+
+_LIGATURES = str.maketrans({"æ": "e", "œ": "e", "j": "i", "v": "u"})
+
+
+def normalize(word: str) -> str:
+    """The form a word is searched by: lower case, no diacritics (ę -> e), æ/ae/œ -> e, j -> i, v -> u.
+    One word in, one word out, so normalizing never changes the word count."""
+    w = unicodedata.normalize("NFKD", word.lower())
+    w = "".join(c for c in w if not unicodedata.combining(c))
+    return w.replace("ae", "e").translate(_LIGATURES)
+
+
+# --- graph queries ------------------------------------------------------------------------------------
+
+
+def _sid(uri: str) -> str:
+    return sparql.short_id(uri)
+
+
+def specific_types() -> dict[str, dict]:
+    """Expression types worth filtering by: {id: {"title", "parents"}}. A type counts if the graph declares it
+    (`a scta:expressionType`) and no other type uses it as its own type: that leaves out the categories
+    (distinctio, liber, prologus); the generic types on structures (quaestio, lectio, division, paragraph)
+    aren't declared at all. `parents`: the types above it (`dct:isPartOf`), e.g. liber1-distinctio17 -> liber1."""
+    rows = sparql.select(f"""SELECT ?t ?title ?parent ?cat WHERE {{ ?t a <{R}expressionType> .
+      OPTIONAL {{ ?t <{DC}title> ?title }} OPTIONAL {{ ?t <{DCT}isPartOf> ?parent }}
+      OPTIONAL {{ ?t <{P}expressionType> ?cat }} }}""")
+    categories = {_sid(r["cat"]) for r in rows if "cat" in r}
+    types: dict[str, dict] = {}
+    for r in rows:
+        t = _sid(r["t"])
+        if t in categories:
+            continue
+        e = types.setdefault(t, {"title": r.get("title", t), "parents": set()})
+        if "parent" in r:
+            e["parents"].add(_sid(r["parent"]))
+    return types
+
+
+def works() -> dict[str, dict]:
+    """{work id: {"title", "authors": {id: name}, "groups": {id: title}}} for every work in a work group."""
+    out: dict[str, dict] = {}
+    for r in sparql.select(f"""SELECT ?w ?wt ?g ?gt WHERE {{ ?g a <{R}workGroup> ; <{P}hasExpression> ?w .
+          OPTIONAL {{ ?w <{DC}title> ?wt }} OPTIONAL {{ ?g <{DC}title> ?gt }} }}"""):
+        w = out.setdefault(_sid(r["w"]), {"title": r.get("wt", ""), "authors": {}, "groups": {}})
+        w["groups"][_sid(r["g"])] = r.get("gt", "")
+    for r in sparql.select(f"""SELECT ?w ?a ?at WHERE {{ ?g a <{R}workGroup> ; <{P}hasExpression> ?w .
+          ?w <{AUT}> ?a . OPTIONAL {{ ?a <{DC}title> ?at }} }}"""):
+        out[_sid(r["w"])]["authors"][_sid(r["a"])] = r.get("at", _sid(r["a"]))
+    return out
+
+
+def work_graph(work: str) -> tuple[dict, dict, dict]:
+    """For one work: paragraph -> its ancestors (isMemberOf), paragraph -> totalOrderNumber,
+    structure -> {"title", "level", "types"}."""
+    w = sparql.iri(work)
+    members: dict[str, set] = defaultdict(set)
+    for r in sparql.select(f"""SELECT ?p ?a WHERE {{ ?p <{P}isPartOfTopLevelExpression> {w} ;
+          <{P}structureType> <{R}structureBlock> ; <{P}isMemberOf> ?a }}"""):
+        members[_sid(r["p"])].add(_sid(r["a"]))
+    order = {}
+    for r in sparql.select(f"""SELECT ?p ?o WHERE {{ ?p <{P}isPartOfTopLevelExpression> {w} ;
+          <{P}structureType> <{R}structureBlock> ; <{P}totalOrderNumber> ?o }}"""):
+        if r["o"].isdigit():
+            order[_sid(r["p"])] = int(r["o"])
+    structures: dict[str, dict] = {}
+    for r in sparql.select(f"""SELECT ?x ?title ?level ?t WHERE {{ ?x <{P}isPartOfTopLevelExpression> {w} ;
+          <{P}structureType> ?st FILTER (?st != <{R}structureBlock> && ?st != <{R}structureElement>)
+          OPTIONAL {{ ?x <{DC}title> ?title }} OPTIONAL {{ ?x <{P}level> ?level }}
+          OPTIONAL {{ ?x <{P}expressionType> ?t }} }}"""):
+        s = structures.setdefault(_sid(r["x"]), {"title": r.get("title", ""), "level": None, "types": set()})
+        if r.get("level", "").isdigit():
+            s["level"] = int(r["level"])
+        if "t" in r:
+            s["types"].add(_sid(r["t"]))
+    return members, order, structures
+
+
+# --- building -------------------------------------------------------------------------------------------
+
+
+class Builder:
+    def __init__(self, path: Path):
+        self.path = path
+        if path.exists():
+            path.unlink()
+        self.db = sqlite3.connect(path)
+        self.db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;" + SCHEMA)
+        self.keys: dict[tuple[str, str], int] = {}
+        self.stats = defaultdict(float)
+
+    def key(self, kind: str, the_id: str, title: str | None = None, level: int | None = None) -> int:
+        k = self.keys.get((kind, the_id))
+        if k is None:
+            k = self.db.execute("INSERT INTO term (kind, id, title, level) VALUES (?, ?, ?, ?)",
+                                (kind, the_id, title, level)).lastrowid
+            self.keys[(kind, the_id)] = k
+        return k
+
+    def add_work(self, work: str, info: dict, types: dict[str, dict]) -> dict:
+        t0 = time.time()
+        members, order, structures = work_graph(work)
+        t1 = time.time()
+        res = resolve(work)
+        units = text.units(res, text.TextOptions(punctuation=False)).units
+        t2 = time.time()
+
+        wkey = self.key("work", work, info.get("title"), 1)
+        for a, name in info.get("authors", {}).items():
+            self.db.execute("INSERT OR IGNORE INTO work_author VALUES (?, ?)", (wkey, self.key("author", a, name)))
+        fixed = [wkey] + [self.key("workGroup", g, t) for g, t in info.get("groups", {}).items()] \
+                       + [self.key("author", a, n) for a, n in info.get("authors", {}).items()]
+
+        def type_keys(type_ids: set[str]) -> set[int]:
+            out, todo = set(), [t for t in type_ids if t in types]
+            while todo:  # each specific type with the types above it
+                t = todo.pop()
+                k = self.key("expressionType", t, types[t]["title"])
+                if k not in out:
+                    out.add(k)
+                    todo.extend(p for p in types[t]["parents"] if p in types)
+            return out
+
+        # ancestors of an item, for paragraphs the graph doesn't know (taken from a known paragraph of the item)
+        item_ancestors: dict[str, set] = {}
+        for u in units:
+            if u.id in members:
+                item_ancestors.setdefault(u.item, {a for a in members[u.id]
+                                                   if (structures.get(a, {}).get("level") or 99)
+                                                   <= (structures.get(u.item, {}).get("level") or 0)})
+        known = unknown = 0
+        rows, fts, member = [], [], []
+        for u in units:
+            if not u.text:
+                continue
+            ancestors = members.get(u.id)
+            if ancestors:
+                known += 1
+            else:
+                unknown += 1
+                ancestors = item_ancestors.get(u.item, set()) | {u.item, work}
+            keys = set(fixed)
+            for a in ancestors:
+                if a == work:
+                    continue
+                s = structures.get(a, {})
+                keys.add(self.key("structure", a, s.get("title"), s.get("level")))
+                keys |= type_keys(s.get("types", set()))
+            ikey = self.key("structure", u.item, structures.get(u.item, {}).get("title"),
+                            structures.get(u.item, {}).get("level"))
+            words = u.text
+            rowid = self.db.execute(
+                "INSERT INTO para (id, work, item, ord, words, stable) VALUES (?, ?, ?, ?, ?, ?)",
+                (u.id, wkey, ikey, order.get(u.id), words, 0 if u.tmp_id else 1)).lastrowid
+            fts.append((rowid, " ".join(normalize(w) for w in words.split())))
+            member.extend((k, rowid) for k in keys)
+        self.db.executemany("INSERT INTO fts (rowid, norm) VALUES (?, ?)", fts)
+        self.db.executemany("INSERT OR IGNORE INTO member VALUES (?, ?)", member)
+        t3 = time.time()
+        self.stats["sparql"] += t1 - t0
+        self.stats["extract"] += t2 - t1
+        self.stats["insert"] += t3 - t2
+        return {"work": work, "paragraphs": known + unknown, "not_in_graph": unknown,
+                "member_rows": len(member), "sparql_s": round(t1 - t0, 1), "extract_s": round(t2 - t1, 1)}
+
+    def finish(self) -> None:
+        t = time.time()
+        self.db.executescript(INDEXES)
+        self.db.execute("INSERT INTO fts (fts) VALUES ('optimize')")
+        self.db.execute("INSERT INTO meta VALUES ('built', datetime('now'))")
+        self.db.commit()
+        self.db.execute("VACUUM")
+        self.db.close()
+        self.stats["finish"] += time.time() - t
+
+
+def build(path: Path, work_ids: list[str] | None = None, log=print) -> dict:
+    t = time.time()
+    all_works = works()
+    types = specific_types()
+    b = Builder(path)
+    for w in work_ids or sorted(all_works):
+        log(b.add_work(w, all_works.get(w, {"title": w}), types))
+    b.finish()
+    return {"seconds": round(time.time() - t, 1), **{k: round(v, 1) for k, v in b.stats.items()},
+            "bytes": path.stat().st_size}
+

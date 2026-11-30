@@ -1,0 +1,179 @@
+"""Searching the index built by search_index.py: FTS5 finds the paragraphs, Python finds the words.
+
+PROTOTYPE (branch `search`): design in docs/search.md.
+
+- The query is FTS5 syntax: words (all must occur), "phrases", prefix*, OR, NOT, NEAR(a b, 5), parentheses.
+  Its words are normalized like the index (`search_index.normalize`); operators are left alone.
+- Filters: "the paragraph is a member of X". `within` (a work or any structure in one), `workGroup`, `author`,
+  `expressionType`. Several values of one filter: any of them; different filters: all of them.
+- Each result is one paragraph with its hits: word ranges (`<pid>@<start>-<end>`, 1-based, both ends
+  included, counted by the word rule) and a snippet of `context` words on each side.
+"""
+
+import re
+import sqlite3
+from dataclasses import dataclass, field
+
+from .search_index import normalize
+
+FILTERS = {"within": ("work", "structure"), "workGroup": ("workGroup",), "author": ("author",),
+           "expressionType": ("expressionType",)}
+FACETS = ("author", "work", "workGroup", "expressionType", "within")
+MAX_HITS = 20  # hits listed per paragraph (the count is always complete)
+
+
+class QueryError(ValueError):
+    """The query or a parameter can't be used (answered with 400)."""
+
+
+# --- the query ------------------------------------------------------------------------------------------
+
+_TOKEN = re.compile(r'"[^"]*"|\(|\)|,|\bNEAR\b|\bAND\b|\bOR\b|\bNOT\b|[^\s"(),]+')
+_OPERATORS = {"AND", "OR", "NOT", "NEAR", "(", ")", ","}
+_WORDS = re.compile(r"[\w§]+")
+
+
+@dataclass
+class Query:
+    fts: str                                        # what goes to FTS5
+    terms: list[tuple[list[str], bool]] = field(default_factory=list)  # (normalized words, prefix) to find
+
+
+def parse(q: str) -> Query:
+    """Normalize the words of an FTS5 query and list the terms (words, phrases, prefixes) to highlight.
+    Terms after NOT aren't highlighted."""
+    out, terms, negate = [], [], False
+    for tok in _TOKEN.findall(q):
+        if tok in _OPERATORS:
+            out.append(tok)
+            negate = tok == "NOT" or (negate and tok in ("(",))
+            continue
+        if tok.isdigit() and out and out[-1] == ",":  # the distance in NEAR(a b, 5)
+            out.append(tok)
+            continue
+        quoted = tok.startswith('"')
+        prefix = tok.endswith("*") and not quoted
+        words = [normalize(w) for w in _WORDS.findall(tok)]
+        if not words:
+            continue
+        out.append(('"' + " ".join(words) + '"') if quoted or len(words) > 1 else words[0] + ("*" if prefix else ""))
+        if not negate:
+            terms.append((words, prefix))
+        if tok != "(":
+            negate = False
+    if not terms:
+        raise QueryError("q has no words to search for")
+    return Query(" ".join(out), terms)
+
+
+def ranges(words: list[str], terms: list[tuple[list[str], bool]]) -> list[tuple[int, int]]:
+    """Where the terms occur in a paragraph's words: [(start, end)], 1-based, both ends included, in order."""
+    norm = [normalize(w) for w in words]
+    found = set()
+    for tw, prefix in terms:
+        n = len(tw)
+        for i in range(len(norm) - n + 1):
+            if all(norm[i + j] == tw[j] for j in range(n - 1)) and \
+                    (norm[i + n - 1].startswith(tw[-1]) if prefix else norm[i + n - 1] == tw[-1]):
+                found.add((i + 1, i + n))
+    return sorted(found)
+
+
+# --- searching ----------------------------------------------------------------------------------------
+
+
+def _keys(db, name: str, values: list[str]) -> list[int]:
+    kinds = FILTERS[name]
+    marks = ",".join("?" * len(kinds))
+    keys = []
+    for v in values:
+        row = db.execute(f"SELECT key FROM term WHERE id = ? AND kind IN ({marks})", (v, *kinds)).fetchone()
+        if row is None:
+            raise QueryError(f"{name}={v}: not in the search index")
+        keys.append(row[0])
+    return keys
+
+
+def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None = None, sort: str = "relevance",
+           limit: int = 20, offset: int = 0, context: int = 10, facets: tuple[str, ...] = ()) -> dict:
+    query = parse(q)
+    filters = {k: v for k, v in (filters or {}).items() if v}
+    # FTS5 first (materialized), then each filter as an EXISTS on member (para, key): a filter inside the FTS
+    # query (rowid IN (...)) made SQLite pick a slow plan (4 s for potent* by one author; 2026-11-29).
+    conds, fargs = [], []
+    within_keys = []
+    for name, values in filters.items():
+        if name not in FILTERS:
+            raise QueryError(f"unknown filter {name}")
+        keys = _keys(db, name, values)
+        if name == "within":
+            within_keys = keys
+        conds.append(f"EXISTS (SELECT 1 FROM member WHERE para = f.rowid AND key IN ({','.join('?' * len(keys))}))")
+        fargs += keys
+    matches = ("SELECT f.rowid AS rowid, f.rank AS rank FROM "
+               "(SELECT rowid, rank FROM fts WHERE fts MATCH ?) f" + (" WHERE " + " AND ".join(conds) if conds else ""))
+    args = [query.fts] + fargs
+
+    if sort == "relevance":
+        order = "m.rank"
+    elif sort == "text":
+        works = db.execute(f"SELECT count(DISTINCT p.work) FROM ({matches}) m JOIN para p ON p.rowid = m.rowid",
+                           args).fetchone()[0]
+        if works > 1:
+            raise QueryError("sort=text needs a search within one work (within=<a work or a part of one>)")
+        order = "p.ord, p.rowid"
+    else:
+        raise QueryError("sort: relevance or text")
+
+    try:
+        total = db.execute(f"SELECT count(*) FROM ({matches})", args).fetchone()[0]
+        page = db.execute(f"""SELECT p.id, p.words, p.stable, w.id, w.title, i.id, i.title, p.work
+            FROM ({matches}) m JOIN para p ON p.rowid = m.rowid
+            JOIN term w ON w.key = p.work LEFT JOIN term i ON i.key = p.item
+            ORDER BY {order} LIMIT ? OFFSET ?""", args + [limit, offset]).fetchall()
+    except sqlite3.OperationalError as e:
+        raise QueryError(f"q: {e}") from None
+
+    authors = {}
+    results = []
+    for pid, words, stable, wid, wtitle, iid, ititle, wkey in page:
+        if wkey not in authors:
+            authors[wkey] = [{"id": a, "title": t} for a, t in db.execute(
+                "SELECT t.id, t.title FROM work_author wa JOIN term t ON t.key = wa.author WHERE wa.work = ?",
+                (wkey,))]
+        ws = words.split()
+        found = ranges(ws, query.terms)
+        hits = [{"id": f"{pid}@{s}-{e}", "range": f"{s}-{e}",
+                 "before": " ".join(ws[max(0, s - 1 - context):s - 1]),
+                 "hit": " ".join(ws[s - 1:e]),
+                 "after": " ".join(ws[e:e + context])} for s, e in found[:MAX_HITS]]
+        r = {"id": pid, "work": {"id": wid, "title": wtitle}, "author": authors[wkey],
+             "item": {"id": iid, "title": ititle}, "hitCount": len(found), "hits": hits}
+        if not stable:
+            r["stable"] = False  # a tmp: id: its word ranges aren't stable ids
+        results.append(r)
+
+    out = {"query": {"q": q, "filters": filters, "sort": sort, "limit": limit, "offset": offset},
+           "total": total, "results": results}
+    if facets:
+        out["facets"] = _facets(db, matches, args, facets, within_keys)
+    return out
+
+
+def _facets(db, matches: str, args: list, names: tuple[str, ...], within_keys: list[int], top: int = 25) -> dict:
+    out = {}
+    for name in names:
+        if name not in FACETS:
+            raise QueryError(f"unknown facet {name}; use {', '.join(FACETS)}")
+        if name == "within":
+            if len(within_keys) != 1:
+                continue  # the parts one level down make sense only below one chosen work or structure
+            level = db.execute("SELECT level FROM term WHERE key = ?", within_keys).fetchone()[0] or 0
+            cond, cargs = "t.kind = 'structure' AND t.level = ?", [level + 1]
+        else:
+            cond, cargs = "t.kind = ?", [name]
+        rows = db.execute(f"""SELECT t.id, t.title, count(*) c FROM ({matches}) m
+            JOIN member mb ON mb.para = m.rowid JOIN term t ON t.key = mb.key
+            WHERE {cond} GROUP BY t.key ORDER BY c DESC LIMIT ?""", args + cargs + [top]).fetchall()
+        out[name] = [{"id": i, "title": t, "count": c} for i, t, c in rows]
+    return out
