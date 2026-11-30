@@ -5,7 +5,7 @@ PROTOTYPE (branch `search`): design in docs/search.md, "Index design".
 - Text: the corpus API's `plain` profile with punctuation stripped (`text.units`, the same code as `/texts`),
   so a paragraph's `words` is exactly its list of words under the word rule (docs/api-design.md).
 - Metadata from the graph, per work, at build time: each paragraph's `isMemberOf` (every structure above it,
-  the work included), its `totalOrderNumber`, the structures' titles and levels and their *specific*
+  the work included), the structures' titles and levels and their *specific*
   expression types (see `specific_types`), and, globally, the works' titles, authors and work groups.
 - Tables: `term` (every id, once), `para` (one row per paragraph), `member` (what each paragraph can be
   filtered and counted by), `fts` (contentless FTS5 over the normalized words).
@@ -96,19 +96,14 @@ def works() -> dict[str, dict]:
     return out
 
 
-def work_graph(work: str) -> tuple[dict, dict, dict]:
-    """For one work: paragraph -> its ancestors (isMemberOf), paragraph -> totalOrderNumber,
-    structure -> {"title", "level", "types"}."""
+def work_graph(work: str) -> tuple[dict, dict]:
+    """For one work: paragraph -> its ancestors (isMemberOf), structure -> {"title", "level", "types"}.
+    (Not `totalOrderNumber`: it restarts at 1 in every item. Text order is the order of extraction.)"""
     w = sparql.iri(work)
     members: dict[str, set] = defaultdict(set)
     for r in sparql.select(f"""SELECT ?p ?a WHERE {{ ?p <{P}isPartOfTopLevelExpression> {w} ;
           <{P}structureType> <{R}structureBlock> ; <{P}isMemberOf> ?a }}"""):
         members[_sid(r["p"])].add(_sid(r["a"]))
-    order = {}
-    for r in sparql.select(f"""SELECT ?p ?o WHERE {{ ?p <{P}isPartOfTopLevelExpression> {w} ;
-          <{P}structureType> <{R}structureBlock> ; <{P}totalOrderNumber> ?o }}"""):
-        if r["o"].isdigit():
-            order[_sid(r["p"])] = int(r["o"])
     structures: dict[str, dict] = {}
     for r in sparql.select(f"""SELECT ?x ?title ?level ?t WHERE {{ ?x <{P}isPartOfTopLevelExpression> {w} ;
           <{P}structureType> ?st FILTER (?st != <{R}structureBlock> && ?st != <{R}structureElement>)
@@ -119,7 +114,7 @@ def work_graph(work: str) -> tuple[dict, dict, dict]:
             s["level"] = int(r["level"])
         if "t" in r:
             s["types"].add(_sid(r["t"]))
-    return members, order, structures
+    return members, structures
 
 
 # --- building -------------------------------------------------------------------------------------------
@@ -145,7 +140,7 @@ class Builder:
 
     def add_work(self, work: str, info: dict, types: dict[str, dict]) -> dict:
         t0 = time.time()
-        members, order, structures = work_graph(work)
+        members, structures = work_graph(work)
         t1 = time.time()
         res = resolve(work)
         units = text.units(res, text.TextOptions(punctuation=False)).units
@@ -176,7 +171,7 @@ class Builder:
                                                    <= (structures.get(u.item, {}).get("level") or 0)})
         known = unknown = 0
         rows, fts, member = [], [], []
-        for u in units:
+        for position, u in enumerate(units):  # units come in text order: items in order, paragraphs in the file's
             if not u.text:
                 continue
             ancestors = members.get(u.id)
@@ -197,7 +192,7 @@ class Builder:
             words = u.text
             rowid = self.db.execute(
                 "INSERT INTO para (id, work, item, ord, words, stable) VALUES (?, ?, ?, ?, ?, ?)",
-                (u.id, wkey, ikey, order.get(u.id), words, 0 if u.tmp_id else 1)).lastrowid
+                (u.id, wkey, ikey, position, words, 0 if u.tmp_id else 1)).lastrowid
             fts.append((rowid, " ".join(normalize(w) for w in words.split())))
             member.extend((k, rowid) for k in keys)
         self.db.executemany("INSERT INTO fts (rowid, norm) VALUES (?, ?)", fts)
