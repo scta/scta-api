@@ -227,6 +227,18 @@ GET /api/corpus/v1/search?q=potentia absoluta&author=peter-plaoul&within=pp-deFi
   dinkelsbuhllectura 869, olivicommentary 767, plaoulreportatio 670, plaoulcommentary 235, ...).
   `isMemberOf` is complete, and the index uses only that.
 
+## Question titles (2026-11-29)
+
+The graph's `questionTitle` (64,248 values) is on questions (items: "De spe secundum quod est virtus") and articles
+(divisions: "Utrum spes sit virtus theologica"). The build reads it with each work's structures and stores it twice:
+
+- **as a facet** (`question`): the questions and articles the matching paragraphs are in, with counts and their
+  work. Choosing one is the `within` filter (same id). The list can run to thousands, so it is cut to `facetLimit`;
+  `questionFilter=<words>` keeps the values whose title has those words (Search4's filter box for this facet).
+- **as a search target** (`target=questions`): `q` searches the titles (a second FTS5 table, `qfts`); each result is
+  a question or article with its work, author, paragraph count and the word ranges of `q` in its title. The filters
+  apply through the question's paragraphs. This replaces Search3's "question titles" search (a SPARQL regex).
+
 ## Prototype (2026-11-29)
 
 `src/scta_api/search_index.py` (build), `src/scta_api/search.py` (search), `tests/test_search.py`.
@@ -312,7 +324,8 @@ sections, 235 works), which the facet UI (top 8, Show all with a filter box) han
 - [x] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build (draft above).
 - [x] Prototype the build on two or three works; measure the `member` size and facet cost (above).
 - [x] Build the whole corpus locally: real size, build time, the slowest searches with facets (above).
-- [ ] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
-- [ ] Deploy together with the search: main's 4ac7922 (the word rule in `/texts`) isn't live yet (held
-      back 2026-11-29 to go out with the search), and `ephemeral_disk` needs raising (see Measurements).
+- [x] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
+- [x] Deploy together with the search (2026-11-29 22:24, image `067e05a`, with the word rule in `/texts`);
+      `ephemeral_disk` 5000 MB, `memory_max` 2048 MB (scta-nomad `jobs/scta-api.nomad`). Each instance builds its own
+      index (`search_build.py`); `scripts/api-health.sh` checks it.
 - [ ] Search4 in lbp-components: a new web component on this API (after the API is done).

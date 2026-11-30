@@ -9,12 +9,18 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   result cache: emptied daily at 05:00 New York time, after the nightly build, and refilled by requests; state in `/health`), `resolve.py` (SCTA id → TEI documents/elements, through the
   graph's `hasDocument`), `extract.py` (the TEI → text element rules), `nav.py` (the hasPart tree),
   `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions), `iiif.py` (IIIF Presentation 2),
-  `web.py` (link origin).
+  `web.py` (link origin), `search_index.py` (builds the search index: SQLite, FTS5 over the canonical paragraphs'
+  words, their metadata from the graph, question titles), `search_build.py` (each deployed instance builds its own
+  index, in a child process, at startup if there is none and daily after 05:15; state in `/health`), `search.py`
+  (queries the index: filters, facets, word ranges). Design, decisions and measurements: `docs/search.md`.
 - **routers** (`routers/`), each serving its full public path:
   - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
     and `/texts`; `/views/{view}/{id}` gives prepared conversions of the TEI (`tree`, in `tree.py`: eXist's
-    tei-to-json shape; planned `word-lines`, `lines`). Design and decisions: `docs/api-design.md`.
+    tei-to-json shape; planned `word-lines`, `lines`); `/search` searches the canonical paragraphs (or, with
+    `target=questions`, the question titles) with filters (within, workGroup, author, expressionType) and facets;
+    each hit is a word range `<pid>@<start>-<end>` by the word rule. Design and decisions: `docs/api-design.md`,
+    `docs/search.md`.
   - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes and `tei-to-json.xq`, reproduced byte for byte
     (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.
     "CSV" is an output format, not the name of an API.
@@ -60,6 +66,10 @@ Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-
   `hasDocument` lower-cases repo names (scta/scta-rdf#52) and Linux file systems don't ignore case.
 - Metadata (which file holds a resource's text): SPARQL at `$SCTA_SPARQL_URL` (default
   `https://sparql.scta.info/ds/query`).
+
+Local search: build an index from the local clones (about 45 minutes for everything; give work ids for a few) and
+point the app at it: `.venv/bin/python scripts/build_search_index.py /tmp/search.sqlite plaoulcommentary`, then
+`SCTA_SEARCH_INDEX=/tmp/search.sqlite`.
 
 ## Running
 

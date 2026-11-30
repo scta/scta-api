@@ -6,9 +6,10 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 
 ## Where things stand (2026-11-28)
 
-Local git, no remote; 97 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
-image `16ced9c` since 2026-11-29 19:49: per-API docs, 503 when the triplestore is unavailable; texts kept across
-restarts since `df55d95`; gzip since `d0f0220`).
+Local git, no remote; 115 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
+image `067e05a` since 2026-11-29 22:24: the corpus search `/api/corpus/v1/search`, each instance building its own
+index, and the word rule in `/texts`; per-API docs and 503 when the triplestore is unavailable since `16ced9c`;
+texts kept across restarts since `df55d95`; gzip since `d0f0220`).
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -16,6 +17,7 @@ restarts since `df55d95`; gzip since `d0f0220`).
 | Legacy CSV | `/exist/apps/scta-app/...` | Byte-identical to eXist (30/30 items, 7/7 whole works) |
 | OAI-PMH | `/oai` | 384/384 records identical to scta.info; protocol bugs fixed; datestamps fixed at 2001-12-14 |
 | Resource | `/api/resource/v1/resources`, `/incoming`; `/resource/{id}` | Four RDF formats; linked resources carry title, order, author; `?view=concise`; content negotiation, no redirect; HTML proxied to the catalogue. Contract: `docs/resource-api.md` |
+| Corpus search | `/api/corpus/v1/search` | Canonical paragraphs (789,785 in the full local build) or question titles (`target=questions`); filters, facets, word ranges. Each instance builds its own index (~1 GB, about an hour) at startup and daily after 05:15. Design: `docs/search.md` |
 | IIIF Presentation 2 | `/api/iiif/v2/...`, `/iiif/...` alias | Identical to scta.info on 18 sample and 47 random routes, three bugs fixed |
 
 ## 1. Before going live
