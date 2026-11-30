@@ -49,7 +49,13 @@ def test_fragment_paragraph_and_division():
 
 
 def test_ampersand_and_pilcrow():
-    assert text.clean("¶ a & b , c", text.TextOptions()) == "a et b, c"
+    assert text.clean("¶ a & b , c", text.TextOptions()) == "¶ a et b, c"  # keep: all punctuation, ¶ too
+
+
+def test_strip_leaves_only_words():
+    strip = text.TextOptions(punctuation=False)
+    assert text.clean('¶ "Dixit," § 3 & §4 etc.', strip) == "Dixit § 3 et § 4 etc"
+    assert text.clean("æternitas, ęquus; cœli", strip) == "æternitas ęquus cœli"  # letters beyond ASCII stay
     assert text.clean("attritione/attractionem", text.TextOptions(punctuation=False)) == "attritione attractionem"
 
 
