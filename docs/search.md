@@ -259,6 +259,49 @@ Data problems seen (the graph, not the index):
 - Author ids are irregular (`Aquinas`, `peter-plaoul`): fine for filtering, but clients need the list
   from the facets (or `/nav`), not guesses.
 
+## Full corpus build (2026-11-29)
+
+Built locally from the scta-texts clones and live SPARQL (`scripts/build_search_index.py`), every work in a work
+group, one at a time:
+
+- **399 works: 236 with text, 163 without** (no canonical text in the clones), **1 failed**:
+  `capreolusdefensiones` (NotFound when resolving it).
+- **789,785 paragraphs, 66.3 million words**; 3,031 paragraphs not in the graph (indexed with their item's
+  ancestors; most in olivicommentary 880, dinkelsbuhllectura 481, paqqap 289, aw98wa 210, turrettinusinstitutio 202).
+  6.6 million `member` rows (8.3 per paragraph); 231 authors, 399 works, 16 work groups, 475 sections (specific
+  expression types), 117,953 structures.
+- **Time: about 45 minutes** on a Mac: SPARQL 27 min (slowest: glossaordinariamarginalia 25 s, aquinasscriptum
+  17.5 s, alalal 16.4 s), extraction 18 min. Indexes, optimize and vacuum: 11 s. (Run with the earlier code; its
+  last step failed on the duplicate ids below and was finished by hand, with the same result as the code now.)
+- **File 933 MB:** text 542 MB, FTS index 190 MB, `member` and its index 148 MB, paragraph-id and order indexes
+  35 MB, the rest 14 MB.
+- **Data problems found:**
+  - Paragraph ids that occur twice: `timf-grat-d1e126` and `timf-grat-d1e133` (twice each in manipulusflorum),
+    `prIsdmaee` (in plaoulcommentary and in plaoulreportatio). The paragraph-id index is not UNIQUE because of
+    them; their word-range ids are ambiguous.
+  - `capreolusdefensiones` doesn't resolve.
+
+Searches on the full index (local server, second run, all four facets unless noted):
+
+| Search | Paragraphs | Facet sizes (groups / authors / works / sections) | Time |
+| --- | --- | --- | --- |
+| `fides`, no facets | 12,873 | | 0.02 s |
+| `fides` | 12,873 | 15 / 114 / 165 / 307 | 0.10 s |
+| `"potentia absoluta"` | 921 | 6 / 45 / 62 / 93 | 0.02 s |
+| `caritas`, section `liber1-distinctio17` | 817 | 2 / 13 / 15 / 2 | 0.02 s |
+| `caritas`, work group `sententiae` | 2,878 | 2 / 29 / 35 / 130 | 0.03 s |
+| `fides` within plaoulcommentary, parts facet | 184 | | 0.03 s |
+| `gratia` within aquinasscriptum, text order | 890 | | 0.05 s |
+| `deus` | 90,371 | 16 / 127 / 201 / 304 | 0.59 s (results only 0.11 s) |
+| `est` | 503,678 | 16 / 141 / 228 / 470 | 3.19 s (results only 0.61 s) |
+| `e*` | 730,288 | 16 / 143 / 235 / 475 | 7.38 s (results only 2.28 s) |
+
+So: ordinary searches are fast with every facet, even across all texts. Only searches that match a large part of
+the corpus (a very common word, a one-letter prefix) take seconds, mostly in counting facets. Options, if those
+matter: skip facets above a number of matches (say 150,000) with a note to narrow the search; ask for facets in a
+second request after the results; cache facet answers. A long facet list is a few hundred values at most (475
+sections, 235 works), which the facet UI (top 8, Show all with a filter box) handles.
+
 ## To do
 
 - [x] Write the word rule and implement it in scta-api's text extraction (`text.py`, `punctuation=strip`;
@@ -267,7 +310,7 @@ Data problems seen (the graph, not the index):
 - [x] Count paragraphs in the canonical transcriptions; estimate the index size and build time (below).
 - [x] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build (draft above).
 - [x] Prototype the build on two or three works; measure the `member` size and facet cost (above).
-- [ ] Build the whole corpus locally: real size, build time, the slowest searches with facets.
+- [x] Build the whole corpus locally: real size, build time, the slowest searches with facets (above).
 - [ ] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
 - [ ] Deploy together with the search: main's 4ac7922 (the word rule in `/texts`) isn't live yet (held
       back 2026-11-29 to go out with the search), and `ephemeral_disk` needs raising (see Measurements).

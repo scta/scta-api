@@ -37,7 +37,7 @@ CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
 CREATE VIRTUAL TABLE fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
 """
 INDEXES = """
-CREATE UNIQUE INDEX para_id ON para (id);
+CREATE INDEX para_id ON para (id);  -- not UNIQUE: 3 ids occur twice in the data (2026-11-29; docs/search.md)
 CREATE INDEX para_order ON para (work, ord);
 CREATE INDEX member_para ON member (para, key);
 """
