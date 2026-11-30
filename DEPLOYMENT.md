@@ -6,8 +6,9 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 
 ## Where things stand (2026-11-28)
 
-Local git, no remote; 86 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
-image `df55d95` since 2026-11-29 19:13: texts kept across restarts; gzip since `d0f0220`).
+Local git, no remote; 97 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
+image `16ced9c` since 2026-11-29 19:49: per-API docs, 503 when the triplestore is unavailable; texts kept across
+restarts since `df55d95`; gzip since `d0f0220`).
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -31,8 +32,9 @@ image `df55d95` since 2026-11-29 19:13: texts kept across restarts; gzip since `
     `/texts` answers 503 until then, the resource API 200 at once; `/texts` for `lectio1`, `plaoulcommentary` and a
     `Gi9qrR` item (lower-cased in the graph), the legacy CSV and the IIIF collection identical to a local server;
     links follow `X-Forwarded-Proto/Host`; the sync's start and result are in the container log.
-  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:df55d95` and `:latest` (linux/amd64; texts from an earlier run
-    served at once. Earlier `d0f0220`: gzip responses.
+  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:16ced9c` and `:latest` (linux/amd64; docs per API at
+    `/api/<name>/<version>/docs` with `/api/docs` an index, 503 + Retry-After when the triplestore is unavailable.
+    Earlier `df55d95`: texts from an earlier run served at once. `d0f0220`: gzip responses.
     Tree view vs eXist's tei-to-json.xq after it: lectio1 0.20 s vs 0.28 s, plaoulcommentary 1.1-1.4 s vs 3.1-3.8 s;
     earlier `54d1a31` the `tree` view and legacy `tei-to-json.xq`, `d666d66` docs at `/api/docs`, `3caf0d1` first push). Push again after
     code changes. Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
@@ -80,8 +82,8 @@ image `df55d95` since 2026-11-29 19:13: texts kept across restarts; gzip since `
     `https://scta.info/api/iiif/v2/...`), `/api/docs`, `/api/openapi.json`; `/resource/{id}` still sctasite. Was: `https://scta.info/api/resource/v1/resources/lectio1`, `/api/corpus/v1/texts/lectio1` (503 for about
     a minute after a start, then 200), `/api/iiif/v2/scta/collection`; `nomad alloc logs` shows `texts sync: done`.
 - [x] **Traefik rules** (in the job, 2026-11-28): one router for `/api/corpus/v1`, `/api/resource/v1`,
-  `/api/iiif/v2` and the interactive docs (`/api/docs`, `/api/openapi.json`; moved from FastAPI's default `/docs`,
-  which on scta.info belongs to scta-docs) on `scta.info`, priority 100 over `sctasite`, nothing stripped. Each
+  `/api/iiif/v2` (each API's docs under its own prefix, `<prefix>/docs`, since 2026-11-29) and `/api/docs` (the index
+  of the docs; FastAPI's default `/docs` belongs to scta-docs on scta.info; `/api/openapi.json` dropped 2026-11-29) on `scta.info`, priority 100 over `sctasite`, nothing stripped. Each
   later switch adds its path to the rule.
 
 ## 2. Switch over, lowest risk first
