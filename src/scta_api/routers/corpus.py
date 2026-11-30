@@ -43,7 +43,7 @@ def index(request: Request):
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
         "docs": f"{b}/docs",
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
-        "search": f"{b}/search{{?q,within,workGroup,author,expressionType,sort,limit,offset,context,facets}}",
+        "search": f"{b}/search{{?q,within,workGroup,author,expressionType,sort,limit,offset,context,facets,facetLimit,questionFilter}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
         "views": f"{b}/views (prepared conversions of the TEI, e.g. {b}/views/tree/{{id}})",
         "query form": f"{b}/texts{{?resource,...}} and {b}/nav{{?resource,children}}: resource is an SCTA id or "
@@ -274,11 +274,13 @@ def search_texts(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     context: int = Query(10, ge=0, le=50, description="Words shown before and after each hit."),
-    facets: str = Query("", description="Comma-separated: author, work, workGroup, expressionType, within "
+    facets: str = Query("", description="Comma-separated: author, work, workGroup, question, expressionType, within "
                                         "(the parts one level below a single `within`). Each facet: the number of "
-                                        "distinct values and the values by count; all but within in full, "
-                                        "within cut to facetLimit."),
-    facetLimit: int = Query(50, ge=0, description="Values sent for within, the parts of a work (0: all)."),
+                                        "distinct values and the values by count; all but within and question "
+                                        "in full, those two cut to facetLimit."),
+    facetLimit: int = Query(50, ge=0, description="Values sent for within and question (0: all)."),
+    questionFilter: str = Query("", description="Only the question facet's values whose title contains these "
+                                                "words (e.g. utrum deus possit)."),
 ):
     """Full-text search of the canonical paragraphs. Each result is a paragraph with its hits; each hit has a
     word range, `<pid>@<start>-<end>`, counted by the word rule (1-based, both ends included)."""
@@ -289,7 +291,8 @@ def search_texts(
         return search.search(db, q, {"within": within, "workGroup": workGroup, "author": author,
                                      "expressionType": expressionType},
                              sort=sort, limit=limit, offset=offset, context=context,
-                             facets=tuple(f.strip() for f in facets.split(",") if f.strip()), facet_limit=facetLimit)
+                             facets=tuple(f.strip() for f in facets.split(",") if f.strip()), facet_limit=facetLimit,
+                             question_filter=questionFilter)
     except search.QueryError as e:
         raise HTTPException(400, str(e)) from None
     finally:

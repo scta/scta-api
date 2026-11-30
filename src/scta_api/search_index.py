@@ -6,18 +6,21 @@ PROTOTYPE (branch `search`): design in docs/search.md, "Index design".
   so a paragraph's `words` is exactly its list of words under the word rule (docs/api-design.md).
 - Metadata from the graph, per work, at build time: each paragraph's `isMemberOf` (every structure above it,
   the work included), the structures' titles and levels and their *specific*
-  expression types (see `specific_types`), and, globally, the works' titles, authors and work groups.
+  expression types (see `specific_types`) and question titles, and, globally, the works' titles, authors and work groups.
 - Tables: `term` (every id, once), `para` (one row per paragraph), `member` (what each paragraph can be
   filtered and counted by), `fts` (contentless FTS5 over the normalized words).
 """
 
+import re
 import sqlite3
 import time
 import unicodedata
 from collections import defaultdict
 from pathlib import Path
 
-from . import sparql, text
+import httpx
+
+from . import config, sparql, text
 from .resolve import resolve
 
 P = "http://scta.info/property/"
@@ -28,7 +31,7 @@ AUT = "http://www.loc.gov/loc.terms/relators/AUT"
 
 SCHEMA = """
 CREATE TABLE term (key INTEGER PRIMARY KEY, kind TEXT NOT NULL, id TEXT NOT NULL, title TEXT, level INTEGER,
-                   UNIQUE (kind, id));
+                   work INTEGER, UNIQUE (kind, id));  -- work: the work a question is in (for display)
 CREATE TABLE para (rowid INTEGER PRIMARY KEY, id TEXT NOT NULL, work INTEGER NOT NULL, item INTEGER,
                    ord INTEGER, words TEXT NOT NULL, stable INTEGER NOT NULL);
 CREATE TABLE work_author (work INTEGER, author INTEGER, PRIMARY KEY (work, author)) WITHOUT ROWID;
@@ -63,17 +66,50 @@ def _sid(uri: str) -> str:
     return sparql.short_id(uri)
 
 
+_TSV_ESCAPES = {"t": "\t", "n": "\n", "r": "\r", '"': '"', "\\": "\\", "'": "'"}
+
+
+def _tsv_value(term: str) -> str:
+    """A SPARQL TSV term as a plain value: <iri> -> iri, "text"@la or "3"^^<...> -> text, 3 -> 3."""
+    if term.startswith("<") and term.endswith(">"):
+        return term[1:-1]
+    if term.startswith('"'):
+        end = term.rfind('"')
+        body = term[1:end]
+        return re.sub(r"\\(.)", lambda m: _TSV_ESCAPES.get(m.group(1), m.group(1)), body)
+    return term
+
+
+def rows(query: str):
+    """Stream a SELECT query's rows as dicts (unbound variables left out), uncached and without holding the
+    whole answer: the large per-work queries return 100,000+ rows, and parsed as JSON they took ~0.5 GB."""
+    try:
+        with httpx.stream("GET", config.SPARQL_URL, params={"query": query},
+                          headers={"Accept": "text/tab-separated-values"}, timeout=300) as r:
+            if r.status_code == 404 or r.status_code >= 500:
+                raise sparql.Unavailable(f"the SPARQL endpoint answered {r.status_code}")
+            r.raise_for_status()
+            lines = r.iter_lines()
+            names = [v.lstrip("?") for v in next(lines).split("\t")]
+            for line in lines:
+                if not line:
+                    continue
+                yield {n: _tsv_value(v) for n, v in zip(names, line.split("\t")) if v}
+    except httpx.TransportError as e:
+        raise sparql.Unavailable(f"{type(e).__name__}: {e}") from None
+
+
 def specific_types() -> dict[str, dict]:
     """Expression types worth filtering by: {id: {"title", "parents"}}. A type counts if the graph declares it
     (`a scta:expressionType`) and no other type uses it as its own type: that leaves out the categories
     (distinctio, liber, prologus); the generic types on structures (quaestio, lectio, division, paragraph)
     aren't declared at all. `parents`: the types above it (`dct:isPartOf`), e.g. liber1-distinctio17 -> liber1."""
-    rows = sparql.select(f"""SELECT ?t ?title ?parent ?cat WHERE {{ ?t a <{R}expressionType> .
+    found = sparql.select(f"""SELECT ?t ?title ?parent ?cat WHERE {{ ?t a <{R}expressionType> .
       OPTIONAL {{ ?t <{DC}title> ?title }} OPTIONAL {{ ?t <{DCT}isPartOf> ?parent }}
       OPTIONAL {{ ?t <{P}expressionType> ?cat }} }}""")
-    categories = {_sid(r["cat"]) for r in rows if "cat" in r}
+    categories = {_sid(r["cat"]) for r in found if "cat" in r}
     types: dict[str, dict] = {}
-    for r in rows:
+    for r in found:
         t = _sid(r["t"])
         if t in categories:
             continue
@@ -97,19 +133,23 @@ def works() -> dict[str, dict]:
 
 
 def work_graph(work: str) -> tuple[dict, dict]:
-    """For one work: paragraph -> its ancestors (isMemberOf), structure -> {"title", "level", "types"}.
+    """For one work: paragraph -> its ancestors (isMemberOf), structure -> {"title", "level", "types", "question"}.
+    `question`: the structure's `questionTitle` (on questions and articles, e.g. "Utrum spes sit virtus theologica").
     (Not `totalOrderNumber`: it restarts at 1 in every item. Text order is the order of extraction.)"""
     w = sparql.iri(work)
     members: dict[str, set] = defaultdict(set)
-    for r in sparql.select(f"""SELECT ?p ?a WHERE {{ ?p <{P}isPartOfTopLevelExpression> {w} ;
+    for r in rows(f"""SELECT ?p ?a WHERE {{ ?p <{P}isPartOfTopLevelExpression> {w} ;
           <{P}structureType> <{R}structureBlock> ; <{P}isMemberOf> ?a }}"""):
         members[_sid(r["p"])].add(_sid(r["a"]))
     structures: dict[str, dict] = {}
-    for r in sparql.select(f"""SELECT ?x ?title ?level ?t WHERE {{ ?x <{P}isPartOfTopLevelExpression> {w} ;
+    for r in rows(f"""SELECT ?x ?title ?level ?t ?q WHERE {{ ?x <{P}isPartOfTopLevelExpression> {w} ;
           <{P}structureType> ?st FILTER (?st != <{R}structureBlock> && ?st != <{R}structureElement>)
           OPTIONAL {{ ?x <{DC}title> ?title }} OPTIONAL {{ ?x <{P}level> ?level }}
-          OPTIONAL {{ ?x <{P}expressionType> ?t }} }}"""):
-        s = structures.setdefault(_sid(r["x"]), {"title": r.get("title", ""), "level": None, "types": set()})
+          OPTIONAL {{ ?x <{P}expressionType> ?t }} OPTIONAL {{ ?x <{P}questionTitle> ?q }} }}"""):
+        s = structures.setdefault(_sid(r["x"]), {"title": r.get("title", ""), "level": None, "types": set(),
+                                                 "question": ""})
+        if r.get("q", "").strip():
+            s["question"] = " ".join(r["q"].split())
         if r.get("level", "").isdigit():
             s["level"] = int(r["level"])
         if "t" in r:
@@ -130,12 +170,13 @@ class Builder:
         self.keys: dict[tuple[str, str], int] = {}
         self.stats = defaultdict(float)
 
-    def key(self, kind: str, the_id: str, title: str | None = None, level: int | None = None) -> int:
+    def key(self, kind: str, the_id: str, title: str | None = None, level: int | None = None,
+            work: int | None = None) -> int:
         k = self.keys.get((kind, the_id))
         if k is None:
             title = " ".join(title.split()) if title else title  # graph titles can hold the TEI's newlines and indents
-            k = self.db.execute("INSERT INTO term (kind, id, title, level) VALUES (?, ?, ?, ?)",
-                                (kind, the_id, title, level)).lastrowid
+            k = self.db.execute("INSERT INTO term (kind, id, title, level, work) VALUES (?, ?, ?, ?, ?)",
+                                (kind, the_id, title, level, work)).lastrowid
             self.keys[(kind, the_id)] = k
         return k
 
@@ -145,6 +186,7 @@ class Builder:
         t1 = time.time()
         res = resolve(work)
         units = text.units(res, text.TextOptions(punctuation=False)).units
+        text._parsed.cache_clear()  # parsed TEI files: the build reads each once; keeping 512 cost ~0.5 GB
         t2 = time.time()
 
         wkey = self.key("work", work, info.get("title"), 1)
@@ -188,6 +230,8 @@ class Builder:
                 s = structures.get(a, {})
                 keys.add(self.key("structure", a, s.get("title"), s.get("level")))
                 keys |= type_keys(s.get("types", set()))
+                if s.get("question"):  # the question or article it is in, as its own facet (same id as the structure)
+                    keys.add(self.key("question", a, s["question"], s.get("level"), wkey))
             ikey = self.key("structure", u.item, structures.get(u.item, {}).get("title"),
                             structures.get(u.item, {}).get("level"))
             words = u.text
@@ -218,6 +262,8 @@ class Builder:
 
 def build(path: Path, work_ids: list[str] | None = None, log=print) -> dict:
     t = time.time()
+    # The build's queries are each run once: keep the SPARQL cache small, so it doesn't hold every result.
+    sparql.CACHE.size = min(sparql.CACHE.size, 256)
     all_works = works()
     types = specific_types()
     b = Builder(path)

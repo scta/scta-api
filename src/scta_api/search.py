@@ -18,7 +18,7 @@ from .search_index import normalize
 
 FILTERS = {"within": ("work", "structure"), "workGroup": ("workGroup",), "author": ("author",),
            "expressionType": ("expressionType",)}
-FACETS = ("author", "work", "workGroup", "expressionType", "within")
+FACETS = ("author", "work", "workGroup", "question", "expressionType", "within")
 MAX_HITS = 20  # hits listed per paragraph (the count is always complete)
 
 
@@ -102,7 +102,7 @@ def _keys(db, name: str, values: list[str]) -> tuple[list[int], list[int]]:
 
 def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None = None, sort: str = "relevance",
            limit: int = 20, offset: int = 0, context: int = 10, facets: tuple[str, ...] = (),
-           facet_limit: int = 50) -> dict:
+           facet_limit: int = 50, question_filter: str = "") -> dict:
     query = parse(q)
     filters = {k: v for k, v in (filters or {}).items() if v}
     # FTS5 first (materialized), then each filter as an EXISTS on member (para, key): a filter inside the FTS
@@ -174,7 +174,7 @@ def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None 
     out = {"query": {"q": q, "filters": filters, "titles": titles, "sort": sort, "limit": limit, "offset": offset},
            "total": total, "results": results}
     if facets:
-        out["facets"] = _facets(db, matches, args, facets, within_keys, facet_limit)
+        out["facets"] = _facets(db, matches, args, facets, within_keys, facet_limit, question_filter)
     return out
 
 
@@ -185,7 +185,7 @@ FULL_FACETS = {"author", "work", "workGroup", "expressionType"}
 
 
 def _facets(db, matches: str, args: list, names: tuple[str, ...], within_keys: list[int],
-            facet_limit: int = 50) -> dict:
+            facet_limit: int = 50, question_filter: str = "") -> dict:
     """{facet: {"count": distinct values, "values": [{id, title, count}] by count}}. Counting every group costs the
     same as counting the top ones (SQLite groups them all either way), so the cut is only in what is sent."""
     out = {}
@@ -199,9 +199,22 @@ def _facets(db, matches: str, args: list, names: tuple[str, ...], within_keys: l
             cond, cargs = "t.kind = 'structure' AND t.level = ?", [level + 1]
         else:
             cond, cargs = "t.kind = ?", [name]
-        rows = db.execute(f"""SELECT t.id, t.title, count(*) c FROM ({matches}) m
-            JOIN member mb ON mb.para = m.rowid JOIN term t ON t.key = mb.key
+        rows = db.execute(f"""SELECT t.id, t.title, count(*) c, w.title FROM ({matches}) m
+            JOIN member mb ON mb.para = m.rowid JOIN term t ON t.key = mb.key LEFT JOIN term w ON w.key = t.work
             WHERE {cond} GROUP BY t.key ORDER BY c DESC, t.title""", args + cargs).fetchall()
+        count = len(rows)
+        if name == "question" and question_filter.strip():
+            # the question titles that contain these words (any order, letters normalized like the index)
+            words = [normalize(w) for w in question_filter.split()]
+            rows = [r for r in rows if all(w in " ".join(normalize(x) for x in (r[1] or "").split()) for w in words)]
         shown = rows if name in FULL_FACETS or facet_limit <= 0 else rows[:facet_limit]
-        out[name] = {"count": len(rows), "values": [{"id": i, "title": t, "count": c} for i, t, c in shown]}
+        values = []
+        for i, t, c, wt in shown:
+            v = {"id": i, "title": t, "count": c}
+            if wt:
+                v["work"] = wt  # questions: which work they are in
+            values.append(v)
+        out[name] = {"count": count, "values": values}
+        if name == "question" and question_filter.strip():
+            out[name]["matching"] = len(rows)
     return out
