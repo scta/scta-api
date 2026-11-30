@@ -26,23 +26,31 @@ Working notes for the corpus search (`/api/corpus/v1/search`), which replaces eX
 - **Later, not now:** question-title and incipit search, figure search, page/line search (a separate
   service for IIIF search-within and the paleographinator), concepts from the interpretation API.
 
-## Word definition (needs a written standard)
+## Word definition (decided 2026-11-29; written up in `api-design.md`, "The word rule")
 
 Word ranges must mean the same in every system: this search, `/texts`, the reader (`textReduce` in
 lbp-components), citation tools (`sandbox/mpcRefAgent/tools/textRangeIdentify.js`), and the planned
-`word-lines` view. The rule:
+`word-lines` view.
 
-- **Count words, not punctuation.**
-- `¶` is punctuation (not counted).
-- `§` is a word (an abbreviation of "section"); `&` is a word (an abbreviation of "et").
-- Counting starts at 1; `start-end` includes both ends.
+1. **Which text:** the corpus API's `plain` profile (`text.py`, the same as `/texts?format=txt`): `rdg`,
+   notes, `bibl`, `orig`, headings and line breaks left out; a word broken across a line
+   (`lb break="no"`) stays one word; corrections kept only inside a lemma; outermost `<p>`s only;
+   `&` written `et`.
+2. **What a word is:** **an unbroken run of letters and digits, or `&` or `§`.** Everything else
+   separates words: `¶`, `.`, quotation marks count as nothing; `dixit,` is one word;
+   `attritione/attractionem` is two; `§3` is two (`§`, `3`). Counting starts at 1; `start-end` includes
+   both ends.
 
-The standard needs two parts:
+The rule gives the same count on the punctuated text (`punctuation=keep`) as on the stripped one
+(`punctuation=strip`), so a client can find a word range in either. Implemented on `main` in 4ac7922:
+`punctuation=strip` is exactly the list of words; `punctuation=keep` keeps all punctuation, `¶` included.
 
-1. **Which text:** which TEI elements are dropped (eXist drops `rdg`, `bibl`, `note`), how a word broken
-   across a line (`lb break="no"`) is joined, how spaces are normalized.
-2. **What a word is:** split on spaces; a token counts if it holds a letter or a digit, or is `&` or `§`;
-   punctuation attached to a word stays attached and doesn't change the count.
+**The index stores `punctuation=strip`**: one string of words per paragraph, so matching is simple and a
+word range is a position in `text.split()`. Results show plain strings; Search4 can show the punctuated
+version (from `/texts`) when a result is opened, and could highlight the hit there by word range.
+
+Paragraphs with no `xml:id` get a temporary id (`tmp:<item>:<n>`) that changes when the file changes: index
+them so their text is found, but mark them; a word range on them is not a stable id.
 
 Inconsistencies found so far (2026-11-29):
 
@@ -98,8 +106,8 @@ remove_diacritics 2`, text stored in a plain table, FTS5 as an external-content 
 
 ## To do
 
-- [ ] Write the word standard (both parts) as a doc with test cases from real paragraphs; implement it
-      once in scta-api's text extraction, shared by search, `/texts` and `word-lines`.
+- [x] Write the word rule and implement it in scta-api's text extraction (`text.py`, `punctuation=strip`;
+      `api-design.md`), shared by search, `/texts` and `word-lines` (4ac7922 on main).
 - [ ] Check `textReduce`, `textRangeIdentify.js` and the tree view against it; list the differences here.
 - [x] Count paragraphs in the canonical transcriptions; estimate the index size and build time (below).
 - [ ] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build.
