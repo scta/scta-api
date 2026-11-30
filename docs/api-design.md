@@ -153,9 +153,16 @@ Both need scta-coordinates' derived data in the container, as the texts are; how
 
 - **Left out:** `rdg`, `note`, `bibl`, `orig`, `head`, `lb`; `corr` unless inside a `<lem>`. These are the
   eXist rules, kept as they were.
-- **Clean-up** (different from eXist): whitespace trimmed and collapsed; `&` → `et`; `¶` removed; `/` kept
-  (in this data it sits between words); with punctuation kept, no space before `, . ; : ? ! ) ]`, and
-  quotations marked `"..."`; with punctuation stripped, everything but letters and digits becomes a space.
+- **Clean-up** (different from eXist): whitespace trimmed and collapsed; `&` → `et`; `/` kept
+  (in this data it sits between words); with punctuation kept, all punctuation stays (`¶` too, since
+  2026-11-29), no space before `, . ; : ? ! ) ]`, and quotations marked `"..."`; with punctuation stripped,
+  only words remain (the word rule below).
+- **The word rule** (decided 2026-11-29; word ranges `<pid>@<start>-<end>` count by it, 1-based, both ends
+  included): **a word is an unbroken run of letters and digits, or `&` or `§`** (abbreviations of "et" and
+  "section"). Everything else separates words: `¶`, `.`, quotation marks count as nothing; `dixit,` is one
+  word; `attritione/attractionem` is two. The rule gives the same count on the punctuated text as on
+  `punctuation=strip`, so a client can find a word range in either. Implementations elsewhere still differ
+  (lbp-components `textReduce` splits on spaces only; see `docs/search.md`).
 - **Units:** the outermost `<p>`s only. A `<p>` inside another `<p>` or inside a dropped element (a
   note) isn't its own unit. (These shouldn't validate against the LombardPress schema and are probably old data.
   A scan of all local texts on 2026-11-27 found 2 nested `<p>`s among 1,019,650 paragraphs in 35,412 files,

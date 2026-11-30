@@ -4,7 +4,8 @@
     .venv/bin/python scripts/check_api.py csv lectio1/critical/transcription ...   # vs /csv/<id>
 
 With punctuation=strip, every paragraph's text should equal the legacy text, trimmed and with
-'&' -> 'et'. Expected differences: paragraphs with no xml:id (ids not comparable), and nested <p>s,
+'&' -> 'et', and the new API's '§' words left out (the word rule counts '§' as a word since 2026-11-29;
+the legacy output drops it). Expected differences: paragraphs with no xml:id (ids not comparable), and nested <p>s,
 which the new API doesn't list as separate units.
 """
 
@@ -33,7 +34,8 @@ def legacy_rows(kind: str, the_id: str) -> list[tuple[str, str]]:
 def check(kind: str, the_id: str) -> bool:
     res = resolve(the_id)
     new = text.units(res, text.TextOptions(punctuation=False)).units
-    new_by_id = {u.id: u.text for u in new if not u.tmp_id}
+    # '§' is a word in the new API (the word rule), dropped by the legacy rules: compare without it
+    new_by_id = {u.id: " ".join(w for w in u.text.split() if w != "§") for u in new if not u.tmp_id}
     old = legacy_rows(kind, the_id)
     old_by_id = {pid: t for pid, t in old if not pid.startswith("tmp:")}
     only_old = old_by_id.keys() - new_by_id.keys()

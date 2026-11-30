@@ -3,11 +3,14 @@
 Separate from `extract.py`'s legacy behavior on purpose. Today the `plain` profile uses the same
 element rules as the old eXist routes (which TEI elements count as text), but it differs in the clean-up:
 - whitespace is trimmed and collapsed, no stray leading/trailing spaces;
-- `&` becomes `et`, and `¶` is removed (as in eXist's csv-pct variants). `/` is kept: in this data it
+- `&` becomes `et` (an abbreviation of a word: one word either way). `/` is kept: in this data it
   stands between words (`attritione/attractionem`), so removing it would glue them together;
-- punctuation=keep: the text's own punctuation, without spaces before , . ; : ? ! ) ];
-  quotations are marked with "...";
-- punctuation=strip: everything that isn't a letter or digit becomes a space;
+- punctuation=keep: all of the text's own punctuation, `¶` included (until 2026-11-29 `¶` was removed
+  in both modes), without spaces before , . ; : ? ! ) ]; quotations are marked with "...";
+- punctuation=strip: only words remain. A word is an unbroken run of letters and digits, or `§` (an
+  abbreviation of "section", so a word of its own even when written against a number: `§3` -> `§ 3`);
+  everything else becomes a space. This is the SCTA word rule that word ranges (`<pid>@<start>-<end>`)
+  count by; the same rule gives the same count on the punctuated text (docs/api-design.md);
 - only *outermost* <p>s are units: a <p> inside another <p> or inside an element the profile drops
   (e.g. a note) isn't a separate unit. (A nested <p> isn't valid in the LombardPress schema anyway.)
 - a <p> with no xml:id gets a temporary id, `tmp:<item>:<n>` (n = its position in the document's
@@ -29,7 +32,7 @@ PROFILES = {"plain": "Text of the edition: apparatus readings (rdg), notes, bibl
                      "breaks left out; corrections kept only inside a lemma."}
 
 _PUNCT_SPACE = regex.compile(r"\s+([,.;:?!)\]])")
-_NON_WORD = regex.compile(r"[^\p{L}\p{N}]+")
+_NON_WORD = regex.compile(r"[^\p{L}\p{N}§]+")
 _WS = regex.compile(r"\s+")
 
 
@@ -57,11 +60,11 @@ class Result:
 
 
 def clean(text: str, opts: TextOptions) -> str:
-    text = text.replace("&", "et").replace("¶", "")
+    text = text.replace("&", "et")
     if opts.punctuation:
         text = _PUNCT_SPACE.sub(r"\1", _WS.sub(" ", text))
-    else:
-        text = _NON_WORD.sub(" ", text)
+    else:  # the word rule: runs of letters and digits, and § as a word of its own
+        text = _NON_WORD.sub(" ", text.replace("§", " § "))
     return _WS.sub(" ", text).strip()
 
 
