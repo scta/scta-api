@@ -136,3 +136,16 @@ def test_text_routes_answer_503_while_loading(monkeypatch):
 def test_local_clones_are_always_ready(monkeypatch):
     monkeypatch.setattr(config, "TEXTS_SYNC", "")
     assert texts_sync.ready() and not texts_sync.enabled()
+
+
+@pytest.mark.parametrize("earlier_run, state", [(True, "ready"), (False, "loading")])
+def test_start_serves_files_from_an_earlier_run(tmp_path, monkeypatch, earlier_run, state):
+    """After a task restart the texts folder (in the Nomad allocation folder) still holds the last sync: serve it."""
+    if earlier_run:
+        (tmp_path / texts_sync.STATE).write_text("{}")
+    monkeypatch.setattr(config, "TEXTS_DIR", tmp_path)
+    monkeypatch.setattr(texts_sync, "enabled", lambda: True)
+    monkeypatch.setattr(texts_sync, "STATUS", texts_sync.Status())
+    monkeypatch.setattr(texts_sync.threading, "Thread", lambda **kw: type("T", (), {"start": lambda self: None})())
+    texts_sync.start()
+    assert texts_sync.STATUS.state == state

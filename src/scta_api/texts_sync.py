@@ -263,8 +263,10 @@ def start():
     """Start syncing in a background thread (called once at app startup when SCTA_TEXTS_SYNC=github)."""
     if not enabled():
         return
+    # Files left by an earlier run of this instance (SCTA_TEXTS_DIR in the Nomad allocation folder survives a task
+    # restart): serve them at once; the startup sync then only updates what changed (each repo swapped in one step).
     with STATUS.lock:
-        STATUS.state = "loading"
+        STATUS.state = "ready" if (config.TEXTS_DIR / STATE).is_file() else "loading"
     threading.Thread(target=_loop, args=(config.TEXTS_DIR,), name="texts-sync", daemon=True).start()
 
 
