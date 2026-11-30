@@ -77,12 +77,31 @@ Inconsistencies found so far (2026-11-29):
   case), while the original word is shown. One normalized form per word, so counts can't drift.
 - **Sorting:** `relevance` (default) or `text` order (useful once a search is limited to one work).
 
+## Measurements (2026-11-29)
+
+From scta-scikit's corpus (`scta-scikit/data/texts/*.csv`: the canonical paragraphs per work, fetched from
+eXist in October-November 2026), with a trial FTS5 index on a Mac (SQLite 3.54, `unicode61
+remove_diacritics 2`, text stored in a plain table, FTS5 as an external-content index over it):
+
+- **770,801 paragraphs**, 63.8 million words, 418 MB of text; 397 works, 161 of them without text.
+  Words per paragraph: median 47, mean 83, max 10,033. Largest works: bible 35,271 paragraphs,
+  alalal 34,760, summahalensis 28,893.
+- **Index file 736 MB** (text + FTS index; no metadata yet). Built in 13 s from the CSVs. The real
+  build parses the TEI (about 1.3 GB, 23,000 files) and adds metadata, so expect minutes, not seconds.
+- **Queries** (count of all matches + first page of 20 by relevance): `potentia` 30,134 paragraphs in
+  58 ms; `deus` 87,962 in 155 ms; `potent*` 48,652 in 109 ms; `"potentia absoluta"` 803 in 3 ms;
+  `NEAR(potentia absoluta, 5)` 1,520 in 4 ms. A facet (count by work over all matches): 31–59 ms.
+  Fast enough without a search engine.
+- **Disk:** the instance's allocation folder is 2,500 MB with 1.3 GB of texts; the index adds about
+  0.8–1 GB with metadata. Raise `ephemeral_disk` in `scta-nomad/jobs/scta-api.nomad` (e.g. to 4,000 MB)
+  when the search is deployed.
+
 ## To do
 
 - [ ] Write the word standard (both parts) as a doc with test cases from real paragraphs; implement it
       once in scta-api's text extraction, shared by search, `/texts` and `word-lines`.
 - [ ] Check `textReduce`, `textRangeIdentify.js` and the tree view against it; list the differences here.
-- [ ] Count paragraphs in the canonical transcriptions; estimate the index size and build time.
+- [x] Count paragraphs in the canonical transcriptions; estimate the index size and build time (below).
 - [ ] Design the index tables (paragraphs, ancestors, FTS5) and the metadata queries for the build.
 - [ ] Build `/api/corpus/v1/search`; tests; add to the corpus docs.
 - [ ] Search4 in lbp-components: a new web component on this API (after the API is done).
