@@ -64,7 +64,8 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 ## Container
 
 `Dockerfile`: the app only; the texts are downloaded from GitHub when the container starts (the image sets
-`SCTA_TEXTS_SYNC=github`, `SCTA_TEXTS_DIR=/data/texts`). Build for the cluster (x86_64) and try it locally:
+`SCTA_TEXTS_SYNC=github`, `SCTA_TEXTS_DIR=/data/texts`; the Nomad job puts the texts in the allocation folder
+instead, so a task restart keeps them, and the app serves an existing `.sync.json` folder at once). Build for the cluster (x86_64) and try it locally:
 
 ```bash
 docker buildx build --platform linux/amd64 --load -t scta-api:dev .

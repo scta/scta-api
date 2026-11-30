@@ -6,8 +6,8 @@ scta-api answers and, for browsers, proxies to the catalogue. Decisions and reas
 
 ## Where things stand (2026-11-28)
 
-Local git, no remote; 84 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
-image `d0f0220` since 22:10: gzip; the views live since `54d1a31`).
+Local git, no remote; 86 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
+image `df55d95` since 2026-11-29 19:13: texts kept across restarts; gzip since `d0f0220`).
 
 | API | Path | Status |
 | --- | --- | --- |
@@ -23,13 +23,16 @@ image `d0f0220` since 22:10: gzip; the views live since `54d1a31`).
 - [ ] **Container image** (`Dockerfile`, 2026-11-28). The app only: no texts or data baked in, so a new image is
   needed only for a code change. Python 3.13 slim, runs as an ordinary user (uid 1000), one uvicorn worker on port
   8000, `--proxy-headers`, no `--root-path` (Traefik strips nothing). The image sets `SCTA_TEXTS_SYNC=github` and
-  `SCTA_TEXTS_DIR=/data/texts`: the texts live in the container's own file system (about 1.3 GB per running
-  container on the node's Docker disk) and are downloaded again whenever a container starts.
+  `SCTA_TEXTS_DIR=/data/texts`; the Nomad job moves the texts to the allocation folder
+  (`SCTA_TEXTS_DIR=${NOMAD_ALLOC_DIR}/data/texts`, `ephemeral_disk` 2500 MB, about 1.3 GB used), so they are
+  downloaded in full only when an instance is first placed. A task restart keeps them: the restarted task serves
+  them at once and its startup sync updates only what changed (checked 2026-11-29: ready at once, sync 4 s).
   - [x] Built for linux/amd64 and run locally (2026-11-28, under emulation on a Mac): first sync in 34–48 s;
     `/texts` answers 503 until then, the resource API 200 at once; `/texts` for `lectio1`, `plaoulcommentary` and a
     `Gi9qrR` item (lower-cased in the graph), the legacy CSV and the IIIF collection identical to a local server;
     links follow `X-Forwarded-Proto/Host`; the sync's start and result are in the container log.
-  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:d0f0220` and `:latest` (linux/amd64; gzip responses.
+  - [x] Pushed 2026-11-28: `docker.io/jeffreycwitt/scta-api:df55d95` and `:latest` (linux/amd64; texts from an earlier run
+    served at once. Earlier `d0f0220`: gzip responses.
     Tree view vs eXist's tei-to-json.xq after it: lectio1 0.20 s vs 0.28 s, plaoulcommentary 1.1-1.4 s vs 3.1-3.8 s;
     earlier `54d1a31` the `tree` view and legacy `tei-to-json.xq`, `d666d66` docs at `/api/docs`, `3caf0d1` first push). Push again after
     code changes. Push to Docker Hub, like scta-interpretation (`docker.io/jeffreycwitt/scta-api`), tagged with the commit and
@@ -89,7 +92,10 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
 - [x] **New paths** (nothing existing changes): `/api/resource/v1`, `/api/corpus/v1`, `/api/iiif/v2`, `/api/docs`
   (live 2026-11-28).
 - [ ] **`/resource/{id}`** (together with the catalogue: its checklist's section 2 comes first). **Trial since
-  2026-11-28**: routed to scta-api by the scta-catalogue job, `SCTA_HTML_ORIGIN` from Consul in this job (see
+  2026-11-28**: routed to scta-api by the scta-catalogue job; scta-api proxies HTML to the catalogue at
+  `SCTA_HTML_ORIGIN=https://scta.info/_catalogue` (the catalogue job's `cat-internal` route, cluster addresses
+  only, balanced over the healthy instances; until 2026-11-29 a Consul template, which restarted scta-api
+  whenever the catalogue moved) (see
   `../scta-catalogue/DEPLOYMENT.md`); `nomad job stop scta-catalogue` ends it.
   - [ ] Access logs: any use of RDF/JSON (`application/json` on `/resource/` got the Talis format)?
 - [ ] **`/oai`**
