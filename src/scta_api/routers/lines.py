@@ -96,14 +96,16 @@ def line_image(codex: str, page: str, n: int, pad: int = PAD,
 def zones(request: Request, the_id: str, pad: int = PAD):
     """Where a paragraph, or a range of its words, is on the pages of a witness: its zones, each a run of lines on
     one surface and column, with their union box and image. `<paragraph>/<witness>@<first>-<last>` counts words as
-    `/api/corpus/v1/texts/<paragraph>/<witness>` does. With a paragraph id alone, the witnesses that have lines."""
+    `/api/corpus/v1/texts/<paragraph>/<witness>` does. With a paragraph id alone, the witnesses that have lines, each with its codex's title."""
     the_id = the_id.strip("/")
     if "/" not in the_id:
         ws = _run(lines.witnesses, the_id)
         if not ws:
             raise HTTPException(404, f"no lines for paragraph {the_id} in any witness")
         b = origin(request) + PREFIX
-        return {"paragraph": the_id, "witnesses": [{"witness": w, "zones": f"{b}/zones/{the_id}/{w}"} for w in ws]}
+        return {"paragraph": the_id,
+                "witnesses": [{"witness": w["witness"], "title": w["title"], "zones": f"{b}/zones/{the_id}/{w['witness']}"}
+                              for w in ws]}
     try:
         pid, witness, start, end = lines.parse_zone_id(the_id)
     except ValueError as e:

@@ -266,9 +266,12 @@ def parse_zone_id(the_id: str) -> tuple[str, str, int | None, int | None]:
     return m["pid"], m["witness"], start, end
 
 
-def witnesses(db, pid: str) -> list[str]:
-    return [r[0] for r in db.execute("SELECT DISTINCT w.witness FROM segment g JOIN witness w ON w.key = g.witness "
-                                     "WHERE g.pid = ? ORDER BY w.witness", (pid,))]
+def witnesses(db, pid: str) -> list[dict]:
+    """The witnesses of a paragraph that have lines, each with its codex's title (a label for people) when the
+    graph has one: [{"witness": "maz", "title": "Paris, Bibl. Mazarine, ms. 915"}, ...]."""
+    return [{"witness": r[0], "title": r[1]} for r in db.execute(
+        "SELECT DISTINCT w.witness, c.title FROM segment g JOIN witness w ON w.key = g.witness "
+        "LEFT JOIN codex c ON c.id = w.codex WHERE g.pid = ? ORDER BY w.witness", (pid,))]
 
 
 def zones(db, pid: str, witness: str, start: int | None = None, end: int | None = None,
@@ -281,7 +284,7 @@ def zones(db, pid: str, witness: str, start: int | None = None, end: int | None 
     if total is None:
         others = witnesses(db, pid)
         raise NotFound(f"no lines for paragraph {pid} in witness {witness}"
-                       + (f"; witnesses with lines: {', '.join(others)}" if others else ""))
+                       + (f"; witnesses with lines: {', '.join(w['witness'] for w in others)}" if others else ""))
     if start is not None:
         if start > total:
             raise NotFound(f"{pid}/{witness} has {total} words")

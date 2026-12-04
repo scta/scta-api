@@ -80,7 +80,8 @@ CREATE TABLE problem (codex TEXT NOT NULL, surface TEXT, kind TEXT NOT NULL, det
 -- line search: each line's words normalized as the search index does; rowid = surface * 4096 + n
 CREATE VIRTUAL TABLE line_fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
 CREATE TABLE codex (id TEXT PRIMARY KEY, pages INTEGER, lines INTEGER, tei_lines INTEGER, matched INTEGER,
-                    witnesses INTEGER, words INTEGER, placed INTEGER, problems INTEGER);  -- the build's counts
+                    witnesses INTEGER, words INTEGER, placed INTEGER, problems INTEGER,  -- the build's counts
+                    title TEXT);                                                       -- its dc:title in the graph
 CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
 """
 INDEXES = """
@@ -195,12 +196,15 @@ class CodexInfo:
     surfaces: dict[str, int | None] = field(default_factory=dict)   # page id -> order
     canvases: dict[str, Canvas] = field(default_factory=dict)
     witnesses: list[Witness] = field(default_factory=list)
+    title: str | None = None   # the codex's dc:title, e.g. "Paris, Bibl. Mazarine, ms. 915": a label for people
 
 
 def codex_info(codex: str) -> CodexInfo:
     """The codex's surfaces and the item manifestations on them, from the graph."""
     c = sparql.iri(codex)
     info = CodexInfo()
+    titles = sparql.select(f"SELECT ?title WHERE {{ {c} <http://purl.org/dc/elements/1.1/title> ?title }} LIMIT 1")
+    info.title = titles[0]["title"].strip() if titles else None
     for row in sparql.select(f"""
 SELECT ?s ?o ?canvas ?cw ?ch ?svc ?iw ?ih WHERE {{
   {c} <{P}hasSurface> ?s .
@@ -546,9 +550,9 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
     result = {"codex": codex, "pages": sum(1 for k, c in pages.values() if c), "lines": sum(c for _, c in pages.values()),
               "tei_lines": sum(len(v) for v in tei_lines.values()), "matched": matched,
               "witnesses": len(info.witnesses), "words": words_total, "placed": placed_total, "problems": dict(kinds)}
-    db.execute("INSERT INTO codex VALUES (?,?,?,?,?,?,?,?,?)",
+    db.execute("INSERT INTO codex VALUES (?,?,?,?,?,?,?,?,?,?)",
                (codex, result["pages"], result["lines"], result["tei_lines"], matched, len(info.witnesses),
-                words_total, placed_total, len(problems)))
+                words_total, placed_total, len(problems), info.title))
     return result
 
 

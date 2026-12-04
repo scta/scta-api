@@ -316,7 +316,7 @@ wanted, and new test clients (Surface2Alt, Surface3Alt) will be written against 
 | `surfaces/{codex}/{page}` | canvas, image, previous/next page, every line: box, region box, column, text, transcriptions, crop | U1, U5 |
 | `lines/{codex}/{page}/{n}` | one line, the words of each paragraph on it (as segment ids `<pid>/<witness>@a-b`), previous/next line (across pages) | U1, U4 |
 | `lines/{codex}/{page}/{n}/image?through=&pad=&width=` | 302 to the IIIF crop of the line or lines n..through | U4 |
-| `zones/<pid>` | the witnesses that have lines for the paragraph | |
+| `zones/<pid>` | the witnesses that have lines for the paragraph, each with its codex's title (`dc:title`, a label for people) | |
 | `zones/<pid>/<witness>[@a-b]` | the paragraph's (or those words') zones: surface, column, lines, words, box, crop, whether the first/last line is shared with the neighbouring paragraph, lines without a box | U2, U3 |
 | `search?q=&codex=` | lines matching (the corpus search's syntax and normalization), in page order, with box and crop | U6 |
 

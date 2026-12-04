@@ -456,7 +456,8 @@ def get_line_image(
                 if not ws:
                     return [f"No page images for paragraph {the_id!r} in any witness (only codices whose line "
                             "coordinates are in the SCTA have them)."]
-                return [f"Paragraph {the_id} has page images in: " + ", ".join(ws)
+                return [f"Paragraph {the_id} has page images in: "
+                        + ", ".join(w["witness"] + (f" ({w['title']})" if w["title"] else "") for w in ws)
                         + f". Call get_line_image with id='{the_id}/<witness>'."]
             pid, witness, start, end = lines.parse_zone_id(the_id)
             z = lines.zones(db, pid, witness, start, end, pad=padding)

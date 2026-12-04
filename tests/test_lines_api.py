@@ -30,7 +30,7 @@ def client(tmp_path, monkeypatch):
     info = CodexInfo({"1r": 1, "1v": 2, "2r": 3}, canvases,
                      [Witness("it1/cod-x", "it1/cod-x/transcription",
                               "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml", "it1", 1,
-                              expression="work1")])
+                              expression="work1")], title="Codex X, ms. 1")
     monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
     out = tmp_path / "lines.sqlite"
     lines_index.build(out)
@@ -94,7 +94,8 @@ def test_zones_of_a_paragraph_and_of_a_word_range(client):
     assert zone["sharedLastLine"]  # p2 begins on line 5
     r = client.get(f"{B}/zones/p1/cod-x@7").json()
     assert [l for zz in r["zones"] for l in zz["lines"]] == ["cod-x/1r/4", "cod-x/1r/5"]  # bonus: on both lines
-    assert client.get(f"{B}/zones/p1").json()["witnesses"][0]["witness"] == "cod-x"
+    w = client.get(f"{B}/zones/p1").json()["witnesses"][0]
+    assert (w["witness"], w["title"]) == ("cod-x", "Codex X, ms. 1")  # the codex's title, a label for people
     assert client.get(f"{B}/zones/p1/cod-y").status_code == 404
     assert client.get(f"{B}/zones/p1/cod-x@0").status_code == 400
 
