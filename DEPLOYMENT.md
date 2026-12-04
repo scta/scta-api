@@ -95,21 +95,24 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
 
 - [x] **New paths** (nothing existing changes): `/api/resource/v1`, `/api/corpus/v1`, `/api/iiif/v2`, `/api/docs`
   (live 2026-11-28).
-- [ ] **`/mcp`**, the MCP server (`src/scta_api/mcp.py`, `docs/mcp.md`, `docs/mcp-sketch.md`; a new path, nothing existing
+- [x] **`/mcp`**, the MCP server. **Live since 2026-12-03** (image `c1bfe06`, job version 7) (`src/scta_api/mcp.py`, `docs/mcp.md`, `docs/mcp-sketch.md`; a new path, nothing existing
   changes). The path is `/mcp`, unversioned (decided 2026-12-03): `/api` stays for the REST APIs, and MCP
   negotiates its protocol version in `initialize`, so the URL carries none.
-  - [ ] Merge the `mcp` branch; build and push a new image (the `mcp` package comes from `pyproject.toml`).
-  - [ ] Job: add `mcp` to `SCTA_APIS` (the job sets the list explicitly, so the app's new default doesn't apply).
-  - [ ] Job: add `` || Path(`/mcp`) `` to the `scta-api-https` Traefik rule (otherwise `/mcp` goes to sctasite).
-  - [ ] Check on scta.info: `tools/list` and a `tools/call` of `get_text` for `lectio1`
+  - [x] Merge the `mcp` branch (`c1bfe06`); build and push a new image (the `mcp` package comes from `pyproject.toml`).
+  - [x] Job: add `mcp` to `SCTA_APIS` (the job sets the list explicitly, so the app's new default doesn't apply).
+  - [x] Job: add `` || Path(`/mcp`) `` to the `scta-api-https` Traefik rule (otherwise `/mcp` goes to sctasite).
+  - [x] Check on scta.info: `tools/list` and a `tools/call` of `get_text` for `lectio1`
     (`curl -s https://scta.info/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream'
     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_text","arguments":{"id":"lectio1"}}}'`), then add `https://scta.info/mcp` as a connector in Claude and ask it to read a text.
     No host setting to change: the SDK's DNS-rebinding check is off (`host="0.0.0.0"`), so `Host: scta.info` passes.
+    Checked 2026-12-03 with curl: every tool on both instances, question-title search included (its first run on
+    real data). Right after a deploy the tools say the texts are loading (about a minute) and search is unavailable
+    until the index is built (about 10 minutes). Still to do: add it as a connector in Claude and ask it to read a text.
   - [ ] Optional: allow `POST` in CORS (`app.py`; now GET only), for browser-based MCP clients. Server-side hosts
     (Claude, IDEs) don't need it.
   - [x] User docs: `docs/mcp.md`, imported by scta-docs as `scta.info/docs/mcp/` (2026-12-03). Not in `/api/docs`,
     which lists only Swagger pages. A test fails if a tool is missing from its table.
-  - [ ] Once live: drop the "Status: built, not yet public" line from `docs/mcp.md`, then release scta-docs
+  - [x] Once live: drop the "Status: built, not yet public" line from `docs/mcp.md`, then release scta-docs
     (`scripts/release.sh`) so the page goes out.
 - [ ] **`/resource/{id}`** (together with the catalogue: its checklist's section 2 comes first). **Trial since
   2026-11-28**: routed to scta-api by the scta-catalogue job; scta-api proxies HTML to the catalogue at

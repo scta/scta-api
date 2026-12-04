@@ -7,8 +7,6 @@ The SCTA offers an [MCP](https://modelcontextprotocol.io) server: a set of tools
 look up a work's structure, read the Latin text of any question or paragraph, search the corpus and give
 exact references, instead of answering from memory.
 
-**Status:** built, not yet public. Until it is, `https://scta.info/mcp` does not answer.
-
 ## Connecting
 
 The server is public and needs no account or key. Its address:
