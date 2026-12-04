@@ -95,7 +95,8 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
 
 - [x] **New paths** (nothing existing changes): `/api/resource/v1`, `/api/corpus/v1`, `/api/iiif/v2`, `/api/docs`
   (live 2026-11-28).
-- [x] **`/mcp`**, the MCP server. **Live since 2026-12-03** (image `c1bfe06`, job version 7) (`src/scta_api/mcp.py`, `docs/mcp.md`, `docs/mcp-sketch.md`; a new path, nothing existing
+- [x] **`/mcp`**, the MCP server. **Live since 2026-12-03** (image `c1bfe06`, job version 7; `8bf9be1` the same evening: segment ids
+  `<pid>@<start>-<end>` in `/texts` and `get_text`, full SCTA URIs in every tool) (`src/scta_api/mcp.py`, `docs/mcp.md`, `docs/mcp-sketch.md`; a new path, nothing existing
   changes). The path is `/mcp`, unversioned (decided 2026-12-03): `/api` stays for the REST APIs, and MCP
   negotiates its protocol version in `initialize`, so the URL carries none.
   - [x] Merge the `mcp` branch (`c1bfe06`); build and push a new image (the `mcp` package comes from `pyproject.toml`).
