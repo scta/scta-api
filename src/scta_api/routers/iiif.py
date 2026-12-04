@@ -13,10 +13,10 @@ routes (scta-site answered those with `null`).
 
 from importlib.resources import files
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from .. import iiif
+from .. import iiif, lines, search
 from ..web import origin
 
 PREFIX = "/api/iiif/v2"
@@ -32,6 +32,21 @@ def _json(fn, *args):
     if isinstance(out, str):  # an official manifest fetched from elsewhere, passed through as is
         return Response(out, media_type="application/json")
     return JSONResponse(out)
+
+
+def _lines_json(fn, *args, **kw):
+    """For the services built on the line index (annotation lists, search)."""
+    try:
+        return JSONResponse(fn(*args, **kw))
+    except lines.Unavailable as e:
+        raise HTTPException(503, str(e), headers={"Retry-After": "600"}) from None
+    except lines.NotFound as e:
+        raise HTTPException(404, str(e)) from None
+    except (ValueError, search.QueryError) as e:
+        raise HTTPException(400, str(e)) from None
+
+
+SEARCH_IGNORED = ("motivation", "date", "user")  # Search API 1.0 parameters this service doesn't support
 
 
 def make_router(prefix: str, legacy: bool = False) -> APIRouter:
@@ -52,6 +67,29 @@ def make_router(prefix: str, legacy: bool = False) -> APIRouter:
     @router.get("/collection/scta")
     def collection_scta(request: Request):
         return RedirectResponse(f"{base(request).iiif}/scta/collection", status_code=302)
+
+    if not legacy:  # new resources, from the line index: no legacy URLs (docs/lines-redesign.md, step 4)
+        @router.get("/codex/{codex}/list/lines/{page}")
+        def line_list(codex: str, page: str, request: Request):
+            """A page's lines as a IIIF annotation list: one annotation per line with a box and text."""
+            return _lines_json(iiif.line_list, codex, page, base(request))
+
+        @router.get("/codex/{codex}/list/page/{page}")
+        def page_list(codex: str, page: str, request: Request):
+            """A page's whole text as a IIIF annotation list (one annotation on the canvas)."""
+            return _lines_json(iiif.page_list, codex, page, base(request))
+
+        @router.get("/codex/{codex}/search")
+        def codex_search(codex: str, request: Request, q: str = Query(..., min_length=1), page: int = 1):
+            """IIIF Search API 1.0 within a codex: the lines matching q, as annotations with boxes."""
+            return _lines_json(iiif.search_within, q, page, base(request), codex=codex,
+                               ignored=[k for k in SEARCH_IGNORED if k in request.query_params])
+
+        @router.get("/{e}/{m}/search")
+        def manifestation_search(e: str, m: str, request: Request, q: str = Query(..., min_length=1), page: int = 1):
+            """IIIF Search API 1.0 within a manifestation (one work in one witness): its lines matching q."""
+            return _lines_json(iiif.search_within, q, page, base(request), manifestation=f"{e}/{m}",
+                               ignored=[k for k in SEARCH_IGNORED if k in request.query_params])
 
     @router.get("/codex/{codex}/manifest")
     def codex_manifest(codex: str, request: Request):
@@ -86,8 +124,8 @@ def make_router(prefix: str, legacy: bool = False) -> APIRouter:
         return _json(iiif.notification, f"{e}/{m}", iiif.SUPPLEMENT_TYPES[kind], base(request))
 
     @router.get("/{e}/{m}/service/searchwithin")
-    def searchwithin(e: str, m: str):
-        return _json(iiif.searchwithin, f"{e}/{m}")
+    def searchwithin(e: str, m: str, request: Request):
+        return _json(iiif.searchwithin, f"{e}/{m}", base(request))
 
     @router.get("/{e}/{m}/layer/transcription")
     def layer(e: str, m: str, request: Request):

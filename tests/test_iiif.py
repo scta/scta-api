@@ -1,5 +1,8 @@
 """IIIF building and routing, with SPARQL replaced by fixed rows. Parity with scta.info: scripts/iiif_parity.py."""
 
+import json
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -60,12 +63,17 @@ def test_routing_and_errors(client):
 
 
 def test_legacy_alias_keeps_scta_site_urls(client):
-    """/iiif/... serves the same JSON as /api/iiif/v2/..., with its URLs under /iiif (as scta-site gave them)."""
+    """/iiif/... serves the same JSON as /api/iiif/v2/..., with its URLs under /iiif (as scta-site gave them),
+    except the annotation lists and search, which are new and only under /api/iiif/v2."""
+    services = re.compile(r"http://testserver/api/iiif/v2/codex/[^/]+/(search|list/)")
     for path in ("/codex/cod/manifest", "/work1/collection"):
         new = client.get("/api/iiif/v2" + path).text
         old = client.get("/iiif" + path).text
-        assert old == new.replace("http://testserver/api/iiif/v2/", "http://testserver/iiif/")
-        assert "/api/iiif/v2" not in old
+        manifest_urls = lambda t: re.sub(r"http://testserver/api/iiif/v2/(?!codex/[^/]+/(search|list/))",  # noqa: E731
+                                         "http://testserver/iiif/", t)
+        assert old == manifest_urls(new)
+        assert not re.search(r"/api/iiif/v2/(?!codex/[^/]+/(search|list/))", old)
+    assert services.search(client.get("/iiif/codex/cod/manifest").text)
     r = client.get("/iiif/collection/scta", follow_redirects=False)
     assert r.headers["location"] == "http://testserver/iiif/scta/collection"
     assert client.get("/iiif/iiif-presentation-context.jsonld").status_code == 200
@@ -76,3 +84,14 @@ def test_official_manifest_loop_guard(monkeypatch):
         monkeypatch.setattr(iiif, "official_manifest_url", lambda codex, url=url: url)
         with pytest.raises(iiif.NotFound):
             iiif.official_manifest("x", iiif.Base("https://scta.info", "/api/iiif/v2"))
+
+
+def test_manifests_point_to_the_line_index_services(client):
+    for prefix in ("/api/iiif/v2", "/iiif"):  # the legacy alias too: the services have no legacy URL
+        j = client.get(prefix + "/codex/cod/manifest").json()
+        assert j["service"] == {"@context": "http://iiif.io/api/search/1/context.json",
+                                "@id": "http://testserver/api/iiif/v2/codex/cod/search",
+                                "profile": "http://iiif.io/api/search/1/search", "label": "Search within this manifest"}
+        other = j["sequences"][0]["canvases"][0]["otherContent"]
+        assert other == [{"@id": "http://testserver/api/iiif/v2/codex/cod/list/page/1r", "@type": "sc:AnnotationList"}]
+        assert "exist.scta.info" not in json.dumps(j)

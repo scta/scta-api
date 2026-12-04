@@ -64,8 +64,10 @@ CREATE TABLE line (surface INTEGER NOT NULL, n INTEGER NOT NULL, region INTEGER 
                    rx INTEGER, ry INTEGER, rw INTEGER, rh INTEGER,      -- its text region's
                    PRIMARY KEY (surface, n)) WITHOUT ROWID;
 -- one item's transcription in one codex (key: its order among the codex's items, across codices unique)
+-- expression: the item's top-level expression (the work), so <expression>/<witness> is the IIIF manifest it is in
 CREATE TABLE witness (key INTEGER PRIMARY KEY, transcription TEXT NOT NULL UNIQUE, manifestation TEXT, witness TEXT,
-                      codex TEXT, item TEXT, ord INTEGER, document TEXT, words INTEGER, placed INTEGER);
+                      codex TEXT, item TEXT, ord INTEGER, document TEXT, words INTEGER, placed INTEGER,
+                      expression TEXT);
 -- the text of a line from one transcription; a line shared by two items has two rows (in the items' order)
 CREATE TABLE line_text (surface INTEGER NOT NULL, n INTEGER NOT NULL, witness INTEGER NOT NULL, col TEXT,
                         text TEXT NOT NULL, PRIMARY KEY (surface, n, witness)) WITHOUT ROWID;
@@ -175,6 +177,7 @@ class Witness:
     document: str           # the hasDocument URL
     item: str
     ord: int | None
+    expression: str | None = None  # the item's top-level expression
 
 
 @dataclass
@@ -222,16 +225,18 @@ SELECT ?s ?o ?canvas ?cw ?ch ?svc ?iw ?ih WHERE {{
     if not info.surfaces:
         return info
     for row in sparql.select(f"""
-SELECT DISTINCT ?m ?t ?doc ?i ?o WHERE {{
+SELECT DISTINCT ?m ?t ?doc ?i ?o ?top WHERE {{
   {c} <{P}hasSurface> ?s .
   ?m <{P}isOnSurface> ?s ; <{P}structureType> <{R}structureItem> ;
      <{P}hasCanonicalTranscription> ?t ; <{P}isManifestationOf> ?i .
   ?t <{P}hasDocument> ?doc .
   OPTIONAL {{ ?i <{P}totalOrderNumber> ?o }}
+  OPTIONAL {{ ?i <{P}isPartOfTopLevelExpression> ?top }}
 }}"""):
         o = row.get("o", "")
         info.witnesses.append(Witness(sparql.short_id(row["m"]), sparql.short_id(row["t"]), row["doc"],
-                                      sparql.short_id(row["i"]), int(o) if o.isdigit() else None))
+                                      sparql.short_id(row["i"]), int(o) if o.isdigit() else None,
+                                      sparql.short_id(row["top"]) if row.get("top") else None))
     info.witnesses.sort(key=lambda w: (w.ord is None, w.ord or 0, w.item))
     return info
 
@@ -450,9 +455,12 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
         problem(None, "codex-not-in-graph")
 
     def surface_key(page):
-        if page not in pages:
-            cur = db.execute("INSERT INTO surface (id, codex, page, ord, lines) VALUES (?,?,?,?,0)",
-                             (f"{codex}/{page}", codex, page, info.surfaces.get(page)))
+        if page not in pages:  # a page with text but no page file (no coordinates yet): its canvas all the same
+            cv = info.canvases.get(page) or Canvas()
+            cur = db.execute("INSERT INTO surface (id, codex, page, ord, lines, canvas, canvas_w, canvas_h, image, "
+                             "image_w, image_h) VALUES (?,?,?,?,0,?,?,?,?,?,?)",
+                             (f"{codex}/{page}", codex, page, info.surfaces.get(page), cv.canvas, cv.canvas_w,
+                              cv.canvas_h, cv.image, cv.image_w, cv.image_h))
             pages[page] = (cur.lastrowid, 0)
         return pages[page][0]
 
@@ -463,9 +471,10 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
     words_total = placed_total = 0
     for w in info.witnesses:
         witness = w.manifestation.split("/", 1)[-1]
-        wkey = db.execute("INSERT INTO witness (transcription, manifestation, witness, codex, item, ord, document) "
-                          "VALUES (?,?,?,?,?,?,?)",
-                          (w.transcription, w.manifestation, witness, codex, w.item, w.ord, w.document)).lastrowid
+        wkey = db.execute("INSERT INTO witness (transcription, manifestation, witness, codex, item, ord, document, "
+                          "expression) VALUES (?,?,?,?,?,?,?,?)",
+                          (w.transcription, w.manifestation, witness, codex, w.item, w.ord, w.document,
+                           w.expression)).lastrowid
         path, _ = local_path(w.document)
         if path is None or not path.is_file():
             problem(None, "no-document", w.document, w.transcription)

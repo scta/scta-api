@@ -267,10 +267,21 @@ Contents today: `page/` 13 GB, `alto/` 7.9 GB, `lineText/` 1.9 GB (derived, can 
    MCP `get_line_image`; the routes and choices are in "Step 3: the lines API" below. Not done yet: the line URIs
    dereferenceable (they need a small design of their own: what RDF a line has, through the resource API's content
    negotiation); moving the skills and scta-transcription-review to the new API (after deployment).
-4. **IIIF**: line annotation lists and the search service in `/api/iiif/v2`, built on the lines API; manifests
-   (scta-api `iiif.py`, then scta-site) point there; the eXist URLs kept in the legacy router
-   (`folio-annotaiton-list-from-simpleXmlCoordinates.xq`, `iiif2/{codex}/search`, `word-line-lookup.xq`).
-   `folio-annotation-list.xq` (page-level, no coordinates) too.
+4. **IIIF**: line and page annotation lists and the search service in `/api/iiif/v2`, built on the line index;
+   scta-api's manifests point there. Decided 2026-12-04:
+   - *No fallback to eXist* for codices not yet in the line index: a manifest points to the new services only.
+     A codex missing from the index is data to finish or fix and export, not something to work around in code.
+   - *IIIF Search API 1.0* (eXist served 0.9). eXist's search also returned no hits for the newer codices
+     (e.g. cod-d04s02, `q=matrimonium`), so this is a fix as well as a port.
+   - *No legacy aliases* for the eXist line URLs (`folio-annotaiton-list-from-simpleXmlCoordinates.xq`,
+     `iiif2/{codex}/search`, `word-line-lookup.xq`): eXist keeps running for the apps and components that call
+     them, which move to the lines API in step 5. So the new lists need not keep eXist's positional quirk
+     (`resources[n-1]`): a line with no box is left out, and each annotation's id carries its line number.
+   *Progress, 2026-12-04:* built and tested, not deployed: `/codex/{codex}/list/lines/{page}`,
+   `/codex/{codex}/list/page/{page}`, `/codex/{codex}/search`, `/{e}/{m}/search` (`iiif.py`, "annotation lists and
+   search from the line index"; routes in `docs/iiif.md`). The index's witness table gained `expression` (the
+   item's top-level expression), so a search can keep to one manifestation's lines. scta-site's manifests still
+   point to eXist until scta.info's `/iiif` routes are moved to scta-api.
 5. **Clients**: first **Surface2Alt and Surface3Alt**, new components in lbp-components written against the lines
    API, as its test clients; then the real Surface2/Surface3 (or replaced by the Alt ones), mirador3 `paragraphs.js`,
    collation-vizualizer, paleographinator, then the VS Code extension through Surface2/3. The old components show

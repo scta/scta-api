@@ -331,16 +331,41 @@ def zones(db, pid: str, witness: str, start: int | None = None, end: int | None 
 
 # --- search -----------------------------------------------------------------------------------------------------
 
+def shortid_split(mid: str) -> tuple[str, str, str]:
+    """'<expression>/<witness>' -> (expression, '/', witness)."""
+    if mid.count("/") != 1:
+        raise ValueError(f"not a manifestation id (<expression>/<witness>): {mid}")
+    return mid.partition("/")
+
+
 def search_lines(db, q: str, codex_id: str | None = None, limit: int = 20, offset: int = 0,
-                 pad: int = DEFAULT_PAD) -> dict:
+                 pad: int = DEFAULT_PAD, manifestation: str | None = None, boxed: bool = False) -> dict:
+    """Lines whose text matches q (the corpus search's syntax). codex_id: within one codex. manifestation:
+    <expression>/<witness>, within one work in one witness (a IIIF manifest's lines). boxed: only lines with a box."""
     query = search.parse(q)  # the corpus search's syntax and normalization; raises search.QueryError
     where, args = "line_fts MATCH ?", [query.fts]
+    keys = []
+    if manifestation:
+        expression, _, witness = shortid_split(manifestation)
+        found = db.execute("SELECT key, codex FROM witness WHERE expression = ? AND witness = ?",
+                           (expression, witness)).fetchall()
+        if not found:
+            raise NotFound(f"no manifestation {manifestation} in the line index")
+        keys = [r["key"] for r in found]
+        codex_id = codex_id or found[0]["codex"]
     if codex_id:
         lo, hi = db.execute("SELECT min(key), max(key) FROM surface WHERE codex = ?", (codex_id,)).fetchone()
         if lo is None:
             raise NotFound(f"no codex {codex_id} in the line index")
         where += " AND rowid BETWEEN ? AND ?"
         args += [lo * LINE_ROW, (hi + 1) * LINE_ROW - 1]
+    if keys:  # a line of one of the manifestation's items (primary-key lookups, no scan)
+        where += (f" AND EXISTS (SELECT 1 FROM line_text t WHERE t.surface = line_fts.rowid / {LINE_ROW}"
+                  f" AND t.n = line_fts.rowid % {LINE_ROW} AND t.witness IN ({','.join('?' * len(keys))}))")
+        args += keys
+    if boxed:
+        where += (f" AND EXISTS (SELECT 1 FROM line l WHERE l.surface = line_fts.rowid / {LINE_ROW}"
+                  f" AND l.n = line_fts.rowid % {LINE_ROW} AND l.x IS NOT NULL)")
     try:
         total = db.execute(f"SELECT count(*) FROM line_fts WHERE {where}", args).fetchone()[0]
         rowids = [r[0] for r in db.execute(f"SELECT rowid FROM line_fts WHERE {where} ORDER BY rowid LIMIT ? OFFSET ?",
@@ -355,4 +380,5 @@ def search_lines(db, q: str, codex_id: str | None = None, limit: int = 20, offse
         d = _line_dict(s, row, _texts(db, key, n).get(n), pad)
         d["surface"], d["canvas"] = s.id, s.canvas
         results.append(d)
-    return {"q": q, "codex": codex_id, "total": total, "limit": limit, "offset": offset, "results": results}
+    return {"q": q, "codex": codex_id, "manifestation": manifestation, "total": total, "limit": limit,
+            "offset": offset, "results": results}

@@ -29,7 +29,8 @@ def client(tmp_path, monkeypatch):
     canvases = {p: Canvas(f"https://c/{p}", 500, 1000, SERVICE.format(p), 1000, 2000) for p in ("1r", "1v", "2r")}
     info = CodexInfo({"1r": 1, "1v": 2, "2r": 3}, canvases,
                      [Witness("it1/cod-x", "it1/cod-x/transcription",
-                              "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml", "it1", 1)])
+                              "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml", "it1", 1,
+                              expression="work1")])
     monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
     out = tmp_path / "lines.sqlite"
     lines_index.build(out)
@@ -134,3 +135,39 @@ def test_a_line_with_no_outline_has_no_box_or_image(tmp_path, monkeypatch):
     none = (None, None, None, None)
     assert s.canvas_box(none) is None and s.image_url(none) is None
     assert lines.union([none]) is None
+
+
+# --- IIIF annotation lists and search (/api/iiif/v2), from the line index -----------------------------------
+
+V2 = "http://testserver/api/iiif/v2"
+
+
+def test_iiif_line_list(client):
+    j = client.get("/api/iiif/v2/codex/cod-x/list/lines/1r").json()
+    assert j["@id"] == f"{V2}/codex/cod-x/list/lines/1r" and j["@type"] == "sc:AnnotationList"
+    # lines 3-5 of 1r have text (lines 1-2 have none: left out); boxes in canvas coordinates (half the image)
+    assert [a["@id"] for a in j["resources"]] == [f"{V2}/codex/cod-x/annotation/1r/{n}" for n in (3, 4, 5)]
+    a = j["resources"][0]
+    assert a["on"] == "https://c/1r#xywh=55,150,190,20"
+    assert a["resource"] == {"@type": "cnt:ContentAsText", "format": "text/plain", "chars": "Utrum inquantum deus"}
+    assert a["label"] == "1r, column a, line 3"
+
+
+def test_iiif_page_list(client):
+    j = client.get("/api/iiif/v2/codex/cod-x/list/page/1r").json()
+    [a] = j["resources"]
+    assert a["on"] == "https://c/1r" and a["resource"]["chars"].startswith("Utrum inquantum deus\ndominus sit")
+    assert client.get("/api/iiif/v2/codex/cod-x/list/page/9r").status_code == 404
+
+
+def test_iiif_search_within_a_codex_and_a_manifestation(client):
+    j = client.get("/api/iiif/v2/codex/cod-x/search?q=deus").json()
+    assert j["@context"] == "http://iiif.io/api/search/1/context.json"
+    assert j["within"]["total"] == 1 and j["startIndex"] == 0 and "next" not in j
+    assert j["resources"][0]["@id"] == f"{V2}/codex/cod-x/annotation/1r/3"
+    assert j["@id"] == f"{V2}/codex/cod-x/search?q=deus&page=1"
+    m = client.get("/api/iiif/v2/work1/cod-x/search?q=deus&motivation=painting").json()
+    assert m["within"]["total"] == 1 and m["ignored"] == ["motivation"]
+    assert client.get("/api/iiif/v2/work2/cod-x/search?q=deus").status_code == 404
+    assert client.get("/api/iiif/v2/codex/cod-x/search?q=deus&page=0").status_code == 400
+    assert client.get("/iiif/codex/cod-x/search?q=deus").status_code == 404   # no legacy URL

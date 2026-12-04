@@ -41,8 +41,9 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
     collections, manifests with ranges, layers, annotation lists, the same JSON as scta-site with three bugs
     fixed (`docs/iiif.md`). The same routes at `/iiif` are a legacy alias with scta-site's URLs: its `@id`s
     stay under `/iiif`, so existing references don't change. Check against the live service:
-    `scripts/iiif_parity.py` (`SCTA_NEW_PREFIX=/api/iiif/v2` for the new paths). Annotation lists and search
-    still point to eXist.
+    `scripts/iiif_parity.py` (`SCTA_NEW_PREFIX=/api/iiif/v2` for the new paths). Annotation lists (by line, by
+    page) and IIIF Search 1.0 within a codex or manifestation come from the line index, only under `/api/iiif/v2`
+    (no legacy URLs; the manifests the alias serves point there too); `docs/iiif.md`, "From the line index".
   - `lines.py` at `/api/lines/v1`: the codices by page and line, from the line index (codices, surfaces, lines and
     their images, zones of a paragraph or word range, line search, the mismatch report). Design: `docs/lines-redesign.md`
     ("Step 3"); designed from the use cases, not around Surface2/Surface3's code.

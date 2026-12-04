@@ -12,18 +12,23 @@ alias, which so gives scta-site's URLs unchanged. scta-site wrote 'https://scta.
 ranges, and the request's base URL in collections; here every IIIF URL is built from `o.iiif`.
 IRIs that come from the graph (canvases, images, annotations) are passed through untouched.
 
-Annotation lists and search still point to eXist (exist.scta.info), as before: replacing those is a separate
-step (line-level text and coordinates; see REDESIGN.md).
+Annotation lists and search come from the line index (`lines.py`), not eXist (since 2026-12-04; design:
+docs/lines-redesign.md, step 4): a page's lines with their boxes and text (`line_list`), a page's whole text
+(`page_list`), and IIIF Search API 1.0 within a codex or a manifestation (`search_within`). They are new
+resources with no scta-site URL, so their URLs are always under /api/iiif/v2, also in what the legacy alias serves.
+A codex not in the line index has no lists and no hits: its data is to be finished and exported, not worked around.
 """
 
+import math
 import re
 from datetime import datetime, timezone
+from urllib.parse import urlencode
 
 from dataclasses import dataclass
 
 import httpx
 
-from . import sparql
+from . import lines, sparql
 
 
 @dataclass(frozen=True)
@@ -44,10 +49,12 @@ class Base:
 R = "http://scta.info/resource/"
 P = "http://scta.info/property/"
 DC = "http://purl.org/dc/elements/1.1/"
-EXIST = "https://exist.scta.info/exist/apps/scta-app"
 ATTRIBUTION = "Data provided by the Scholastic Commentaries and Texts Archive"
 LICENSE = "https://creativecommons.org/publicdomain/zero/1.0/"
 CONTEXT = "http://iiif.io/api/presentation/2/context.json"
+SEARCH_CONTEXT = "http://iiif.io/api/search/1/context.json"
+SERVICES = "/api/iiif/v2"   # where the line-index services live, whatever prefix served the manifest
+SEARCH_PAGE = 100           # hits per page of search results
 
 NotFound = sparql.NotFound
 
@@ -306,7 +313,7 @@ def codex_manifest(codex: str, o: Base) -> dict | str:
     canvases, previous = [], ""
     for r in rows:
         if r["canvas"] != previous:  # two surfaces on one canvas (facing pages): one canvas
-            other = [{"@id": f"{EXIST}/folio-annotation-list.xq?surface_id={r['surface']}", "@type": "sc:AnnotationList"}]
+            other = [{"@id": page_list_url(_surface_id(r["surface"]), o), "@type": "sc:AnnotationList"}]
             # FIX: scta-site put the image's height in its width here
             canvases.append(_canvas(r, r.get("surface_title"), other))
         previous = r["canvas"]
@@ -317,10 +324,7 @@ def codex_manifest(codex: str, o: Base) -> dict | str:
         "label": codex,
         "description": "Manifest Description",
         "license": LICENSE,
-        "service": {"@context": "http://iiif.io/api/search/1/context.json",
-                    "@id": f"{EXIST}/iiif/{codex}/search",
-                    "profile": "http://iiif.io/api/search/1/search",
-                    "label": "Search within this manifest"},
+        "service": search_service(f"{services(o).iiif}/codex/{codex}/search"),
         "sequences": [_sequence(f"{o.iiif}/codex/{codex}/sequence/normal", canvases)],
     }
 
@@ -364,8 +368,7 @@ def expression_manifest(mid: str, o: Base) -> dict:
     for r in rows:
         if r["canvas"] != previous:
             surface = r["surface"].split("/resource/")[-1]
-            other = [{"@id": f"{EXIST}/folio-annotaiton-list-from-simpleXmlCoordinates.xq?surfaceid={surface}",
-                      "@type": "sc:AnnotationList", "label": "by line"}]
+            other = [{"@id": line_list_url(surface, o), "@type": "sc:AnnotationList", "label": "by line"}]
             canvases.append(_canvas(r, r.get("surface_title"), other))
         previous = r["canvas"]
     return {
@@ -375,10 +378,7 @@ def expression_manifest(mid: str, o: Base) -> dict:
         "label": mid,
         "description": "Manifest Description",
         "license": LICENSE,
-        "service": {"@context": "http://iiif.io/api/search/1/context.json",
-                    "@id": f"{EXIST}/iiif2/{last_seg(mid)}/search",
-                    "profile": "http://iiif.io/api/search/1/search",
-                    "label": "Search within this manifest"},
+        "service": search_service(f"{services(o).iiif}/{mid}/search"),
         "sequences": [_sequence(f"{o.iiif}/{mid}/sequence/normal", canvases)],
         "structures": ranges(mid, o),
     }
@@ -603,11 +603,8 @@ def toc_wrapper(mid: str, o: Base) -> dict:
 
 # --- layers, annotation lists, search, supplements, notifications ----------------------------------
 
-def searchwithin(mid: str) -> dict:
-    return {"@context": "http://iiif.io/api/search/0/context.json",
-            "@id": f"http://exist.scta.info/exist/apps/scta-app/iiif/{mid}/search",
-            "@type": "Service", "profile": "http://iiif.io/api/search/0/search",
-            "label": "Search within this manifest"}
+def searchwithin(mid: str, o: Base) -> dict:
+    return search_service(f"{services(o).iiif}/{mid}/search")
 
 
 def transcription_layer(mid: str, o: Base) -> dict:
@@ -625,8 +622,7 @@ def transcription_layer(mid: str, o: Base) -> dict:
         }}
           ORDER BY ?order
           """)
-    lists = list({(f"{EXIST}/folio-annotation-list.xq?surface_id={r['surface']}", r["canvas"]): None
-                  for r in rows})
+    lists = list({(page_list_url(_surface_id(r["surface"]), o), r["canvas"]): None for r in rows})
     return {"@context": CONTEXT, "@id": f"{o.iiif}/{mid}/layer/transcription", "@type": "sc:Layer",
             "label": "Diplomatic Transcription", "attribution": ATTRIBUTION,
             "description": f"Transcription layer published by the Sentences Commentary {mid}",
@@ -698,7 +694,7 @@ def supplement(mid: str, kind: str, o: Base) -> dict:
         return {"@id": f"{o.iiif}/{mid}/supplement/search/searchwithin", "@type": "sc:supplement",
                 "profile": "http://iiif.io/api/0.1/supplement/service", **common,
                 "description": f"A search within service for Sentences Commentary {mid}", **tail,
-                "service": searchwithin(mid)}
+                "service": searchwithin(mid, o)}
     return {"@id": f"{o.iiif}/{mid}/supplement/layer/transcription", "@type": "sc:supplement",
             "profile": "http://iiif.io/api/0.1/supplement/layer", **common,
             "description": f"Layers published by the Sentences Commentary {mid}", **tail,
@@ -737,3 +733,94 @@ def notification(mid: str, kind: str, o: Base) -> dict:
     return {"@id": f"{o.iiif}/{mid}/notification/layer/transcription", "@type": "Announce",
             "target": [manifest], "source": "http://scta.info", "updated": now,
             "object": f"{o.iiif}/{mid}/layer/transcription"}
+
+
+# --- annotation lists and search from the line index -----------------------------------------------
+
+def services(o: Base) -> Base:
+    """The base of the line-index services: always /api/iiif/v2 (they have no legacy URL)."""
+    return Base(o.origin, SERVICES)
+
+
+def _surface_id(surface_iri: str) -> str:
+    """http://scta.info/resource/cod-x/1r -> cod-x/1r"""
+    return surface_iri.split("/resource/")[-1]
+
+
+def line_list_url(surface: str, o: Base) -> str:
+    codex, page = surface.split("/", 1)
+    return f"{services(o).iiif}/codex/{codex}/list/lines/{page}"
+
+
+def page_list_url(surface: str, o: Base) -> str:
+    codex, page = surface.split("/", 1)
+    return f"{services(o).iiif}/codex/{codex}/list/page/{page}"
+
+
+def search_service(url: str) -> dict:
+    return {"@context": SEARCH_CONTEXT, "@id": url, "profile": "http://iiif.io/api/search/1/search",
+            "label": "Search within this manifest"}
+
+
+def _line_annotation(line: dict, canvas: str, o: Base) -> dict:
+    """One line as an annotation on its canvas. Its id carries the line's number (<codex>/<page>/<n>): clients
+    find a line by it, never by its position in a list (a line with no box is left out of lists)."""
+    codex, page, n = line["id"].rsplit("/", 2)
+    x, y, w, h = line["box"]
+    label = f"{page}" + (f", column {line['column']}" if line.get("column") else "") + f", line {n}"
+    return {"@id": f"{services(o).iiif}/codex/{codex}/annotation/{page}/{n}", "@type": "oa:Annotation",
+            "motivation": "sc:painting", "label": label,
+            "resource": {"@type": "cnt:ContentAsText", "format": "text/plain", "chars": line["text"]},
+            "on": f"{canvas}#xywh={x},{y},{w},{h}"}
+
+
+def line_list(codex: str, page: str, o: Base) -> dict:
+    """/codex/{codex}/list/lines/{page}: the page's lines that have a box and text, in order, one annotation each."""
+    with lines.connect() as db:
+        s = lines.surface(db, codex, page)
+    if not s["canvas"]:
+        raise lines.NotFound(f"{codex}/{page} has no canvas in the graph")
+    return {"@context": CONTEXT, "@id": line_list_url(f"{codex}/{page}", o), "@type": "sc:AnnotationList",
+            "label": f"{codex} {page}, by line",
+            "resources": [_line_annotation(l, s["canvas"], o) for l in s["lines"] if l["box"] and l["text"]]}
+
+
+def page_list(codex: str, page: str, o: Base) -> dict:
+    """/codex/{codex}/list/page/{page}: the page's whole text (its lines, one per line) as one annotation on the
+    canvas. From the TEI, so a page with text but no coordinates yet has it too."""
+    with lines.connect() as db:
+        s = lines.surface(db, codex, page)
+    if not s["canvas"]:
+        raise lines.NotFound(f"{codex}/{page} has no canvas in the graph")
+    text = "\n".join(l["text"] for l in s["lines"] if l["text"])
+    resources = [{"@id": f"{services(o).iiif}/codex/{codex}/annotation/{page}", "@type": "oa:Annotation",
+                  "motivation": "sc:painting", "label": f"{page}, transcription",
+                  "resource": {"@type": "cnt:ContentAsText", "format": "text/plain", "chars": text},
+                  "on": s["canvas"]}] if text else []
+    return {"@context": CONTEXT, "@id": page_list_url(f"{codex}/{page}", o), "@type": "sc:AnnotationList",
+            "label": f"{codex} {page}, transcription", "resources": resources}
+
+
+def search_within(q: str, page: int, o: Base, codex: str | None = None, manifestation: str | None = None,
+                  ignored: list[str] | None = None) -> dict:
+    """IIIF Search API 1.0 within a codex (/codex/{codex}/search) or a manifestation (/{e}/{m}/search): the lines
+    whose text matches q (the corpus search's syntax), with boxes, SEARCH_PAGE a page; page counts from 1."""
+    if page < 1:
+        raise ValueError("page counts from 1")
+    base = f"{services(o).iiif}/codex/{codex}/search" if codex else f"{services(o).iiif}/{manifestation}/search"
+    url = lambda p: f"{base}?{urlencode({'q': q, 'page': p})}"  # noqa: E731
+    with lines.connect() as db:
+        r = lines.search_lines(db, q, codex, limit=SEARCH_PAGE, offset=(page - 1) * SEARCH_PAGE,
+                               manifestation=manifestation, boxed=True)
+    last = max(1, math.ceil(r["total"] / SEARCH_PAGE))
+    out = {"@context": SEARCH_CONTEXT, "@id": url(page), "@type": "sc:AnnotationList",
+           "within": {"@type": "sc:Layer", "total": r["total"], "first": url(1), "last": url(last)},
+           "startIndex": (page - 1) * SEARCH_PAGE,
+           "resources": [_line_annotation(l, l["canvas"], o) for l in r["results"] if l["canvas"]]}
+    if page < last:
+        out["next"] = url(page + 1)
+    if page > 1:
+        out["prev"] = url(page - 1)
+    if ignored:
+        out["ignored"] = ignored
+    return out

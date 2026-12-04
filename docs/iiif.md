@@ -29,10 +29,27 @@ Paths below are relative to `/api/iiif/v2` (or `/iiif` on the alias).
 | `/{e}/{m}/ranges/toc/wrapper` | the table of contents as one wrapper range |
 | `/{e}/{m}/supplement/{ranges/toc, service/searchwithin, layer/transcription}` | supplements (an old draft IIIF pattern) |
 | `/{e}/{m}/notification/{…same}` | the same as notifications (`Announce`) |
-| `/{e}/{m}/service/searchwithin` | the search service description (points to eXist) |
-| `/{e}/{m}/layer/transcription` | the transcription layer: one annotation list per page (on eXist) |
+| `/{e}/{m}/service/searchwithin` | the search service description (IIIF Search 1.0, `/{e}/{m}/search`) |
+| `/{e}/{m}/layer/transcription` | the transcription layer: one page annotation list per page |
 | `/{e}/{m}/list/transcription/{folio}` | one annotation per paragraph zone on a page |
 | `/iiif-presentation-context.jsonld`, `/iiif-image-context.jsonld` | the context files (copied from scta-site's `public/`) |
+
+### From the line index (only under `/api/iiif/v2`)
+
+New resources, built on the line index (`lines.py`; design: `docs/lines-redesign.md`, step 4), replacing
+eXist's annotation lists and search within in the manifests (2026-12-04). They have no scta-site URL, so they
+are only under `/api/iiif/v2`, and the manifests the `/iiif` alias serves point there too.
+
+| Path | What |
+| --- | --- |
+| `/codex/{codex}/list/lines/{page}` | a page's lines: one annotation per line with a box and text (`on` = canvas#xywh, `chars` = the line's text). The expression manifests' "by line" `otherContent` |
+| `/codex/{codex}/list/page/{page}` | a page's whole text, one line per line, as one annotation on the canvas (from the TEI, so also for pages with no coordinates yet). The codex manifests' `otherContent` and the transcription layer's lists |
+| `/codex/{codex}/search?q=&page=` | IIIF Search API 1.0 within a codex: the lines matching `q` (the corpus search's syntax), 100 a page (`page` from 1), each an annotation with the same `@id` as in the line list. `motivation`, `date`, `user` are not supported and listed in `ignored` |
+| `/{e}/{m}/search?q=&page=` | the same within a manifestation (one work in one witness: the lines of its items) |
+
+An annotation's `@id` ends in `<page>/<n>`, the line's number: clients find a line by it, not by its position in
+the list (a line with no box, or no text, is left out). A codex not in the line index has no lists and no hits:
+its data is to be finished and exported (scta-coordinates), not worked around here.
 
 ## Parity with scta.info
 
@@ -57,8 +74,8 @@ identical again on both prefixes. The one difference found, blank-node ids (`b0`
 - Notification timestamps are the time of the request (as before), so they never compare equal.
 
 Kept on purpose, though odd: range numbering by position among *all* items (not within the division), duplicate
-child ranges in `create_range2`, custom-manifest canvas sizes as strings, the `folio-annotaiton-list` typo in eXist
-URLs (it is the real file name there), `http://exist.scta.info` in the search service.
+child ranges in `create_range2`, custom-manifest canvas sizes as strings, and (until 2026-12-04, when the
+lists and search moved to the line index) the eXist URLs in `otherContent` and the search service.
 
 ## Not ported (stay on scta-site until retired)
 
@@ -73,11 +90,12 @@ URLs (it is the real file name there), `http://exist.scta.info` in the search se
 `PathRegexp` for `/iiif/[^/]+/collection`, `/iiif/codex/…`, `/iiif/custom/…`, and the two-segment
 `/iiif/{e}/{m}/…` routes), leaving one-segment `/iiif/{msname}/manifest` to scta-site.
 
-## Still on eXist
+## eXist
 
-Annotation lists (`folio-annotation-list.xq`, `folio-annotaiton-list-from-simpleXmlCoordinates.xq`) and
-search within (`/iiif/{codex}/search`, `/iiif2/{slug}/search`) are served by eXist, and these manifests point
-there. Replacing them needs a line index (text plus coordinates from scta-coordinates); see REDESIGN.md.
+Since 2026-12-04 these manifests no longer point to eXist (see "From the line index"). eXist's own URLs
+(`folio-annotation-list.xq`, `folio-annotaiton-list-from-simpleXmlCoordinates.xq`, `/iiif/{codex}/search`,
+`/iiif2/{slug}/search`) keep running on eXist for the apps and components that call them directly; scta-api
+doesn't alias them. scta-site's manifests still point to eXist until scta.info's IIIF routes move here.
 
 ## Open
 
