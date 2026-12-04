@@ -163,7 +163,8 @@ The shape of eXist's `tei-to-json.xq`, which the LombardPress Reader and lbp-com
 - `lines`: the text of one page (surface), line by line (replaces `folio-lines-xml.xq?surface_id=`). Needs
   the same line data, keyed by surface.
 
-Both need scta-coordinates' derived data in the container, as the texts are; how is still open.
+Both need scta-coordinates' derived data in the container, as the texts are; how is being designed in
+`lines-redesign.md` (with the IIIF line annotation lists, line-level search and MCP `get_line_image`).
 
 ### The `plain` profile
 

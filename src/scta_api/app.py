@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import apidocs, config, mcp, search_build, sparql, texts_sync
+from . import apidocs, config, lines_build, mcp, search_build, sparql, texts_sync
 from .routers import corpus, iiif, legacy, oai, resource
 from .web import origin
 
@@ -53,6 +53,7 @@ async def lifespan(app: FastAPI):
         texts_sync.start()
     if "corpus" in config.APIS:
         search_build.start()  # each instance builds its own search index (deployment only)
+        lines_build.start()   # and its own line index (docs/lines-redesign.md), served from step 3 on
     async with AsyncExitStack() as stack:
         if "mcp" in config.APIS:  # the MCP transport's task group, which handles each request
             await stack.enter_async_context(mcp.running())
@@ -93,7 +94,8 @@ def health():
     return {"ok": True, "apis": config.APIS, "cache": sparql.CACHE.state(),
             "texts": {"source": "github" if texts_sync.enabled() else f"local ({config.TEXTS_DIR})",
                       **texts_sync.STATUS.as_dict()},
-            "search": {"index": config.SEARCH_INDEX, **search_build.STATUS.as_dict()}}
+            "search": {"index": config.SEARCH_INDEX, **search_build.STATUS.as_dict()},
+            "lines": {"index": config.LINES_INDEX, **lines_build.STATUS.as_dict()}}
 
 
 @app.get("/")

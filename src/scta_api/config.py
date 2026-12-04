@@ -42,3 +42,18 @@ HTML_ORIGIN = os.environ.get("SCTA_HTML_ORIGIN")
 SEARCH_INDEX = os.environ.get("SCTA_SEARCH_INDEX") or (str(TEXTS_DIR.parent / "search.sqlite") if TEXTS_SYNC == "github"
                                                         else None)
 SEARCH_BUILD_AT = os.environ.get("SCTA_SEARCH_BUILD_AT", "05:15")  # daily, in CACHE_TZ, plus 0-29 min per instance
+
+# The line coordinates (docs/lines-redesign.md): the cleaned PAGE XML repos, "org/repo", comma-separated (a later
+# split into a few repos is a configuration change). Each is read from COORDINATES_DIR/<repo>: locally the clone
+# next to the others (~/Projects/scta/scta-coordinates); with the texts sync on (deployment) downloaded from GitHub
+# into a folder next to the texts, before each line index build (lines_build.py).
+COORDINATES_REPOS = [r.strip() for r in os.environ.get("SCTA_COORDINATES_REPOS", "scta/scta-coordinates").split(",")
+                     if r.strip()]
+COORDINATES_DIR = Path(os.environ.get("SCTA_COORDINATES_DIR") or (TEXTS_DIR.parent / "coordinates" if TEXTS_SYNC == "github"
+                                                                  else Path.home() / "Projects/scta"))
+
+# The line index (lines_index.py), a SQLite file, built like the search index: by each instance when the texts sync
+# is on, daily at LINES_BUILD_AT (plus 0-29 min per instance); locally with `python -m scta_api.lines_index FILE`.
+LINES_INDEX = os.environ.get("SCTA_LINES_INDEX") or (str(TEXTS_DIR.parent / "lines.sqlite") if TEXTS_SYNC == "github"
+                                                      else None)
+LINES_BUILD_AT = os.environ.get("SCTA_LINES_BUILD_AT", "05:45")

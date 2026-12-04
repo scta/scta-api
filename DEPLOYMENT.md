@@ -150,9 +150,13 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
   scta-coordinates). eXist can't be retired before this.
 - [x] `tree` view (`/api/corpus/v1/views/tree/{id}`) and the legacy `tei-to-json.xq` (2026-11-28; contract in
   `docs/api-design.md`, "/views"). Then move the Reader and lbp-components to the view.
-- [ ] `word-lines` and `lines` views (replacing `word-line-lookup.xq` and `folio-lines-xml.xq`): first decide
-  how the container gets scta-coordinates' derived line data (`output/simpleXmlCoordinates`). eXist can't be
-  retired before these either.
+- [ ] `word-lines` and `lines` views (replacing `word-line-lookup.xq` and `folio-lines-xml.xq`): now the lines API,
+  `/api/lines/v1` (`docs/lines-redesign.md`, migration steps 2-5). eXist can't be retired before it.
+  - [x] Step 2, the line index (`lines_index.py`, `lines_build.py`; 2026-12-04, not deployed). Built by each
+    instance with the texts sync on, starting with the next image.
+  - [ ] Before deploying it: raise the job's `ephemeral_disk` (5000 MB) to about 8000. The coordinates
+    (`SCTA_COORDINATES_DIR`, 0.5 GB, twice while a new copy is swapped in) and the line index (0.25 GB, twice
+    during a build) come on top of the texts (1.3 GB) and the search index (1 GB, twice during a build).
 - [ ] IIIF Presentation 3 at `/api/iiif/v3`, if viewers need it.
 
 ## 4. Retiring scta-site, route by route

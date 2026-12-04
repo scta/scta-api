@@ -13,11 +13,15 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   words, their metadata from the graph, question titles), `search_build.py` (each deployed instance builds its own
   index, in a child process, at startup if there is none and daily after 05:15; state in `/health`), `search.py`
   (queries the index: filters, facets, word ranges). Design, decisions and measurements: `docs/search.md`.
+  `lines_index.py` (builds the line index: PAGE geometry from the coordinate repos joined with each witness's TEI by
+  (surface, `lb n`), word runs per line, the mismatch report), `lines_build.py` (syncs the coordinate repos and
+  rebuilds it nightly, like search; state in `/health`). Not served yet: `/api/lines/v1` is step 3 of
+  `docs/lines-redesign.md`.
 - **routers** (`routers/`), each serving its full public path:
   - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
     and `/texts`; `/views/{view}/{id}` gives prepared conversions of the TEI (`tree`, in `tree.py`: eXist's
-    tei-to-json shape; planned `word-lines`, `lines`); `/search` searches the canonical paragraphs (or, with
+    tei-to-json shape; the planned `word-lines` and `lines` go to a separate `/api/lines/v1` instead: `docs/lines-redesign.md`); `/search` searches the canonical paragraphs (or, with
     `target=questions`, the question titles) with filters (within, workGroup, author, expressionType) and facets;
     each hit is a word range `<pid>@<start>-<end>` by the word rule. `/texts/<pid>@<start>-<end>` reads a word range back
     (a segment id: paragraphs only; a range past the end is shortened and says so). Design and decisions: `docs/api-design.md`,
@@ -78,6 +82,11 @@ Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-
 Local search: build an index from the local clones (about 45 minutes for everything; give work ids for a few) and
 point the app at it: `.venv/bin/python scripts/build_search_index.py /tmp/search.sqlite plaoulcommentary`, then
 `SCTA_SEARCH_INDEX=/tmp/search.sqlite`.
+
+Local line index (reads `~/Projects/scta/scta-coordinates`, about 2 minutes for the 23 codices; `--codex` for a
+few): `.venv/bin/python -m scta_api.lines_index /tmp/lines.sqlite`, then compare with eXist's old line data:
+`.venv/bin/python scripts/check_lines.py /tmp/lines.sqlite`. The mismatch report is the `problem` table
+(`sqlite3 /tmp/lines.sqlite "select * from problem"`; the kinds explained in `lines_index.KINDS`).
 
 ## Running
 

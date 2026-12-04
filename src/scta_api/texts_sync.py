@@ -26,7 +26,6 @@ How:
 Run one sync by hand (into any folder): `python -m scta_api.texts_sync DIR [--only repo1,repo2]`.
 """
 
-import io
 import json
 import logging
 import os
@@ -126,15 +125,21 @@ def install(client: httpx.Client, root: Path, org: str, repo: str):
     """Download one repo's default branch and swap it in: root/<repo> -> root/.store/<repo>@<n>."""
     store = root / STORE
     store.mkdir(parents=True, exist_ok=True)
-    r = client.get(ARCHIVE.format(org=org, repo=repo), follow_redirects=True)
-    r.raise_for_status()
-    if r.content[:2] != b"\x1f\x8b":  # not gzip
-        raise EmptyRepo(repo)
     work = Path(tempfile.mkdtemp(prefix=f".{repo}-", dir=store))
     try:
-        with tarfile.open(fileobj=io.BytesIO(r.content), mode="r:gz") as tar:
-            tar.extractall(work, filter="data")  # "data": no absolute paths, no escaping the folder, no devices
-        tops = [p for p in work.iterdir()]
+        archive = work / "archive.tar.gz"  # streamed to disk: the coordinate repo's archive is hundreds of MB
+        with client.stream("GET", ARCHIVE.format(org=org, repo=repo), follow_redirects=True) as r:
+            r.raise_for_status()
+            with archive.open("wb") as f:
+                for chunk in r.iter_bytes(1 << 20):
+                    f.write(chunk)
+        with archive.open("rb") as f:
+            if f.read(2) != b"\x1f\x8b":  # not gzip
+                raise EmptyRepo(repo)
+        unpacked = work / "unpacked"
+        with tarfile.open(archive, mode="r:gz") as tar:
+            tar.extractall(unpacked, filter="data")  # "data": no absolute paths, no escaping the folder, no devices
+        tops = [p for p in unpacked.iterdir()]
         if len(tops) != 1 or not tops[0].is_dir():
             raise ValueError(f"{repo}: unexpected archive layout {[p.name for p in tops]}")
         target = store / f"{repo}@{time_mod.time_ns()}"
