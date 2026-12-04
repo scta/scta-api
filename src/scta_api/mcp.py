@@ -1,0 +1,369 @@
+"""The SCTA MCP server: tools for language models, served at /mcp (Streamable HTTP, JSON-RPC 2.0).
+
+One more face over the shared core, like the routers: each tool calls the core (`resolve`, `text`, ...) in
+process, never this app's own HTTP API. What differs from the REST routes is the reader: a model with a limited
+context, which knows only a tool's name, description and parameters. So tools return readable text in pages, say
+how to get more, and keep SCTA ids on everything so the model can pass them to the next tool.
+Design and the candidate tools: docs/mcp-sketch.md.
+
+Stateless and JSON responses (no SSE): any instance can answer any request, and nothing is streamed.
+Public and unauthenticated; `host="0.0.0.0"` turns off the SDK's DNS-rebinding check, which otherwise accepts
+only localhost Host headers (it protects local servers holding a user's data; this one serves scta.info).
+"""
+
+import sqlite3
+from difflib import SequenceMatcher
+from pathlib import Path
+from typing import Annotated, Literal
+
+from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
+from pydantic import Field
+from starlette.routing import Route
+
+from . import config, nav, resource, search, sparql, text, texts_sync
+from .resolve import NotFound, resolve
+from .search_index import normalize
+
+PATH = "/mcp"
+MAX_PARAGRAPHS = 50
+STRIP = text.TextOptions(punctuation=False)  # the word rule: what word ranges count
+LOADING = "The SCTA texts are still loading on this server (it just started). Try again in a few minutes."
+UNAVAILABLE = "The SCTA triplestore is unavailable for a moment (e.g. during the nightly build). Try again in a few minutes."
+
+server = MCPServer(
+    "scta",
+    title="Scholastic Commentaries and Texts Archive",
+    instructions=(
+        "The SCTA (https://scta.info) holds medieval Latin texts, mostly commentaries on Peter Lombard's "
+        "Sentences, transcribed in TEI. Every work, part of a work (book, question, article) and paragraph has "
+        "an SCTA id, e.g. 'plaoulcommentary' (a work), 'lectio1' (a part of it), 'l1-cpspfs' (a paragraph). "
+        "Cite passages by their paragraph ids."),
+    website_url="https://scta.info",
+)
+
+READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
+
+
+@server.tool(annotations=READ_ONLY, structured_output=False)  # text only: no JSON copy of it
+def get_text(
+    id: Annotated[str, Field(description="An SCTA id: a work, a part of one (book, question, article), or a "
+                                         "paragraph, e.g. 'lectio1' or 'l1-cpspfs'. A manifestation or "
+                                         "transcription id (e.g. 'lectio1/reims') gives that witness's text.")],
+    offset: Annotated[int, Field(ge=0, description="Paragraphs to skip, for the next page.")] = 0,
+    max_paragraphs: Annotated[int, Field(ge=1, le=MAX_PARAGRAPHS, description="Paragraphs to return.")] = 20,
+) -> str:
+    """The Latin text of an SCTA resource, paragraph by paragraph, each paragraph with its SCTA id in brackets.
+
+    For a work or a part of one, the text of its canonical (default) edition. Long texts come in pages: the
+    answer ends by saying how many paragraphs there are and the offset for the next page. Quotations are
+    marked with "...".
+    """
+    if not texts_sync.ready():
+        return LOADING
+    try:
+        res = resolve(id)
+        result = text.units(res, text.TextOptions())
+    except NotFound as e:
+        return f"No text for {id!r}: {e}. Check the id; it should be an SCTA id like 'lectio1'."
+    except sparql.Unavailable:
+        return UNAVAILABLE
+
+    units = result.units
+    if not units:
+        return f"{id} has no transcribed text in the SCTA (transcription: {res.transcription or 'none'})."
+
+    page = units[offset:offset + max_paragraphs]
+    head = f"{res.id} ({res.kind}), text of transcription {res.transcription}"
+    if not page:
+        return f"{head}: offset {offset} is past the end; there are {len(units)} paragraphs."
+    end = offset + len(page)
+    lines = [f"{head}: paragraphs {offset + 1}–{end} of {len(units)}.", ""]
+    lines += [f"[{u.id}] {u.text}" for u in page]
+    if end < len(units):
+        lines += ["", f"(More: call get_text with id={res.id!r} and offset={end}.)"]
+    if result.missing:
+        lines += ["", f"(Note: {len(result.missing)} document(s) of this text are missing on this server.)"]
+    return "\n".join(lines)
+
+
+# --- get_structure ----------------------------------------------------------------------------------------
+
+MAX_CHILDREN = 200
+
+
+def _label(n: nav.Node) -> str:
+    return f"{n.id} — {n.title}" if n.title else n.id
+
+
+@server.tool(annotations=READ_ONLY, structured_output=False)
+def get_structure(
+    id: Annotated[str, Field(description="An SCTA id: the whole archive ('scta'), a work group (e.g. "
+                                         "'sententiae'), a work, or any part of one.")],
+    children: Annotated[Literal["parts", "items"], Field(
+        description="'parts': the direct parts, one level down (default). 'items': every question-level unit "
+                    "(item) below it, at any depth: a work's full table of contents in one list.")] = "parts",
+    offset: Annotated[int, Field(ge=0, description="Children to skip, for the next page.")] = 0,
+    limit: Annotated[int, Field(ge=1, le=MAX_CHILDREN, description="Children to list.")] = 100,
+) -> str:
+    """Where an SCTA resource sits and what it contains: its title, what it is part of, its parts in order (each
+    with its id and title), and, for a text, its manifestations (the witnesses: manuscripts, printed editions,
+    the critical edition), the default one marked.
+
+    Use it to find your way down: from a work to its books, questions and articles, then read one with get_text.
+    """
+    try:
+        node = nav.node(id)
+        parent = nav.parent(id)
+        kids = nav.children(id, children)
+        versions = nav.versions(id, node.type)
+    except NotFound:
+        return f"No SCTA resource with id {id!r}."
+    except sparql.Unavailable:
+        return UNAVAILABLE
+
+    kind = ", ".join(x for x in (node.type, node.structure_type) if x)
+    lines = [f"{_label(node)} ({kind}{f', level {node.level}' if node.level else ''})"]
+    lines.append(f"Part of: {_label(parent)}" if parent else "Part of: nothing (top of the tree)")
+    page = kids[offset:offset + limit]
+    name = "Parts" if children == "parts" else "Items"
+    if kids:
+        lines += ["", f"{name} ({offset + 1}–{offset + len(page)} of {len(kids)}):" if page
+                  else f"{name}: offset {offset} is past the end; there are {len(kids)}."]
+        lines += [f"  {offset + i}. {_label(c)}" for i, c in enumerate(page, 1)]
+        if offset + len(page) < len(kids):
+            lines.append(f"  (More: call get_structure with id={id!r}, children={children!r}, "
+                         f"offset={offset + len(page)}.)")
+    else:
+        lines += ["", f"{name}: none." + (" Read its text with get_text." if node.type in nav.TEXT_TYPES else "")]
+    if versions:
+        what = "Manifestations (witnesses)" if node.type == "expression" else "Transcriptions"
+        lines += ["", f"{what}:"] + [f"  {_label(v)}{' [default]' if v.canonical else ''}" for v in versions]
+    return "\n".join(lines)
+
+
+# --- search_texts -----------------------------------------------------------------------------------------
+
+HITS_SHOWN = 3
+
+
+def _merged(hits: list[dict]) -> list[dict]:
+    """Hits on neighbouring words as one hit: `caritas augeri` @6-7, not `caritas` @6 and `augeri` @7.
+    Search lists a hit per query term; a reader wants the passage. (Only the first search.MAX_HITS are listed.)"""
+    out: list[dict] = []
+    for h in hits:
+        s, e = map(int, h["range"].split("-"))
+        if out and s <= out[-1]["end"] + 1:
+            prev = out[-1]
+            extra = e - prev["end"]  # words this hit adds past the previous one
+            if extra > 0:
+                prev["hit"] += " " + " ".join(h["hit"].split()[-extra:])
+                prev["after"] = h["after"]
+                prev["end"] = e
+            prev["range"] = f"{prev['start']}-{prev['end']}"
+            continue
+        out.append({**h, "start": s, "end": e})
+    return out
+
+
+@server.tool(annotations=READ_ONLY, structured_output=False)
+def search_texts(
+    query: Annotated[str, Field(description=(
+        'Latin words to find. All words must occur in the paragraph; "a phrase" in double quotes; prefix* for '
+        "word beginnings; OR and NOT; NEAR(a b, 5) for words within 5 of each other. Spelling is normalized "
+        "(v = u, j = i, ae = e, diacritics ignored), so classical or medieval spelling both work."))],
+    author: Annotated[str | None, Field(description="Only texts by this author, by SCTA id (e.g. 'peter-plaoul').")] = None,
+    within: Annotated[str | None, Field(description="Only inside this work or part of a work, by SCTA id "
+                                                    "(e.g. 'plaoulcommentary' or 'lectio1').")] = None,
+    search_in: Annotated[Literal["paragraphs", "question_titles"], Field(
+        description="'paragraphs': the texts themselves (default). 'question_titles': the titles of questions "
+                    "and articles, to find where a topic is treated.")] = "paragraphs",
+    offset: Annotated[int, Field(ge=0, description="Results to skip, for the next page.")] = 0,
+    limit: Annotated[int, Field(ge=1, le=50, description="Results to return.")] = 10,
+) -> str:
+    """Full-text search of the SCTA's Latin texts (the default edition of each). Each result is a paragraph with
+    its id, work, author and question, and the matching words in context, each match as a word range
+    `<paragraph id>@<first word>-<last word>` (words counted from 1, punctuation ignored). Read a whole
+    paragraph with get_text.
+    """
+    if not config.SEARCH_INDEX or not Path(config.SEARCH_INDEX).is_file():
+        return "Search isn't available on this server yet (the search index is still being built). Try again later."
+    filters = {"author": [author] if author else [], "within": [within] if within else []}
+    db = sqlite3.connect(f"file:{config.SEARCH_INDEX}?mode=ro", uri=True)
+    try:
+        found = search.search(db, query, filters, limit=limit, offset=offset, context=8,
+                              target="questions" if search_in == "question_titles" else "paragraphs")
+    except search.QueryError as e:
+        return f"Search failed: {e}."
+    finally:
+        db.close()
+
+    total, results = found["total"], found["results"]
+    if not results:
+        return (f"No {search_in.replace('_', ' ')} match {query!r}" + (f" (offset {offset} is past the end)" if total else "")
+                + ". Try fewer words, a prefix*, or OR.")
+    lines = [f"{total} {search_in.replace('_', ' ')} match {query!r}; results {offset + 1}–{offset + len(results)}.", ""]
+    for n, r in enumerate(results, offset + 1):
+        by = ", ".join(a["title"] for a in r["author"]) or "anonymous"
+        if search_in == "question_titles":
+            lines.append(f"{n}. {r['id']} — {r['title']}  ({by}, {r['work']['title']} [{r['work']['id']}]; "
+                         f"{r['paragraphs']} paragraphs)")
+            continue
+        where = f"{by}, {r['work']['title']} [{r['work']['id']}]"
+        if r["item"]["id"]:
+            where += f", {r['item']['title']} [{r['item']['id']}]"
+        lines.append(f"{n}. [{r['id']}] {where}")
+        hits = _merged(r["hits"])
+        for h in hits[:HITS_SHOWN]:
+            lines.append(f"   {r['id']}@{h['range']}: …{h['before']} »{h['hit']}« {h['after']}…")
+        if len(hits) > HITS_SHOWN:
+            lines.append(f"   (+{len(hits) - HITS_SHOWN} more in this paragraph)")
+    if offset + len(results) < total:
+        lines += ["", f"(More: call search_texts again with offset={offset + len(results)}.)"]
+    return "\n".join(lines)
+
+
+# --- describe_resource ------------------------------------------------------------------------------------
+
+SKIP = {"ldp:inbox", "sctap:dtsurn", "sctap:rcsid", "sctap:slug", "sctap:shortId", "rdf:type"}
+FIRST = ["dc:title", "sctap:longTitle", "role:AUT", "dc:description", "sctap:dateOfBirth", "sctap:dateOfDeath",
+         "sctap:publicationDate", "sctap:structureType", "sctap:expressionType", "dcterms:isPartOf",
+         "sctap:isPartOfTopLevelExpression"]
+VALUES_SHOWN = 8
+ORDER = "http://scta.info/property/totalOrderNumber"
+SURFACE_ORDER = "http://scta.info/property/order"
+
+
+@server.tool(annotations=READ_ONLY, structured_output=False)
+def describe_resource(
+    id: Annotated[str, Field(description="An SCTA id of anything: a work, part, paragraph, person (e.g. "
+                                         "'peter-plaoul'), codex (e.g. 'reims'), manifestation, or surface.")],
+) -> str:
+    """What the SCTA knows about a resource: its type, title, author, dates, description, what it is part of,
+    and its other relations (manifestations, quotations, mentions, next and previous, ...), each linked resource
+    with its id and title. Long lists are cut short, with their full count.
+    """
+    try:
+        props, linked, authors = resource.triples(id)
+    except NotFound:
+        return f"No SCTA resource with id {id!r}."
+    except sparql.Unavailable:
+        return UNAVAILABLE
+
+    def value(v: resource.Value) -> str:
+        if not v.iri:
+            return v.value
+        sid = sparql.short_id(v.value) if v.value.startswith(resource.PREFIXES["sctar"]) else v.value
+        titles = linked.get(v.value, {}).get(resource.DC_TITLE) or authors.get(v.value)
+        title = next((t for t in titles or [] if t), None)
+        return f"{sid} — {title}" if title else sid
+
+    byname = {resource.curie(p): vs for p, vs in props.items()}
+    types = [resource.curie(v.value).removeprefix("sctar:") for v in byname.get("rdf:type", [])]
+    lines = [f"{id} ({', '.join(types) or 'resource'})"]
+    keys = [k for k in FIRST if k in byname] + sorted(k for k in byname if k not in FIRST and k not in SKIP)
+    def order(v: resource.Value):  # linked resources in their order (surfaces, parts), when they have one
+        facts = linked.get(v.value, {})
+        o = facts.get(ORDER) or facts.get(SURFACE_ORDER) or [""]
+        return (o[0], v.value)
+
+    for k in keys:
+        # a link to the bare namespace (a data error: "sctar:") names nothing; leave it out
+        vs = [value(v) for v in sorted(byname[k], key=order) if not (v.iri and v.value == resource.PREFIXES["sctar"])]
+        vs = [v for v in vs if v.strip()]
+        if not vs:
+            continue
+        label = k.split(":", 1)[1] if ":" in k else k
+        label = "author" if k == "role:AUT" else label
+        if len(vs) == 1:
+            lines.append(f"{label}: {vs[0]}")
+        else:
+            lines.append(f"{label} ({len(vs)}):")
+            lines += [f"  {v}" for v in vs[:VALUES_SHOWN]]
+            if len(vs) > VALUES_SHOWN:
+                lines.append(f"  (+{len(vs) - VALUES_SHOWN} more" + ("; get_structure lists them in order)"
+                             if k in ("dcterms:hasPart", "sctap:hasStructureItem", "sctap:hasStructureBlock") else ")"))
+    return "\n".join(lines)
+
+
+# --- locate_seg -------------------------------------------------------------------------------------------
+
+MIN_SIMILARITY = 0.8
+
+
+@server.tool(annotations=READ_ONLY, structured_output=False)
+def locate_seg(
+    id: Annotated[str, Field(description="The SCTA id of a paragraph (as get_text and search_texts show them, "
+                                         "e.g. 'l1-cpspfs').")],
+    substring: Annotated[str, Field(description="Any run of words from that paragraph, as they appear there "
+                                                "(punctuation, case and spelling variants like v/u are ignored).")],
+) -> str:
+    """The segment id of a substring of a paragraph: `<paragraph id>@<first>-<last>`, its word range
+    (words counted from 1, punctuation ignored: the same counting search_texts uses), with the words around it.
+    Use it to cite or mark exactly part of a paragraph (a quotation, a term, a sentence).
+    If the exact words aren't there, gives the closest passage and how similar it is.
+    """
+    want = [normalize(w) for w in text.clean(substring, STRIP).split()]
+    if not want:
+        return "The substring has no words to look for."
+    if not texts_sync.ready():
+        return LOADING
+    try:
+        res = resolve(id)
+        if res.structure_type != "structureBlock":
+            return (f"{id} is not a paragraph ({res.structure_type.removeprefix('structure').lower()}). "
+                    "Segments are word ranges within one paragraph: use get_text or search_texts to find the "
+                    "paragraph's id, then call locate_seg with it.")
+        units = text.units(res, STRIP).units
+    except NotFound as e:
+        return f"No text for {id!r}: {e}."
+    except sparql.Unavailable:
+        return UNAVAILABLE
+
+    words = " ".join(u.text for u in units).split()  # a paragraph is one unit
+    norm = [normalize(w) for w in words]
+    n = len(want)
+    exact = [i for i in range(len(norm) - n + 1) if norm[i:i + n] == want]
+
+    def show(i):
+        return (f"{id}@{i + 1}-{i + n}: …{' '.join(words[max(0, i - 8):i])} »{' '.join(words[i:i + n])}« "
+                f"{' '.join(words[i + n:i + n + 8])}…")
+
+    if exact:
+        return "\n".join([f"Found {len(exact)} time{'s' if len(exact) > 1 else ''} in {id}:"]
+                         + [f"  {show(i)}" for i in exact])
+    # No exact match: the closest window of the same number of words, compared by characters, so a word spelled
+    # differently (apparencium/apparentium) still counts for most of a match.
+    best, at = 0.0, None
+    matcher = SequenceMatcher(None, autojunk=False)
+    matcher.set_seq2(" ".join(want))  # set once: SequenceMatcher caches what it learns about the second sequence
+    for i in range(max(1, len(norm) - n + 1)):
+        matcher.set_seq1(" ".join(norm[i:i + n]))
+        if matcher.real_quick_ratio() <= best or matcher.quick_ratio() <= best:
+            continue  # upper bounds: this window can't beat the best so far
+        if (r := matcher.ratio()) > best:
+            best, at = r, i
+    if at is not None and best >= MIN_SIMILARITY:
+        return (f"Not found exactly in {id}. Closest passage ({best:.0%} similar, same number of words):\n"
+                f"  {show(at)}")
+    return f"Not found in {id} (nothing at least {MIN_SIMILARITY:.0%} similar). Check the paragraph id."
+
+
+# Wiring into the FastAPI app (app.py): `routes` are added to its routes, and `running()` is entered in its
+# lifespan. The SDK's session manager (which handles each request) can run only once, so each lifespan builds a
+# new one; the route always hands requests to the current one (tests start the app more than once).
+
+def running():
+    server.streamable_http_app(streamable_http_path=PATH, stateless_http=True, json_response=True, host="0.0.0.0")
+    return server.session_manager.run()
+
+
+async def _endpoint(scope, receive, send):
+    await server.session_manager.asgi_app(scope, receive, send)
+
+
+class _ASGI:  # a class instance, so Starlette's Route passes the raw ASGI call through (not a request handler)
+    __call__ = staticmethod(_endpoint)
+
+
+routes = [Route(PATH, endpoint=_ASGI())]
