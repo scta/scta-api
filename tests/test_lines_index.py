@@ -233,3 +233,32 @@ def test_sync_coordinates_reports_errors_without_raising(monkeypatch):
         raise RuntimeError("GitHub down")
     monkeypatch.setattr(lines_build.texts_sync, "sync", boom)
     assert lines_build.sync_coordinates() == {"scta/scta-coordinates": "RuntimeError: GitHub down"}
+
+
+def test_a_line_with_no_outline_still_counts(setup, tmp_path):
+    # A stray TextLine with an empty outline: the TEI generated from the page file has an lb for it too, so
+    # skipping it would shift every later line. It counts, has no box, and is reported.
+    p = tmp_path / "coords" / "scta-coordinates" / "cod-x" / "1v.xml"
+    p.write_text(page(3, "1v").replace('<TextLine id="id-l2"><Coords points="110,200 490,200 490,240 110,240"/>',
+                                       '<TextLine id="id-l2"><Coords points=""/>'))
+    width, height, lines = lines_index.read_page(p)
+    assert [(l.n, l.line_id, l.box) for l in lines] == [(1, "id-l1", (110, 100, 380, 40)), (2, "id-l2", None),
+                                                         (3, "id-l3", (110, 300, 380, 40))]
+    lines_index.build(tmp_path / "again.sqlite")
+    db = sqlite3.connect(tmp_path / "again.sqlite")
+    assert db.execute("SELECT l.n, l.x FROM line l JOIN surface s ON s.key = l.surface WHERE s.page = '1v' "
+                      "ORDER BY l.n").fetchall() == [(1, 110), (2, None), (3, 110)]
+    assert db.execute("SELECT detail FROM problem WHERE kind = 'line-without-outline'").fetchall() == [("lines 2",)]
+    db.close()
+
+
+def test_codex_folders_need_not_start_with_cod(tmp_path, monkeypatch):
+    root = tmp_path / "scta-coordinates"
+    for name in ("cod-x", "maz", "scripts", ".github"):
+        (root / name).mkdir(parents=True)
+    (root / "cod-x" / "1r.xml").write_text(page(1, "1r"))
+    (root / "maz" / "1r.xml").write_text(page(1, "1r"))
+    (root / "scripts" / "export.py").write_text("")
+    monkeypatch.setattr(config, "COORDINATES_DIR", tmp_path)
+    monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
+    assert sorted(lines_index.codex_dirs()) == ["cod-x", "maz"]

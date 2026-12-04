@@ -53,7 +53,10 @@ COORDINATES_DIR = Path(os.environ.get("SCTA_COORDINATES_DIR") or (TEXTS_DIR.pare
                                                                   else Path.home() / "Projects/scta"))
 
 # The line index (lines_index.py), a SQLite file, built like the search index: by each instance when the texts sync
-# is on, daily at LINES_BUILD_AT (plus 0-29 min per instance); locally with `python -m scta_api.lines_index FILE`.
+# is on, daily at LINES_BUILD_AT (plus 0-29 min per instance). Locally: build one with
+# `python -m scta_api.lines_index .scratch/lines.sqlite`, which is used when SCTA_LINES_INDEX is unset (.scratch/ is
+# gitignored); otherwise the lines API answers 503.
+_LOCAL_LINES = Path(__file__).resolve().parents[2] / ".scratch" / "lines.sqlite"
 LINES_INDEX = os.environ.get("SCTA_LINES_INDEX") or (str(TEXTS_DIR.parent / "lines.sqlite") if TEXTS_SYNC == "github"
-                                                      else None)
+                                                      else str(_LOCAL_LINES) if _LOCAL_LINES.is_file() else None)
 LINES_BUILD_AT = os.environ.get("SCTA_LINES_BUILD_AT", "05:45")

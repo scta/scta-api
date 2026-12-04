@@ -102,6 +102,7 @@ KINDS = {
     "no-page-file": "the TEI has lines on a surface that has no page file (no coordinates yet)",
     "lb-without-geometry": "lb n greater than the page's number of lines: no box for these lines",
     "line-without-lb": "lines of the page that no lb in the TEI names",
+    "line-without-outline": "a TextLine with an empty outline (a stray line?): it counts, but has no box",
     "page-without-text": "a page with lines but no text in any transcription (not transcribed, or front matter?)",
     "word-count": "the walk counted a paragraph's words differently from the plain text (a bug here, please report)",
 }
@@ -114,7 +115,7 @@ class PageLine:
     n: int
     region: int
     line_id: str | None
-    box: tuple[int, int, int, int]      # x, y, w, h
+    box: tuple[int, int, int, int] | None   # x, y, w, h; None: a TextLine with no outline (it still counts)
     region_box: tuple[int, int, int, int] | None
 
 
@@ -156,9 +157,10 @@ def read_page(path: Path) -> tuple[int | None, int | None, list[PageLine]]:
         for tl in region:
             if _plocal(tl) != "TextLine":
                 continue
+            # A TextLine with an empty outline still counts: it is usually a stray line that the TEI, generated
+            # from these files, also has an lb for (marked <!-- line coord error -->), and the two are fixed
+            # together. Skipping it would shift every later line of the page.
             box = _box(_coords(tl))
-            if box is None:
-                continue
             lines.append(PageLine(len(lines) + 1, region_n, tl.get("id"), box, rbox))
         region_n += 1
     return width, height, lines
@@ -396,7 +398,8 @@ def codex_dirs() -> dict[str, Path]:
         if not root.is_dir():
             continue
         for d in sorted(root.iterdir()):
-            if d.is_dir() and d.name.startswith("cod-") and d.name not in out:
+            # every folder with page files is a codex: older codex ids don't start with "cod-" (maz, reims, penn...)
+            if d.is_dir() and not d.name.startswith(".") and d.name not in out and any(d.glob("*.xml")):
                 out[d.name] = d
     return out
 
@@ -438,7 +441,9 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
         key = cur.lastrowid
         pages[page] = (key, len(lines))
         db.executemany("INSERT INTO line VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                       [(key, l.n, l.region, l.line_id, *l.box, *(l.region_box or (None,) * 4)) for l in lines])
+                       [(key, l.n, l.region, l.line_id, *(l.box or (None,) * 4), *(l.region_box or (None,) * 4)) for l in lines])
+        if no_box := [l.n for l in lines if l.box is None]:
+            problem(page, "line-without-outline", f"lines {_ranges(set(no_box))}")
         if info.surfaces and page not in info.surfaces:
             problem(page, "page-not-a-surface")
     if not info.surfaces:

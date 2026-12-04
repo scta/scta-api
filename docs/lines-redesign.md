@@ -393,6 +393,13 @@ it); the line URIs are not yet dereferenceable through `/resource/{id}`.
     it serves what matches, leaves out what can't be placed, and **reports** every case. The report is the to-do
     list of data to fix, in the TEI or in the clean coordinate repo. Why: these are data errors, and code
     that guesses around them hides them and grows complex.
+  - *A TextLine with no outline* (`<Coords points=""/>`, about 45 in 9 codices) **counts** in the numbering,
+    with no box (decided 2026-12-04). It is a stray line from segmentation, and the TEI generated from the page
+    file has an `lb` for it too (the editor marks it `<!-- line coord error -->` but keeps the `lb`, so the two
+    files stay in step, and removes it from both at once later). Skipping it shifted every later line of the
+    page: counting it removed 15 of the 21 "lb-without-geometry" problems in those codices. Reported as
+    `line-without-outline`; where the same page also has `line-without-lb`, the `lb` was probably removed
+    in the TEI only. scta-coordinates' `check.py` reports it as a warning.
 - **2026-12-04, D4: word → line.**
   - *Word rule:* scta-api's (runs of letters and digits, or `&`, `§`), the rule of search and segment ids.
   - *Positions per witness, on the plain text:* a witness's word range is a segment id on its manifestation,

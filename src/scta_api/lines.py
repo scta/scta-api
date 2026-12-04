@@ -76,9 +76,10 @@ class Surface:
 
     def image_url(self, box, pad: int = DEFAULT_PAD, width: int | None = None) -> str | None:
         """The IIIF Image API URL of a box (PAGE pixels), padded by `pad` image pixels, clamped to the image."""
-        if not self.image or box is None:
+        scaled = self._scale(box, self.image_w, self.image_h) if self.image else None
+        if scaled is None:  # no image service, or a line with no outline
             return None
-        x, y, w, h = self._scale(box, self.image_w, self.image_h)
+        x, y, w, h = scaled
         maxw, maxh = self.image_w or self.width or 10**9, self.image_h or self.height or 10**9
         x0, y0 = max(0, x - pad), max(0, y - pad)
         x1, y1 = min(maxw, x + w + pad), min(maxh, y + h + pad)
@@ -239,9 +240,10 @@ def line_image(db, codex_id: str, page: str, n: int, through: int | None = None,
     if last < n:
         raise ValueError("through must be at least n")
     rows = db.execute("SELECT x, y, w, h FROM line WHERE surface = ? AND n BETWEEN ? AND ?", (s.key, n, last)).fetchall()
-    if not rows:
+    box = union([tuple(r) for r in rows])
+    if box is None:  # no such lines, or only lines with no outline
         raise NotFound(f"no box for {s.id}/{n}" + (f"-{last}" if last != n else ""))
-    url = s.image_url(union([tuple(r) for r in rows]), pad, width)
+    url = s.image_url(box, pad, width)
     if not url:
         raise NotFound(f"{s.id} has no image service in the graph")
     return url
@@ -303,7 +305,8 @@ def zones(db, pid: str, witness: str, start: int | None = None, end: int | None 
         s = surfaces.get(skey) or surfaces.setdefault(skey, _surface_by_key(db, skey))
         ns = z["_lines"]
         boxes = {r["n"]: (r["x"], r["y"], r["w"], r["h"]) for r in db.execute(
-            f"SELECT n, x, y, w, h FROM line WHERE surface = ? AND n IN ({','.join('?' * len(ns))})", (skey, *ns))}
+            f"SELECT n, x, y, w, h FROM line WHERE surface = ? AND x IS NOT NULL AND n IN ({','.join('?' * len(ns))})",
+            (skey, *ns))}
         shared = {r[0] for r in db.execute(
             f"SELECT DISTINCT n FROM segment WHERE surface = ? AND n IN (?, ?) AND pid != ?",
             (skey, ns[0], ns[-1], pid))}

@@ -125,3 +125,12 @@ def test_get_line_image(client, monkeypatch):
     assert "cod-x" in mcp.get_line_image("p1")[0]
     monkeypatch.setattr(config, "LINES_INDEX", None)
     assert "aren't available" in mcp.get_line_image("cod-x/1r/3")[0]
+
+
+def test_a_line_with_no_outline_has_no_box_or_image(tmp_path, monkeypatch):
+    s = lines.Surface(key=1, id="cod-x/1r", codex="cod-x", page="1r", ord=1, width=1000, height=2000, lines=1,
+                      canvas="https://c/1r", canvas_w=500, canvas_h=1000, image=SERVICE.format("1r"),
+                      image_w=1000, image_h=2000)
+    none = (None, None, None, None)
+    assert s.canvas_box(none) is None and s.image_url(none) is None
+    assert lines.union([none]) is None
