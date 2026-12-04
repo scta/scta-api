@@ -262,3 +262,59 @@ def test_codex_folders_need_not_start_with_cod(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "COORDINATES_DIR", tmp_path)
     monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
     assert sorted(lines_index.codex_dirs()) == ["cod-x", "maz"]
+
+
+def _walk(body: str, starts: str = '<pb ed="#A" n="2-v"/><cb ed="#A" n="b"/>'):
+    from lxml import etree
+    xml = (f'<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front><div xml:id="starts-on">{starts}</div></front>'
+           f'<body><div xml:id="it2">{body}</div></body></text></TEI>')
+    return lines_index.walk(etree.ElementTree(etree.fromstring(xml.encode())), "it2", {"2v", "3r"})
+
+
+def test_text_before_an_items_first_lb_ends_the_line_before_it():
+    # an item starting mid-line (Reims 2v): "Iuxta" ends line 78, where the previous item ends
+    w = _walk('<p xml:id="q1">Iuxta <lb ed="#A" n="79"/>dicta sciendum</p>')
+    assert w.lines[("2v", 78)][1] == ["Iuxta "]
+    assert w.lines[("2v", 78)][0] == "b"
+    assert ("2v", 78) in w.continued
+    assert not any(k == "text-without-line" for _, k, _ in w.problems)
+    assert w.paragraphs[0].chunks[0] == ("Iuxta ", ("2v", 78))  # its words are on line 78 too
+
+
+@pytest.mark.parametrize("body", [
+    '<p xml:id="q1">Iuxta <lb ed="#A" n="1"/>dicta</p>',                     # no line 0
+    '<p xml:id="q1">Iuxta <cb ed="#A" n="c"/><lb ed="#A" n="5"/>dicta</p>',   # another column between
+    '<p xml:id="q1">Iuxta <pb ed="#A" n="3-r"/><lb ed="#A" n="5"/>dicta</p>',  # another page between
+    '<p xml:id="q1"><lb ed="#A" n="12ra"/>Iuxta <lb ed="#A" n="5"/>dicta</p>',  # after a bad lb: no guessing
+])
+def test_text_before_an_lb_stays_unplaced_when_the_line_cant_be_deduced(body):
+    w = _walk(body)
+    assert any(k == "text-without-line" for _, k, _ in w.problems)
+    assert not w.continued
+
+
+def test_a_deduced_line_shared_with_the_previous_item_is_not_a_problem(tmp_path, monkeypatch):
+    texts = tmp_path / "texts"
+    for item, body in [("it1", '<p xml:id="a1"><lb ed="#A" n="1"/>prima <lb ed="#A" n="2"/>secunda finis</p>'),
+                       ("it2", '<p xml:id="b1">Iuxta <lb ed="#A" n="3"/>tertia</p>')]:
+        (texts / "repo" / item).mkdir(parents=True)
+        starts = '<pb ed="#A" n="1-r"/>'
+        (texts / "repo" / item / f"cod-x_{item}.xml").write_text(
+            f'<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><front><div xml:id="starts-on">{starts}</div></front>'
+            f'<body><div xml:id="{item}">{body}</div></body></text></TEI>')
+    coords = tmp_path / "coords" / "scta-coordinates" / "cod-x"
+    coords.mkdir(parents=True)
+    (coords / "1r.xml").write_text(page(3, "1r"))
+    monkeypatch.setattr(config, "TEXTS_DIR", texts)
+    monkeypatch.setattr(config, "COORDINATES_DIR", tmp_path / "coords")
+    monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
+    monkeypatch.setattr(resolve, "_folders", {})
+    info = CodexInfo({"1r": 1}, witnesses=[
+        Witness(f"{i}/cod-x", f"{i}/cod-x/transcription", f"https://github.com/scta-texts/repo/raw/master/{i}/cod-x_{i}.xml",
+                i, o) for o, i in enumerate(["it1", "it2"], 1)])
+    monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
+    lines_index.build(tmp_path / "lines.sqlite")
+    db = sqlite3.connect(tmp_path / "lines.sqlite")
+    rows = db.execute("SELECT t.n, t.text FROM line_text t ORDER BY t.n, t.witness").fetchall()
+    assert rows == [(1, "prima"), (2, "secunda finis"), (2, "Iuxta"), (3, "tertia")]
+    assert db.execute("SELECT kind FROM problem WHERE kind IN ('lb-in-two-items', 'text-without-line')").fetchall() == []

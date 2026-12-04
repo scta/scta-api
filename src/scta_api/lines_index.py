@@ -101,7 +101,9 @@ KINDS = {
     "lb-bad-n": "an lb whose n is missing or not a number (e.g. the old 12ra forms)",
     "lb-duplicate": "the same line (surface, lb n) twice in one file",
     "lb-in-two-items": "the same line (surface, lb n) in two items' files (an item starting mid-line?)",
-    "text-without-line": "text after a pb (or at the start, with no starts-on) before any lb: it can't be placed",
+    "text-without-line": "text before any lb that can't be placed: at the start with no starts-on, or with a pb or "
+                         "cb before the lb, or before an lb n=\"1\" (text right before an item's first lb, on the "
+                         "same surface and column, ends the line before it: an item starting mid-line)",
     "no-page-file": "the TEI has lines on a surface that has no page file (no coordinates yet)",
     "lb-without-geometry": "lb n greater than the page's number of lines: no box for these lines",
     "line-without-lb": "lines of the page that no lb in the TEI names",
@@ -261,14 +263,27 @@ class Walked:
     lines: dict = field(default_factory=dict)        # Line -> [column, [text parts]]
     paragraphs: list = field(default_factory=list)
     problems: list = field(default_factory=list)     # (surface or None, kind, detail)
+    continued: set = field(default_factory=set)      # lines deduced from the next lb (an item starting mid-line)
 
 
 def walk(doc, item: str, surfaces: set[str]) -> Walked:
     """One pass through a witness file: line texts (diplomatic) and paragraphs' plain text tagged with lines."""
     out = Walked()
     units = {el: (el.get(XML_ID) or f"tmp:{item}:{n}") for n, el in enumerate(_elements(doc, None))}
-    state = {"surface": None, "col": None, "line": None}
+    state = {"surface": None, "col": None, "line": None, "fresh": True}  # fresh: no lb since the start or the pb
     unplaced = {"chars": 0, "first": None}
+    # Text before the first lb after the start (or a pb): held, not yet unplaced. An item that starts mid-line has
+    # its first words before its first lb (`Iuxta <lb n="79"/>`): they end line n - 1, the line the previous item
+    # ends on. Placed there when that lb comes on the same surface and column with nothing between; a pb or cb
+    # between, an lb n="1", or a line this file already has, and they stay unplaced (text-without-line).
+    pending = {"parts": [], "chunks": [], "where": None}
+
+    def flush_pending():
+        for text in pending["parts"]:
+            if text.strip():
+                unplaced["chars"] += len(text.strip())
+                unplaced["first"] = unplaced["first"] or (pending["where"][0], " ".join(text.split())[:60])
+        pending["parts"], pending["chunks"], pending["where"] = [], [], None
 
     def set_surface(n: str | None):
         if not n:
@@ -279,7 +294,7 @@ def walk(doc, item: str, surfaces: set[str]) -> Walked:
             if page not in surfaces:
                 out.problems.append((page, "pb-not-a-surface", f'pb n="{n}"'))
             state["surface"] = page
-        state["col"], state["line"] = None, None
+        state["col"], state["line"], state["fresh"] = None, None, True
 
     starts = doc.xpath("/tei:TEI/tei:text/tei:front/tei:div[@xml:id='starts-on']", namespaces=NS)
     if starts:
@@ -293,20 +308,34 @@ def walk(doc, item: str, surfaces: set[str]) -> Walked:
         if not text:
             return
         line = state["line"]
+        if line is None and (dipl or (plain and para is not None)):
+            pending["where"] = pending["where"] or (state["surface"], state["col"], state["fresh"])
         if dipl:
             if line is None:
-                if text.strip():
-                    unplaced["chars"] += len(text.strip())
-                    unplaced["first"] = unplaced["first"] or (state["surface"], " ".join(text.split())[:60])
+                pending["parts"].append(text)
             else:
                 out.lines[line][1].append(text)
         if plain and para is not None:
+            if line is None:
+                pending["chunks"].append((para, len(para.chunks)))
             para.chunks.append((text, line))
+
+    def place_pending(line: Line | None):
+        """The held text ends `line` (the line before the first lb), or is unplaced (None)."""
+        if line is None or not any(t.strip() for t in pending["parts"]):
+            return flush_pending()
+        out.lines[line] = [state["col"], pending["parts"]]
+        out.continued.add(line)
+        for para, i in pending["chunks"]:
+            para.chunks[i] = (para.chunks[i][0], line)
+        pending["parts"], pending["chunks"], pending["where"] = [], [], None
 
     def milestone(el, name):
         if name == "pb":
+            flush_pending()
             set_surface(el.get("n"))
         elif name == "cb":
+            flush_pending()
             state["col"] = el.get("n")
         elif name == "lb":
             fixed = el.get("type") or ""
@@ -315,18 +344,26 @@ def walk(doc, item: str, surfaces: set[str]) -> Walked:
                 if page != state["surface"]:
                     set_surface(page)
             n = el.get("n") or ""
+            if not n.isdigit():
+                flush_pending()
             if state["surface"] is None or not n.isdigit():
+                state["fresh"] = False
                 if not n.isdigit():
                     out.problems.append((state["surface"], "lb-bad-n", f'lb n="{n}"'))
                 state["line"] = None
                 return
             line = (state["surface"], int(n))
+            if pending["where"] is not None:
+                before = (state["surface"], int(n) - 1)
+                ok = (pending["where"] == (state["surface"], state["col"], True) and int(n) > 1
+                      and before not in out.lines)
+                place_pending(before if ok else None)
             if line in out.lines:
                 out.problems.append((line[0], "lb-duplicate", f"line {n}"))
                 out.lines[line][1].append(" ")
             else:
                 out.lines[line] = [state["col"], []]
-            state["line"] = line
+            state["line"], state["fresh"] = line, False
 
     def visit(el, dipl: bool, plain: bool, para: Paragraph | None, parent_name: str | None):
         if not isinstance(el.tag, str):
@@ -354,6 +391,7 @@ def walk(doc, item: str, surfaces: set[str]) -> Walked:
 
     for body in doc.xpath("/tei:TEI/tei:text/tei:body", namespaces=NS):
         visit(body, True, True, None, None)
+    flush_pending()
     if unplaced["chars"]:
         surface, sample = unplaced["first"]
         out.problems.append((surface, "text-without-line", f"{unplaced['chars']} characters, first: {sample!r}"))
@@ -491,7 +529,9 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
         for line, (col, parts) in walked.lines.items():
             page, n = line
             tei_lines[page].add(n)
-            if line in line_owner:
+            if line in walked.continued:
+                pass  # the end of a line another item's lb names: shared on purpose, not a problem
+            elif line in line_owner:
                 problem(page, "lb-in-two-items", f"line {n}: also in {line_owner[line]}", w.transcription)
             else:
                 line_owner[line] = w.transcription
