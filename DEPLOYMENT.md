@@ -107,7 +107,8 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
     No host setting to change: the SDK's DNS-rebinding check is off (`host="0.0.0.0"`), so `Host: scta.info` passes.
     Checked 2026-12-03 with curl: every tool on both instances, question-title search included (its first run on
     real data). Right after a deploy the tools say the texts are loading (about a minute) and search is unavailable
-    until the index is built (about 10 minutes). Still to do: add it as a connector in Claude and ask it to read a text.
+    until the index is built (about 10 minutes). Added as a Claude connector the same day: search (question titles), get_text,
+    locate_seg and get_structure called by the model and answered correctly.
   - [ ] Optional: allow `POST` in CORS (`app.py`; now GET only), for browser-based MCP clients. Server-side hosts
     (Claude, IDEs) don't need it.
   - [x] User docs: `docs/mcp.md`, imported by scta-docs as `scta.info/docs/mcp/` (2026-12-03). Not in `/api/docs`,
