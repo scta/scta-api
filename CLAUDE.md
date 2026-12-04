@@ -15,8 +15,8 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
   (queries the index: filters, facets, word ranges). Design, decisions and measurements: `docs/search.md`.
   `lines_index.py` (builds the line index: PAGE geometry from the coordinate repos joined with each witness's TEI by
   (surface, `lb n`), word runs per line, the mismatch report), `lines_build.py` (syncs the coordinate repos and
-  rebuilds it nightly, like search; state in `/health`). Not served yet: `/api/lines/v1` is step 3 of
-  `docs/lines-redesign.md`.
+  rebuilds it nightly, like search; state in `/health`), `lines.py` (queries over it for the lines API and
+  `get_line_image`: boxes in canvas coordinates, IIIF crops, zones).
 - **routers** (`routers/`), each serving its full public path:
   - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
@@ -43,11 +43,15 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
     stay under `/iiif`, so existing references don't change. Check against the live service:
     `scripts/iiif_parity.py` (`SCTA_NEW_PREFIX=/api/iiif/v2` for the new paths). Annotation lists and search
     still point to eXist.
+  - `lines.py` at `/api/lines/v1`: the codices by page and line, from the line index (codices, surfaces, lines and
+    their images, zones of a paragraph or word range, line search, the mismatch report). Design: `docs/lines-redesign.md`
+    ("Step 3"); designed from the use cases, not around Surface2/Surface3's code.
   - Planned: DTS.
 - **MCP** (`mcp.py`, not a router): an MCP server for language models at `/mcp` (Streamable HTTP, JSON-RPC 2.0;
   stateless, JSON responses, public). Its route is added to the app and its session manager runs in the app's
   lifespan; `SCTA_APIS` name `mcp`. Tools call the core in process, never this app's HTTP API, and return
-  readable text in pages with SCTA ids. Tools: `get_text`, `get_structure`, `search_texts`, `describe_resource`, `locate_seg`
+  readable text in pages with SCTA ids. Tools: `get_text`, `get_structure`, `search_texts`, `describe_resource`, `locate_seg`, `get_line_image`
+  (the page image of a line, lines, or a paragraph or word range in a witness, from the line index)
   (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search). User docs:
   `docs/mcp.md` (published by scta-docs at `scta.info/docs/mcp/`; `test_user_docs_list_every_tool` keeps its tool table
   in step with the code: a new or changed tool updates it). Design: `docs/mcp-sketch.md`.

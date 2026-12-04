@@ -1,0 +1,127 @@
+"""The lines API (/api/lines/v1) and the MCP tool get_line_image, over a small index built from fixtures."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from scta_api import config, lines, lines_index, mcp, resolve
+from scta_api.app import app
+from scta_api.lines_index import Canvas, CodexInfo, Witness
+
+from test_lines_index import TEI, page
+
+SERVICE = "https://images.example/cod-x/{}.jpg"
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    texts = tmp_path / "texts" / "repo" / "it1"
+    texts.mkdir(parents=True)
+    (texts / "cod-x_it1.xml").write_text(TEI)
+    coords = tmp_path / "coords" / "scta-coordinates" / "cod-x"
+    coords.mkdir(parents=True)
+    for name, n in (("1r", 5), ("1v", 3), ("2r", 8)):
+        (coords / f"{name}.xml").write_text(page(n, name))
+    monkeypatch.setattr(config, "TEXTS_DIR", tmp_path / "texts")
+    monkeypatch.setattr(config, "COORDINATES_DIR", tmp_path / "coords")
+    monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
+    monkeypatch.setattr(resolve, "_folders", {})
+    # the canvas is half the PAGE image's size (1000 x 2000), the served image the same size as the PAGE image
+    canvases = {p: Canvas(f"https://c/{p}", 500, 1000, SERVICE.format(p), 1000, 2000) for p in ("1r", "1v", "2r")}
+    info = CodexInfo({"1r": 1, "1v": 2, "2r": 3}, canvases,
+                     [Witness("it1/cod-x", "it1/cod-x/transcription",
+                              "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml", "it1", 1)])
+    monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
+    out = tmp_path / "lines.sqlite"
+    lines_index.build(out)
+    monkeypatch.setattr(config, "LINES_INDEX", str(out))
+    return TestClient(app)
+
+
+B = "/api/lines/v1"
+
+
+def test_codices_and_codex(client):
+    cs = client.get(f"{B}/codices").json()["codices"]
+    assert cs[0]["codex"] == "cod-x" and cs[0]["lines"] == 16 and cs[0]["matched"] == 6
+    c = client.get(f"{B}/codices/cod-x").json()
+    assert [s["id"] for s in c["surfaces"]] == ["cod-x/1r", "cod-x/1v", "cod-x/2r"]
+    assert c["problems"]["lb-duplicate"] == 1
+    assert client.get(f"{B}/codices/cod-nope").status_code == 404
+
+
+def test_report_explains_each_kind(client):
+    r = client.get(f"{B}/codices/cod-x/report", params={"kind": "lb-bad-n"}).json()
+    assert r["total"] == 1
+    assert r["kinds"]["lb-bad-n"]["problems"][0]["surface"] == "cod-x/2r"
+    assert "not a number" in r["kinds"]["lb-bad-n"]["meaning"]
+
+
+def test_surface_boxes_are_in_canvas_coordinates_and_crops_in_image_pixels(client):
+    s = client.get(f"{B}/surfaces/cod-x/1r", params={"pad": 0}).json()
+    assert s["canvas"] == "https://c/1r" and s["canvasSize"] == [500, 1000] and s["next"] == "cod-x/1v"
+    line3 = next(l for l in s["lines"] if l["n"] == 3)
+    assert line3["id"] == "cod-x/1r/3"
+    assert line3["box"] == [55, 150, 190, 20]  # PAGE 110,300,380,40, halved
+    assert line3["image"] == "https://images.example/cod-x/1r.jpg/110,300,380,40/full/0/default.jpg"
+    assert line3["text"] == "Utrum inquantum deus" and line3["column"] == "a"
+    assert next(l for l in s["lines"] if l["n"] == 1)["text"] is None  # a line with a box but no text
+
+
+def test_line_has_its_words_and_neighbours(client):
+    l = client.get(f"{B}/lines/cod-x/1r/4").json()
+    assert l["words"] == [{"paragraph": "p1", "witness": "cod-x", "first": 5, "last": 7,
+                           "segment": "p1/cod-x@5-7"}]
+    assert (l["previous"], l["next"]) == ("cod-x/1r/3", "cod-x/1r/5")
+    assert client.get(f"{B}/lines/cod-x/1r/5").json()["next"] == "cod-x/1v/1"
+    assert client.get(f"{B}/lines/cod-x/1r/99").status_code == 404
+
+
+def test_line_image_redirects_to_the_padded_crop(client):
+    r = client.get(f"{B}/lines/cod-x/1r/3/image", params={"through": 4, "pad": 10, "width": 600},
+                   follow_redirects=False)
+    assert r.status_code == 302
+    assert r.headers["location"] == "https://images.example/cod-x/1r.jpg/100,290,400,160/600,/0/default.jpg"
+    assert client.get(f"{B}/lines/cod-x/1r/4/image", params={"through": 3}).status_code == 400
+
+
+def test_zones_of_a_paragraph_and_of_a_word_range(client):
+    z = client.get(f"{B}/zones/p1/cod-x", params={"pad": 0}).json()
+    assert z["words"] == 11 and len(z["zones"]) == 1
+    zone = z["zones"][0]
+    assert zone["lines"] == ["cod-x/1r/3", "cod-x/1r/4", "cod-x/1r/5"]
+    assert zone["box"] == [55, 150, 190, 120]
+    assert zone["sharedLastLine"]  # p2 begins on line 5
+    r = client.get(f"{B}/zones/p1/cod-x@7").json()
+    assert [l for zz in r["zones"] for l in zz["lines"]] == ["cod-x/1r/4", "cod-x/1r/5"]  # bonus: on both lines
+    assert client.get(f"{B}/zones/p1").json()["witnesses"][0]["witness"] == "cod-x"
+    assert client.get(f"{B}/zones/p1/cod-y").status_code == 404
+    assert client.get(f"{B}/zones/p1/cod-x@0").status_code == 400
+
+
+def test_zones_across_a_page_break(client):
+    z = client.get(f"{B}/zones/p2/cod-x").json()
+    assert [(zz["surface"], zz["column"]) for zz in z["zones"]][:2] == [("cod-x/1r", "a"), ("cod-x/1v", "b")]
+
+
+def test_search(client):
+    r = client.get(f"{B}/search", params={"q": "uerum", "codex": "cod-x"}).json()  # v = u
+    assert r["total"] == 1 and r["results"][0]["id"] == "cod-x/1r/5"
+    assert client.get(f"{B}/search", params={"q": "!!"}).status_code == 400
+
+
+def test_no_index_is_503(client, monkeypatch):
+    monkeypatch.setattr(config, "LINES_INDEX", None)
+    assert client.get(f"{B}/codices").status_code == 503
+
+
+def test_get_line_image(client, monkeypatch):
+    fetched = []
+    monkeypatch.setattr(mcp, "_fetch", lambda url: fetched.append(url) or b"\xff\xd8jpeg")
+    out = mcp.get_line_image("http://scta.info/resource/cod-x/1r/3-4", padding=0)
+    assert "cod-x/1r/3: Utrum inquantum deus" in out[0] and len(out) == 2
+    assert fetched == ["https://images.example/cod-x/1r.jpg/110,300,380,140/1200,/0/default.jpg"]
+    out = mcp.get_line_image("p1/cod-x@7")
+    assert "words 7-7 of 11" in out[0] and len(out) == 2
+    assert "cod-x" in mcp.get_line_image("p1")[0]
+    monkeypatch.setattr(config, "LINES_INDEX", None)
+    assert "aren't available" in mcp.get_line_image("cod-x/1r/3")[0]

@@ -1,7 +1,7 @@
 # Lines: the material hierarchy without eXist (redesign)
 
-Status: **design decided (D1–D7, 2026-12-04); step 1 done (`scta/scta-coordinates` pushed 2026-12-04); step 2 built,
-not deployed (`lines_index.py`, `lines_build.py`)** (see Migration). Decisions are
+Status: **design decided (D1–D7, 2026-12-04); step 1 done (`scta/scta-coordinates` pushed 2026-12-04); steps 2 and 3
+built, not deployed (`lines_index.py`, `lines_build.py`; `/api/lines/v1`, MCP `get_line_image`)** (see Migration). Decisions are
 recorded at the end, with the reasons, as they are made.
 
 ## Why
@@ -263,16 +263,58 @@ Contents today: `page/` 13 GB, `alto/` 7.9 GB, `lineText/` 1.9 GB (derived, can 
 3. **`/api/lines/v1`** (D5): surfaces, lines, line images, paragraph zones, word ranges, line search; the line
    URIs `<codex>/<page>/<n>` dereferenceable. MCP `get_line_image`. The skills and scta-transcription-review move
    off the sandbox's `getSurfaceLineUrl`.
+   *Progress, 2026-12-04:* built and tested, not deployed: `src/scta_api/lines.py` (core), `routers/lines.py`,
+   MCP `get_line_image`; the routes and choices are in "Step 3: the lines API" below. Not done yet: the line URIs
+   dereferenceable (they need a small design of their own: what RDF a line has, through the resource API's content
+   negotiation); moving the skills and scta-transcription-review to the new API (after deployment).
 4. **IIIF**: line annotation lists and the search service in `/api/iiif/v2`, built on the lines API; manifests
    (scta-api `iiif.py`, then scta-site) point there; the eXist URLs kept in the legacy router
    (`folio-annotaiton-list-from-simpleXmlCoordinates.xq`, `iiif2/{codex}/search`, `word-line-lookup.xq`).
    `folio-annotation-list.xq` (page-level, no coordinates) too.
-5. **Clients**: lbp-components Surface2/Surface3, mirador3 `paragraphs.js`, collation-vizualizer,
-   paleographinator, then the VS Code extension through Surface2/3.
+5. **Clients**: first **Surface2Alt and Surface3Alt**, new components in lbp-components written against the lines
+   API, as its test clients; then the real Surface2/Surface3 (or replaced by the Alt ones), mirador3 `paragraphs.js`,
+   collation-vizualizer, paleographinator, then the VS Code extension through Surface2/3. The old components show
+   the outcomes wanted (a page with its lines, a paragraph's region, a word range's lines), not the requests or
+   logic to copy: the API is designed from the use cases, not around their code.
 6. **The rest of the codices** exported to the clean repo, a batch at a time (choosing among the duplicate
    folders for each). Then the raw folder can go.
 7. **Retire**: eXist's `simpleXmlCoordinates` when the access logs show no traffic; scta-rdf's zones when no
    client reads them.
+
+## Step 3: the lines API (2026-12-04)
+
+Designed from the use cases (U1-U7), not from the current clients' code: Surface2 and Surface3 show the outcomes
+wanted, and new test clients (Surface2Alt, Surface3Alt) will be written against this API.
+
+- **Resources of the material hierarchy**, each its own route, combined by the client as it needs: codex,
+  surface, line, zone, plus search. JSON; only `/lines/.../image` redirects (to the IIIF image).
+- **A line is `<codex>/<page>/<n>`** (n = the TEI's `lb n`), the graph's line URIs: every line in an answer carries
+  its id; nothing is found by its position in a list.
+- **The server does the geometry.** Boxes are `[x, y, w, h]` in **canvas coordinates** (IIIF), scaled from the PAGE
+  image size; `regionBox` is the line's text region (the column). Crops are **IIIF Image API URLs** in the served
+  image's pixels, padded by `pad` (default 20) and clamped to the image; `width` scales them. Paragraph and word-range
+  regions come as **zones** with their union box and crop already computed, not as lines for the client to join.
+- **No SPARQL per request:** the canvas, its size, and the image service and size are read from the graph at build
+  time (all 12,610 pages of the 23 codices have them, and their sizes equal the PAGE files').
+
+| Route (`/api/lines/v1/...`) | Gives | Use case |
+| --- | --- | --- |
+| `codices` | each codex: pages, lines, lines in the TEI, matched, witnesses, words placed, problems | |
+| `codices/{codex}` | its surfaces in order (lines, lines with text, problems), its items, problem counts | |
+| `codices/{codex}/report?kind=` | the mismatch report by kind, each kind explained | U7 |
+| `surfaces/{codex}/{page}` | canvas, image, previous/next page, every line: box, region box, column, text, transcriptions, crop | U1, U5 |
+| `lines/{codex}/{page}/{n}` | one line, the words of each paragraph on it (as segment ids `<pid>/<witness>@a-b`), previous/next line (across pages) | U1, U4 |
+| `lines/{codex}/{page}/{n}/image?through=&pad=&width=` | 302 to the IIIF crop of the line or lines n..through | U4 |
+| `zones/<pid>` | the witnesses that have lines for the paragraph | |
+| `zones/<pid>/<witness>[@a-b]` | the paragraph's (or those words') zones: surface, column, lines, words, box, crop, whether the first/last line is shared with the neighbouring paragraph, lines without a box | U2, U3 |
+| `search?q=&codex=` | lines matching (the corpus search's syntax and normalization), in page order, with box and crop | U6 |
+
+MCP **`get_line_image(id, padding)`**: a line, lines n-m of a page, or a paragraph or word range in one witness →
+the line texts and the cropped image(s) (at most four zones, 1,200 px wide), fetched from the IIIF server. For the
+skills that use `getSurfaceLineUrl` today (inspect-transcription-line and others).
+
+Known limits: a word broken across two lines is found by line search on neither (the line text is as the page has
+it); the line URIs are not yet dereferenceable through `/resource/{id}`.
 
 ## Decisions
 

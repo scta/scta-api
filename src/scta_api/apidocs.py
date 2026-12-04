@@ -20,7 +20,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from .routers import corpus, iiif, resource
+from .routers import corpus, iiif, lines, resource
 
 # name in SCTA_APIS -> what its docs page shows
 APIS = {
@@ -36,6 +36,12 @@ APIS = {
         "summary": "What the SCTA graph says about a resource, as JSON-LD, Turtle, RDF/XML or N-Triples; also the "
                    "SCTA URIs themselves (scta.info/resource/{id}), with content negotiation.",
         "prose": "/docs/resource-api/",
+    },
+    "lines": {
+        "prefix": lines.PREFIX, "version": "v1", "title": "SCTA lines API",
+        "routers": (lines.router,),
+        "summary": "The codices by page and line: each line's box on the page image, its text, the words on it, "
+                   "where a paragraph or a range of its words is on the pages, and line search.",
     },
     "iiif": {
         "prefix": iiif.PREFIX, "version": "v2", "title": "SCTA IIIF Presentation 2",

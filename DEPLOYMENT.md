@@ -154,9 +154,16 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
   `/api/lines/v1` (`docs/lines-redesign.md`, migration steps 2-5). eXist can't be retired before it.
   - [x] Step 2, the line index (`lines_index.py`, `lines_build.py`; 2026-12-04, not deployed). Built by each
     instance with the texts sync on, starting with the next image.
-  - [ ] Before deploying it: raise the job's `ephemeral_disk` (5000 MB) to about 8000. The coordinates
+  - [x] Before deploying it: raise the job's `ephemeral_disk` (was 5000 MB; now 20000 in `scta-api.nomad`, sized for
+    every codex, about 12 GB at the peak). The coordinates
     (`SCTA_COORDINATES_DIR`, 0.5 GB, twice while a new copy is swapped in) and the line index (0.25 GB, twice
     during a build) come on top of the texts (1.3 GB) and the search index (1 GB, twice during a build).
+  - [x] Step 3, `/api/lines/v1` and MCP `get_line_image` (2026-12-04, not deployed).
+  - [ ] Before deploying it: add `PathPrefix(`/api/lines/v1`)` to the Traefik rule in `scta-api.nomad`. The routes
+    answer 503 until the instance's first line index is built (a few minutes after the texts are loaded).
+  - [ ] After deploying: the skills (inspect-transcription-line, flag-transcription-errors, normalize-edition) and
+    scta-transcription-review move from the sandbox's `getSurfaceLineUrl` (eXist) to `/api/lines/v1` or `get_line_image`.
+  - [ ] The line URIs `scta.info/resource/<codex>/<page>/<n>` dereferenceable (needs a small design first).
 - [ ] IIIF Presentation 3 at `/api/iiif/v3`, if viewers need it.
 
 ## 4. Retiring scta-site, route by route

@@ -41,10 +41,12 @@ from lxml import etree
 from . import config, sparql
 from .extract import DROP, NS, TEI, XML_ID, _local, parse
 from .resolve import local_path
+from .search_index import normalize
 from .text import _WORD, _elements
 
 P = "http://scta.info/property/"
 R = sparql.SCTA
+EXIF = "http://www.w3.org/2003/12/exif/ns#"
 PAGE_NS = re.compile(r"^\{http://schema\.primaresearch\.org/PAGE/gts/pagecontent/[0-9-]+\}")
 
 # Left out of the line text (the diplomatic rule; headings in witness files are editorial: none of the 5,130 in the
@@ -52,8 +54,11 @@ PAGE_NS = re.compile(r"^\{http://schema\.primaresearch\.org/PAGE/gts/pagecontent
 DIPL_DROP = {"note", "reg", "corr", "abbr", "rdg", "head"}
 
 SCHEMA = """
+-- width/height: the PAGE image size, which the line boxes are measured in. The canvas (its size, for boxes in
+-- canvas coordinates) and the image (its IIIF Image service and size, for crops) are the graph's, at build time.
 CREATE TABLE surface (key INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, codex TEXT NOT NULL, page TEXT NOT NULL,
-                      ord INTEGER, width INTEGER, height INTEGER, lines INTEGER);  -- width/height: the PAGE image size
+                      ord INTEGER, width INTEGER, height INTEGER, lines INTEGER,
+                      canvas TEXT, canvas_w INTEGER, canvas_h INTEGER, image TEXT, image_w INTEGER, image_h INTEGER);
 CREATE TABLE line (surface INTEGER NOT NULL, n INTEGER NOT NULL, region INTEGER NOT NULL, line_id TEXT,
                    x INTEGER, y INTEGER, w INTEGER, h INTEGER,          -- the line's bounding box
                    rx INTEGER, ry INTEGER, rw INTEGER, rh INTEGER,      -- its text region's
@@ -70,12 +75,18 @@ CREATE TABLE segment (pid TEXT NOT NULL, witness INTEGER NOT NULL, first INTEGER
                       surface INTEGER NOT NULL, n INTEGER NOT NULL, col TEXT,
                       PRIMARY KEY (pid, witness, first, surface, n)) WITHOUT ROWID;
 CREATE TABLE problem (codex TEXT NOT NULL, surface TEXT, kind TEXT NOT NULL, detail TEXT, source TEXT);
+-- line search: each line's words normalized as the search index does; rowid = surface * 4096 + n
+CREATE VIRTUAL TABLE line_fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
+CREATE TABLE codex (id TEXT PRIMARY KEY, pages INTEGER, lines INTEGER, tei_lines INTEGER, matched INTEGER,
+                    witnesses INTEGER, words INTEGER, placed INTEGER, problems INTEGER);  -- the build's counts
 CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
 """
 INDEXES = """
 CREATE INDEX segment_line ON segment (surface, n);
 CREATE INDEX problem_codex ON problem (codex, kind);
 """
+
+LINE_ROW = 4096  # line_fts rowid = surface key * LINE_ROW + n
 
 # What each problem kind means (also served with the report).
 KINDS = {
@@ -165,8 +176,19 @@ class Witness:
 
 
 @dataclass
+class Canvas:
+    canvas: str | None = None
+    canvas_w: int | None = None
+    canvas_h: int | None = None
+    image: str | None = None      # the IIIF Image service
+    image_w: int | None = None
+    image_h: int | None = None
+
+
+@dataclass
 class CodexInfo:
     surfaces: dict[str, int | None] = field(default_factory=dict)   # page id -> order
+    canvases: dict[str, Canvas] = field(default_factory=dict)
     witnesses: list[Witness] = field(default_factory=list)
 
 
@@ -175,9 +197,26 @@ def codex_info(codex: str) -> CodexInfo:
     c = sparql.iri(codex)
     info = CodexInfo()
     for row in sparql.select(f"""
-SELECT ?s ?o WHERE {{ {c} <{P}hasSurface> ?s . OPTIONAL {{ ?s <{P}order> ?o }} }}"""):
+SELECT ?s ?o ?canvas ?cw ?ch ?svc ?iw ?ih WHERE {{
+  {c} <{P}hasSurface> ?s .
+  OPTIONAL {{ ?s <{P}order> ?o }}
+  OPTIONAL {{
+    ?s <{P}hasCanonicalISurface>/<{P}hasCanvas> ?canvas .
+    OPTIONAL {{ ?canvas <{EXIF}width> ?cw ; <{EXIF}height> ?ch }}
+    OPTIONAL {{
+      ?canvas (<http://iiif.io/api/presentation/2#hasImageAnnotations>|<http://www.shared-canvas.org/ns/hasImageAnnotations>)
+              /<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>/<http://www.w3.org/ns/oa#hasBody> ?res .
+      OPTIONAL {{ ?res <{EXIF}width> ?iw ; <{EXIF}height> ?ih }}
+      OPTIONAL {{ ?res (<http://rdfs.org/sioc/services#has_service>|<http://www.shared-canvas.org/ns/hasRelatedService>) ?svc }}
+    }}
+  }}
+}}"""):
         page = sparql.short_id(row["s"]).split("/", 1)[-1]
+        if page in info.surfaces:  # more than one row for a surface (two images, two services): the first
+            continue
         info.surfaces[page] = int(row["o"]) if row.get("o", "").isdigit() else None
+        num = lambda k: int(float(row[k])) if row.get(k) else None  # noqa: E731
+        info.canvases[page] = Canvas(row.get("canvas"), num("cw"), num("ch"), row.get("svc"), num("iw"), num("ih"))
     if not info.surfaces:
         return info
     for row in sparql.select(f"""
@@ -387,11 +426,15 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
 
     # geometry
     pages = {}
-    for f in sorted(folder.glob("*.xml")):
+    order = lambda f: (info.surfaces.get(f.stem) is None, info.surfaces.get(f.stem) or 0, f.stem)  # noqa: E731
+    for f in sorted(folder.glob("*.xml"), key=order):  # in the codex's order, so surface keys follow it
         page = f.stem
         width, height, lines = read_page(f)
-        cur = db.execute("INSERT INTO surface (id, codex, page, ord, width, height, lines) VALUES (?,?,?,?,?,?,?)",
-                         (f"{codex}/{page}", codex, page, info.surfaces.get(page), width, height, len(lines)))
+        cv = info.canvases.get(page) or Canvas()
+        cur = db.execute("INSERT INTO surface (id, codex, page, ord, width, height, lines, canvas, canvas_w, canvas_h, "
+                         "image, image_w, image_h) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         (f"{codex}/{page}", codex, page, info.surfaces.get(page), width, height, len(lines),
+                          cv.canvas, cv.canvas_w, cv.canvas_h, cv.image, cv.image_w, cv.image_h))
         key = cur.lastrowid
         pages[page] = (key, len(lines))
         db.executemany("INSERT INTO line VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -474,12 +517,25 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
         elif count and not ns:
             problem(page, "page-without-text", f"{count} lines")
     db.executemany("INSERT INTO problem VALUES (?,?,?,?,?)", problems)
+
+    # line search: a line's text from all its transcriptions, normalized
+    text_of = defaultdict(list)
+    for key, n, text in db.execute("SELECT t.surface, t.n, t.text FROM line_text t JOIN surface s ON s.key = t.surface "
+                                   "WHERE s.codex = ? ORDER BY t.surface, t.n, t.witness", (codex,)):
+        text_of[(key, n)].append(text)
+    db.executemany("INSERT INTO line_fts (rowid, norm) VALUES (?, ?)",
+                   [(key * LINE_ROW + n, " ".join(normalize(w) for w in _WORD.findall(" ".join(t).replace("&", "et"))))
+                    for (key, n), t in text_of.items() if n < LINE_ROW])
     kinds = defaultdict(int)
     for p in problems:
         kinds[p[2]] += 1
-    return {"codex": codex, "pages": sum(1 for k, c in pages.values() if c), "lines": sum(c for _, c in pages.values()),
-            "tei_lines": sum(len(v) for v in tei_lines.values()), "matched": matched,
-            "witnesses": len(info.witnesses), "words": words_total, "placed": placed_total, "problems": dict(kinds)}
+    result = {"codex": codex, "pages": sum(1 for k, c in pages.values() if c), "lines": sum(c for _, c in pages.values()),
+              "tei_lines": sum(len(v) for v in tei_lines.values()), "matched": matched,
+              "witnesses": len(info.witnesses), "words": words_total, "placed": placed_total, "problems": dict(kinds)}
+    db.execute("INSERT INTO codex VALUES (?,?,?,?,?,?,?,?,?)",
+               (codex, result["pages"], result["lines"], result["tei_lines"], matched, len(info.witnesses),
+                words_total, placed_total, len(problems)))
+    return result
 
 
 def build(out: Path, only: list[str] | None = None) -> dict:

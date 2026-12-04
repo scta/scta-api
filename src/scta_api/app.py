@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import apidocs, config, lines_build, mcp, search_build, sparql, texts_sync
-from .routers import corpus, iiif, legacy, oai, resource
+from .routers import corpus, iiif, legacy, lines, oai, resource
 from .web import origin
 
 ROUTERS = {
@@ -26,6 +26,7 @@ ROUTERS = {
     "oai": oai.router,        # /oai: OAI-PMH (Dublin Core records of the scta work group's expressions)
     "resource": (resource.api, resource.deref),  # /api/resource/v1, and the SCTA URIs /resource/{id}
     "iiif": (iiif.router, iiif.legacy),  # /api/iiif/v2: IIIF Presentation 2; /iiif: the same, scta-site's paths
+    "lines": lines.router,    # /api/lines/v1: codices by page and line, from the line index (docs/lines-redesign.md)
 }
 
 # The app's own log lines (the texts sync's progress) next to uvicorn's, in the container log. uvicorn sets up
@@ -48,12 +49,14 @@ if unknown:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Only the corpus and legacy routes read the texts; a deployment without them never downloads them.
-    if {"corpus", "legacy"} & set(config.APIS):
+    # Only these read the texts (the lines API through its index, built from them); a deployment without them never
+    # downloads them.
+    if {"corpus", "legacy", "lines", "mcp"} & set(config.APIS):
         texts_sync.start()
     if "corpus" in config.APIS:
         search_build.start()  # each instance builds its own search index (deployment only)
-        lines_build.start()   # and its own line index (docs/lines-redesign.md), served from step 3 on
+    if {"lines", "mcp"} & set(config.APIS):
+        lines_build.start()   # and its own line index (docs/lines-redesign.md), for the lines API and get_line_image
     async with AsyncExitStack() as stack:
         if "mcp" in config.APIS:  # the MCP transport's task group, which handles each request
             await stack.enter_async_context(mcp.running())
@@ -108,6 +111,8 @@ def root(request: Request):
         apis["legacy"] = f"{o}{legacy.EXIST}/ (old eXist CSV routes)"
     if "resource" in config.APIS:
         apis["resource"] = f"{o}{resource.PREFIX}/"
+    if "lines" in config.APIS:
+        apis["lines"] = f"{o}{lines.PREFIX}/"
     if "iiif" in config.APIS:
         apis["iiif"] = f"{o}{iiif.PREFIX}/scta/collection"
     if "oai" in config.APIS:

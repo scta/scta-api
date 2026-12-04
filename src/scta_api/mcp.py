@@ -11,17 +11,19 @@ Public and unauthenticated; `host="0.0.0.0"` turns off the SDK's DNS-rebinding c
 only localhost Host headers (it protects local servers holding a user's data; this one serves scta.info).
 """
 
+import re
 import sqlite3
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Annotated, Literal
 
-from mcp.server.mcpserver import MCPServer
+import httpx
+from mcp.server.mcpserver import Image, MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.routing import Route
 
-from . import config, nav, resource, search, sparql, text, texts_sync
+from . import config, lines, nav, resource, search, sparql, text, texts_sync
 from .resolve import NotFound, resolve
 from .search_index import normalize
 
@@ -402,6 +404,85 @@ def locate_seg(
         return (f"Not found exactly in {id}. Closest passage ({best:.0%} similar, same number of words):\n"
                 f"  {show(at)}")
     return f"Not found in {id} (nothing at least {MIN_SIMILARITY:.0%} similar). Check the paragraph id."
+
+
+# --- get_line_image ---------------------------------------------------------------------------------------
+
+MAX_IMAGES = 4
+IMAGE_WIDTH = 1200
+_LINE_ID = re.compile(r"^(?P<codex>[^/@]+)/(?P<page>[^/@]+)/(?P<n>\d+)(?:-(?P<through>\d+))?$")
+
+
+def _fetch(url: str) -> bytes:
+    r = httpx.get(url, timeout=60, follow_redirects=True, headers={"User-Agent": "scta-api"})
+    r.raise_for_status()
+    return r.content
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=True),
+             structured_output=False)
+def get_line_image(
+    id: Annotated[str, Field(description=(
+        "What to show. A line of a codex page: '<codex>/<page>/<n>' (e.g. 'cod-d04s02/2r/7'; n is the line number), "
+        "or lines n to m of one page: 'cod-d04s02/2r/7-9'. Or a paragraph in one witness: '<paragraph id>/<witness>' "
+        "(e.g. 'ddsliv-b1omap-d1e560/cod-d04s02'), or some of its words: '<paragraph id>/<witness>@<first>-<last>', "
+        "words counted as get_text counts them for '<paragraph id>/<witness>'. A paragraph id alone lists the "
+        "witnesses that have page images."))],
+    padding: Annotated[int, Field(ge=0, le=200, description="Pixels of margin around the lines.")] = lines.DEFAULT_PAD,
+) -> list:
+    """The manuscript or printed page image of a line, a few lines, a paragraph or a range of its words, cropped
+    from the codex's IIIF image, with the transcribed text of each line and its id. Use it to check a
+    transcription against the source, or to see a passage on the page. A paragraph that runs over a column or
+    page break comes as several images (at most four)."""
+    the_id = _short(id)
+    try:
+        with lines.connect() as db:
+            m = _LINE_ID.match(the_id)
+            if m:
+                codex, page, n = m["codex"], m["page"], int(m["n"])
+                last = int(m["through"]) if m["through"] else n
+                if last < n or last - n > 30:
+                    return ["A line range is n-m with m >= n, at most 30 lines."]
+                surface = lines.surface(db, codex, page, pad=padding)
+                chosen = [l for l in surface["lines"] if n <= l["n"] <= last]
+                if not chosen:
+                    return [f"No line {the_id}: {codex}/{page} has lines 1-{len(surface['lines'])}."]
+                url = lines.line_image(db, codex, page, n, last, pad=padding, width=IMAGE_WIDTH)
+                text_lines = [f"{l['id']}: {l['text'] or '(no transcribed text)'}" for l in chosen]
+                return ["\n".join([f"{codex}/{page}, line{'s' if last > n else ''} {n}{f'-{last}' if last > n else ''}:"]
+                                   + text_lines), Image(data=_fetch(url), format="jpeg")]
+            if "/" not in the_id:
+                ws = lines.witnesses(db, the_id)
+                if not ws:
+                    return [f"No page images for paragraph {the_id!r} in any witness (only codices whose line "
+                            "coordinates are in the SCTA have them)."]
+                return [f"Paragraph {the_id} has page images in: " + ", ".join(ws)
+                        + f". Call get_line_image with id='{the_id}/<witness>'."]
+            pid, witness, start, end = lines.parse_zone_id(the_id)
+            z = lines.zones(db, pid, witness, start, end, pad=padding)
+            out, images = [], []
+            for zone in z["zones"][:MAX_IMAGES]:
+                ns = [int(l.rsplit("/", 1)[1]) for l in zone["lines"]]
+                codex, page = zone["surface"].split("/", 1)
+                texts = {l["n"]: l["text"] for l in lines.surface(db, codex, page)["lines"] if l["n"] in ns}
+                out.append(f"{zone['surface']}, column {zone['column'] or '?'}, words {zone['words']}:")
+                out += [f"  {zone['surface']}/{n}: {texts.get(n) or '(no transcribed text)'}" for n in ns]
+                if zone["box"]:
+                    images.append(Image(data=_fetch(lines.line_image(db, codex, page, ns[0], ns[-1], pad=padding,
+                                                                      width=IMAGE_WIDTH)), format="jpeg"))
+            head = f"{z['id']}: words {z['range'][0]}-{z['range'][1]} of {z['words']}, on {len(z['zones'])} " \
+                   f"zone{'s' if len(z['zones']) != 1 else ''} (a zone: lines on one page and column)."
+            if len(z["zones"]) > MAX_IMAGES:
+                head += f" Showing the first {MAX_IMAGES}; ask for a word range to see the rest."
+            return ["\n".join([head, *out]), *images]
+    except lines.Unavailable:
+        return ["Page images aren't available on this server yet (the line index is still being built)."]
+    except lines.NotFound as e:
+        return [f"{e}."]
+    except ValueError as e:
+        return [f"{e}."]
+    except httpx.HTTPError as e:
+        return [f"The image server didn't answer ({e}); the lines are {the_id}. Try again later."]
 
 
 # Wiring into the FastAPI app (app.py): `routes` are added to its routes, and `running()` is entered in its

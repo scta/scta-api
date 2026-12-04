@@ -32,6 +32,7 @@ the paragraphs."* The assistant decides which tools to call.
 | `search_texts(query, author, within, search_in, offset, limit)` | Full-text search of the default edition of every text. Each result is a paragraph, with its work, author and question, and each match as a segment id. `search_in="question_titles"` searches the titles of questions instead, to find where a topic is treated. |
 | `describe_resource(id)` | What the SCTA knows about anything with an id: a work, paragraph, person, codex, surface. Title, author, dates, description, what it is part of, and its links to other resources. |
 | `locate_seg(id, substring)` | The segment id of a run of words in a paragraph: `<paragraph id>@<first>-<last>`. For citing or marking exactly part of a paragraph. |
+| `get_line_image(id, padding)` | The page image of a line of a codex (`cod-d04s02/2r/7`), a few lines (`cod-d04s02/2r/7-9`), a paragraph in one witness (`<paragraph id>/<witness>`) or some of its words (`<paragraph id>/<witness>@<first>-<last>`), cropped from the IIIF image, with the transcribed text of each line. For codices whose line coordinates are in the SCTA. |
 
 All the tools only read; none changes anything.
 

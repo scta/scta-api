@@ -1,0 +1,355 @@
+"""The lines API's core: queries over the line index (lines_index.py), the material hierarchy of the SCTA's codices.
+
+Design: docs/lines-redesign.md (D5, D6, and "Step 3: the lines API"). Answers are plain dicts for the router and the
+MCP tools. What is computed here, not in clients:
+- **boxes in canvas coordinates** `[x, y, w, h]` (IIIF), scaled from the PAGE image size the index stores;
+- **image crops** as IIIF Image API URLs on the surface's image service, in that image's pixels, with padding as a
+  parameter (clamped to the image);
+- **zones**: a paragraph's (or a word range's) lines grouped by surface and column, each with the union of its
+  lines' boxes; a paragraph crossing a column or a page is just more than one zone (D6).
+A line is identified by `<codex>/<page>/<n>` (n: the TEI's `lb n`), never by its position in a list.
+"""
+
+import re
+import sqlite3
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import config, search
+from .lines_index import KINDS, LINE_ROW
+
+DEFAULT_PAD = 20
+
+
+class Unavailable(Exception):
+    """No line index on this server (yet)."""
+
+
+class NotFound(LookupError):
+    pass
+
+
+@contextmanager
+def connect():
+    path = config.LINES_INDEX
+    if not path or not Path(path).is_file():
+        raise Unavailable("the line index isn't built on this server yet")
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    db.row_factory = sqlite3.Row
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+# --- geometry --------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Surface:
+    key: int
+    id: str
+    codex: str
+    page: str
+    ord: int | None
+    width: int | None
+    height: int | None
+    lines: int
+    canvas: str | None
+    canvas_w: int | None
+    canvas_h: int | None
+    image: str | None
+    image_w: int | None
+    image_h: int | None
+
+    def _scale(self, box, w, h):
+        if box is None or box[0] is None:
+            return None
+        sx = (w / self.width) if w and self.width else 1.0
+        sy = (h / self.height) if h and self.height else 1.0
+        x, y, bw, bh = box
+        return [round(x * sx), round(y * sy), round(bw * sx), round(bh * sy)]
+
+    def canvas_box(self, box):
+        """A box in the PAGE file's pixels -> canvas coordinates."""
+        return self._scale(box, self.canvas_w, self.canvas_h)
+
+    def image_url(self, box, pad: int = DEFAULT_PAD, width: int | None = None) -> str | None:
+        """The IIIF Image API URL of a box (PAGE pixels), padded by `pad` image pixels, clamped to the image."""
+        if not self.image or box is None:
+            return None
+        x, y, w, h = self._scale(box, self.image_w, self.image_h)
+        maxw, maxh = self.image_w or self.width or 10**9, self.image_h or self.height or 10**9
+        x0, y0 = max(0, x - pad), max(0, y - pad)
+        x1, y1 = min(maxw, x + w + pad), min(maxh, y + h + pad)
+        size = f"{width}," if width else "full"
+        return f"{self.image.rstrip('/')}/{x0},{y0},{x1 - x0},{y1 - y0}/{size}/0/default.jpg"
+
+
+def union(boxes):
+    boxes = [b for b in boxes if b is not None and b[0] is not None]
+    if not boxes:
+        return None
+    x0 = min(b[0] for b in boxes)
+    y0 = min(b[1] for b in boxes)
+    x1 = max(b[0] + b[2] for b in boxes)
+    y1 = max(b[1] + b[3] for b in boxes)
+    return (x0, y0, x1 - x0, y1 - y0)
+
+
+def _surface(db, codex: str, page: str) -> Surface:
+    row = db.execute("SELECT * FROM surface WHERE id = ?", (f"{codex}/{page}",)).fetchone()
+    if row is None:
+        raise NotFound(f"no surface {codex}/{page} in the line index")
+    return Surface(**dict(row))
+
+
+def _surface_by_key(db, key: int) -> Surface:
+    return Surface(**dict(db.execute("SELECT * FROM surface WHERE key = ?", (key,)).fetchone()))
+
+
+def _image(s: Surface) -> dict | None:
+    if not s.image:
+        return None
+    return {"service": s.image, "width": s.image_w, "height": s.image_h}
+
+
+# --- codices ---------------------------------------------------------------------------------------------
+
+def codices(db) -> list[dict]:
+    """Each codex with the build's counts: pages and lines with geometry, lines in the TEI, lines with both
+    (matched), witness items, words and words placed on a line, problems."""
+    return [{"codex": r["id"], **{k: r[k] for k in r.keys() if k != "id"}}
+            for r in db.execute("SELECT * FROM codex ORDER BY id")]
+
+
+def codex(db, codex_id: str) -> dict:
+    surfaces = db.execute("""
+SELECT s.page, s.ord AS "order", s.lines,
+       (SELECT count(DISTINCT t.n) FROM line_text t WHERE t.surface = s.key) AS with_text,
+       (SELECT count(*) FROM problem p WHERE p.surface = s.id) AS problems
+FROM surface s WHERE s.codex = ? ORDER BY s.key""", (codex_id,)).fetchall()
+    if not surfaces:
+        raise NotFound(f"no codex {codex_id} in the line index")
+    kinds = dict(db.execute("SELECT kind, count(*) FROM problem WHERE codex = ? GROUP BY kind", (codex_id,)).fetchall())
+    witnesses = db.execute("SELECT witness, item, transcription FROM witness WHERE codex = ? ORDER BY key",
+                           (codex_id,)).fetchall()
+    return {"codex": codex_id, "surfaces": [dict(r) | {"id": f"{codex_id}/{r['page']}"} for r in surfaces],
+            "problems": kinds, "items": [dict(w) for w in witnesses]}
+
+
+def report(db, codex_id: str, kind: str | None = None) -> dict:
+    if not db.execute("SELECT 1 FROM surface WHERE codex = ? LIMIT 1", (codex_id,)).fetchone():
+        raise NotFound(f"no codex {codex_id} in the line index")
+    q, args = "SELECT p.kind, p.surface, p.detail, p.source FROM problem p LEFT JOIN surface s ON s.id = p.surface " \
+              "WHERE p.codex = ?", [codex_id]
+    if kind:
+        q += " AND p.kind = ?"
+        args.append(kind)
+    rows = db.execute(q + " ORDER BY p.kind, s.key", args).fetchall()
+    groups: dict[str, list] = {}
+    for r in rows:
+        groups.setdefault(r["kind"], []).append({"surface": r["surface"], "detail": r["detail"], "source": r["source"]})
+    return {"codex": codex_id, "total": len(rows),
+            "kinds": {k: {"meaning": KINDS.get(k, ""), "count": len(v), "problems": v} for k, v in groups.items()}}
+
+
+# --- surfaces and lines ------------------------------------------------------------------------------------
+
+def _texts(db, key: int, n: int | None = None) -> dict[int, list]:
+    q = ("SELECT t.n, t.text, t.col, w.transcription FROM line_text t JOIN witness w ON w.key = t.witness "
+         "WHERE t.surface = ?")
+    args = [key]
+    if n is not None:
+        q += " AND t.n = ?"
+        args.append(n)
+    out: dict[int, list] = {}
+    for r in db.execute(q + " ORDER BY t.n, t.witness", args):
+        out.setdefault(r["n"], []).append(r)
+    return out
+
+
+def _line_dict(s: Surface, row, texts: list | None, pad: int) -> dict:
+    box = (row["x"], row["y"], row["w"], row["h"]) if row is not None else None
+    rbox = (row["rx"], row["ry"], row["rw"], row["rh"]) if row is not None else None
+    n = row["n"] if row is not None else texts[0]["n"]
+    return {
+        "id": f"{s.id}/{n}",
+        "n": n,
+        "column": next((t["col"] for t in texts or [] if t["col"]), None),
+        "region": row["region"] if row is not None else None,
+        "box": s.canvas_box(box),
+        "regionBox": s.canvas_box(rbox),
+        "text": " ".join(t["text"] for t in texts) if texts else None,
+        "transcriptions": [t["transcription"] for t in texts or []],
+        "image": s.image_url(box, pad),
+    }
+
+
+def _neighbour_surface(db, s: Surface, step: int) -> str | None:
+    op, order = (">", "ASC") if step > 0 else ("<", "DESC")
+    row = db.execute(f"SELECT id FROM surface WHERE codex = ? AND key {op} ? AND lines > 0 ORDER BY key {order} LIMIT 1",
+                     (s.codex, s.key)).fetchone()
+    return row["id"] if row else None
+
+
+def surface(db, codex_id: str, page: str, pad: int = DEFAULT_PAD) -> dict:
+    s = _surface(db, codex_id, page)
+    texts = _texts(db, s.key)
+    rows = {r["n"]: r for r in db.execute("SELECT * FROM line WHERE surface = ? ORDER BY n", (s.key,))}
+    lines = [_line_dict(s, rows.get(n), texts.get(n), pad) for n in sorted(set(rows) | set(texts))]
+    problems = [dict(r) for r in db.execute("SELECT kind, detail, source FROM problem WHERE surface = ?", (s.id,))]
+    return {"id": s.id, "codex": s.codex, "page": s.page, "order": s.ord, "canvas": s.canvas,
+            "canvasSize": [s.canvas_w, s.canvas_h] if s.canvas_w else None, "image": _image(s),
+            "previous": _neighbour_surface(db, s, -1), "next": _neighbour_surface(db, s, 1),
+            "lines": lines, "problems": problems}
+
+
+def line(db, codex_id: str, page: str, n: int, pad: int = DEFAULT_PAD) -> dict:
+    s = _surface(db, codex_id, page)
+    row = db.execute("SELECT * FROM line WHERE surface = ? AND n = ?", (s.key, n)).fetchone()
+    texts = _texts(db, s.key, n).get(n)
+    if row is None and not texts:
+        raise NotFound(f"no line {s.id}/{n} in the line index")
+    out = _line_dict(s, row, texts, pad)
+    out["surface"] = s.id
+    out["canvas"] = s.canvas
+    words = db.execute("SELECT g.pid, w.witness, g.first, g.last FROM segment g JOIN witness w ON w.key = g.witness "
+                       "WHERE g.surface = ? AND g.n = ? ORDER BY g.witness, g.first", (s.key, n)).fetchall()
+    out["words"] = [{"paragraph": r["pid"], "witness": r["witness"], "first": r["first"], "last": r["last"],
+                     "segment": f"{r['pid']}/{r['witness']}@{r['first']}-{r['last']}"} for r in words]
+    last = db.execute("SELECT max(n) FROM line WHERE surface = ?", (s.key,)).fetchone()[0] or 0
+    out["previous"] = f"{s.id}/{n - 1}" if n > 1 else _last_line(db, _neighbour_surface(db, s, -1))
+    out["next"] = f"{s.id}/{n + 1}" if n < last else (f"{nxt}/1" if (nxt := _neighbour_surface(db, s, 1)) else None)
+    return out
+
+
+def _last_line(db, surface_id: str | None) -> str | None:
+    if not surface_id:
+        return None
+    row = db.execute("SELECT lines FROM surface WHERE id = ?", (surface_id,)).fetchone()
+    return f"{surface_id}/{row['lines']}" if row and row["lines"] else None
+
+
+def line_image(db, codex_id: str, page: str, n: int, through: int | None = None, pad: int = DEFAULT_PAD,
+               width: int | None = None) -> str:
+    """The IIIF URL of lines n..through of a page (one image)."""
+    s = _surface(db, codex_id, page)
+    last = through if through is not None else n
+    if last < n:
+        raise ValueError("through must be at least n")
+    rows = db.execute("SELECT x, y, w, h FROM line WHERE surface = ? AND n BETWEEN ? AND ?", (s.key, n, last)).fetchall()
+    if not rows:
+        raise NotFound(f"no box for {s.id}/{n}" + (f"-{last}" if last != n else ""))
+    url = s.image_url(union([tuple(r) for r in rows]), pad, width)
+    if not url:
+        raise NotFound(f"{s.id} has no image service in the graph")
+    return url
+
+
+# --- zones: a paragraph's (or a word range's) lines, by surface and column ---------------------------------------
+
+_ZONE_ID = re.compile(r"^(?P<pid>[^@]+)/(?P<witness>[^/@]+)(?:@(?P<start>\d+)(?:-(?P<end>\d+))?)?$")
+
+
+def parse_zone_id(the_id: str) -> tuple[str, str, int | None, int | None]:
+    """`<pid>/<witness>` or `<pid>/<witness>@<first>-<last>` (or `@<n>`) -> (pid, witness, first, last)."""
+    m = _ZONE_ID.match(the_id.strip("/"))
+    if not m:
+        raise ValueError(f"{the_id!r}: expected <paragraph id>/<witness>, optionally @<first>-<last>")
+    start = int(m["start"]) if m["start"] else None
+    end = int(m["end"]) if m["end"] else start
+    if start is not None and (start < 1 or end < start):
+        raise ValueError(f"bad word range in {the_id!r}: words are counted from 1, and the range is <first>-<last>")
+    return m["pid"], m["witness"], start, end
+
+
+def witnesses(db, pid: str) -> list[str]:
+    return [r[0] for r in db.execute("SELECT DISTINCT w.witness FROM segment g JOIN witness w ON w.key = g.witness "
+                                     "WHERE g.pid = ? ORDER BY w.witness", (pid,))]
+
+
+def zones(db, pid: str, witness: str, start: int | None = None, end: int | None = None,
+          pad: int = DEFAULT_PAD) -> dict:
+    q = ("SELECT g.first, g.last, g.surface, g.n, g.col, g.witness FROM segment g JOIN witness w ON w.key = g.witness "
+         "WHERE g.pid = ? AND w.witness = ?")
+    args: list = [pid, witness]
+    total = db.execute("SELECT max(g.last) FROM segment g JOIN witness w ON w.key = g.witness "
+                       "WHERE g.pid = ? AND w.witness = ?", args).fetchone()[0]
+    if total is None:
+        others = witnesses(db, pid)
+        raise NotFound(f"no lines for paragraph {pid} in witness {witness}"
+                       + (f"; witnesses with lines: {', '.join(others)}" if others else ""))
+    if start is not None:
+        if start > total:
+            raise NotFound(f"{pid}/{witness} has {total} words")
+        q += " AND g.last >= ? AND g.first <= ?"
+        args += [start, end]
+    rows = db.execute(q + " ORDER BY g.first, g.surface, g.n", args).fetchall()
+    surfaces: dict[int, Surface] = {}
+    out_zones: list[dict] = []
+    cur = None
+    for r in rows:
+        key = (r["surface"], r["col"])
+        if cur is None or cur["_key"] != key or r["n"] < cur["_lines"][-1]:
+            cur = {"_key": key, "_lines": [], "_first": r["first"], "_last": r["last"]}
+            out_zones.append(cur)
+        if r["n"] not in cur["_lines"]:
+            cur["_lines"].append(r["n"])
+        cur["_first"], cur["_last"] = min(cur["_first"], r["first"]), max(cur["_last"], r["last"])
+    result = []
+    for z in out_zones:
+        skey, col = z["_key"]
+        s = surfaces.get(skey) or surfaces.setdefault(skey, _surface_by_key(db, skey))
+        ns = z["_lines"]
+        boxes = {r["n"]: (r["x"], r["y"], r["w"], r["h"]) for r in db.execute(
+            f"SELECT n, x, y, w, h FROM line WHERE surface = ? AND n IN ({','.join('?' * len(ns))})", (skey, *ns))}
+        shared = {r[0] for r in db.execute(
+            f"SELECT DISTINCT n FROM segment WHERE surface = ? AND n IN (?, ?) AND pid != ?",
+            (skey, ns[0], ns[-1], pid))}
+        box = union(boxes.values())
+        first, last = z["_first"], z["_last"]
+        if start is not None:
+            first, last = max(first, start), min(last, end)
+        result.append({
+            "surface": s.id, "canvas": s.canvas, "column": col,
+            "lines": [f"{s.id}/{n}" for n in ns],
+            "words": f"{first}-{last}",
+            "box": s.canvas_box(box),
+            "image": s.image_url(box, pad),
+            "sharedFirstLine": ns[0] in shared,   # the first line also holds the end of the paragraph before
+            "sharedLastLine": ns[-1] in shared,   # the last line also holds the start of the next one
+            "linesWithoutBox": [f"{s.id}/{n}" for n in ns if n not in boxes],
+        })
+    rng = f"@{start}-{end}" if start is not None else ""
+    return {"id": f"{pid}/{witness}{rng}", "paragraph": pid, "witness": witness, "words": total,
+            "range": [start, min(end, total)] if start is not None else [1, total], "zones": result}
+
+
+# --- search -----------------------------------------------------------------------------------------------------
+
+def search_lines(db, q: str, codex_id: str | None = None, limit: int = 20, offset: int = 0,
+                 pad: int = DEFAULT_PAD) -> dict:
+    query = search.parse(q)  # the corpus search's syntax and normalization; raises search.QueryError
+    where, args = "line_fts MATCH ?", [query.fts]
+    if codex_id:
+        lo, hi = db.execute("SELECT min(key), max(key) FROM surface WHERE codex = ?", (codex_id,)).fetchone()
+        if lo is None:
+            raise NotFound(f"no codex {codex_id} in the line index")
+        where += " AND rowid BETWEEN ? AND ?"
+        args += [lo * LINE_ROW, (hi + 1) * LINE_ROW - 1]
+    try:
+        total = db.execute(f"SELECT count(*) FROM line_fts WHERE {where}", args).fetchone()[0]
+        rowids = [r[0] for r in db.execute(f"SELECT rowid FROM line_fts WHERE {where} ORDER BY rowid LIMIT ? OFFSET ?",
+                                           (*args, limit, offset))]
+    except sqlite3.OperationalError as e:
+        raise search.QueryError(f"can't search for {q!r}: {e}") from None
+    results, surfaces = [], {}
+    for rowid in rowids:
+        key, n = divmod(rowid, LINE_ROW)
+        s = surfaces.get(key) or surfaces.setdefault(key, _surface_by_key(db, key))
+        row = db.execute("SELECT * FROM line WHERE surface = ? AND n = ?", (key, n)).fetchone()
+        d = _line_dict(s, row, _texts(db, key, n).get(n), pad)
+        d["surface"], d["canvas"] = s.id, s.canvas
+        results.append(d)
+    return {"q": q, "codex": codex_id, "total": total, "limit": limit, "offset": offset, "results": results}

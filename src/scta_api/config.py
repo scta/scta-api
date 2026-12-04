@@ -16,7 +16,7 @@ EXIST_BASE = os.environ.get("SCTA_EXIST_BASE", "https://exist.scta.info/exist/ap
 PUBLIC_ORIGIN = os.environ.get("SCTA_PUBLIC_ORIGIN")
 
 # Which APIs (routers) this deployment serves, comma-separated. Default: all.
-APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif,mcp").split(",") if a.strip()]
+APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif,lines,mcp").split(",") if a.strip()]
 
 # Where the texts come from. Unset (local development): the clones already in TEXTS_DIR, never touched.
 # "github" (deployment): TEXTS_DIR is filled from the scta-texts org on GitHub at startup and updated daily at

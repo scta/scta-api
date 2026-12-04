@@ -63,7 +63,7 @@ def setup(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
     monkeypatch.setattr(resolve, "_folders", {})
     info = CodexInfo({"1r": 1, "1v": 2, "2r": 3, "3r": 4},
-                     [Witness("it1/cod-x", "it1/cod-x/transcription",
+                     witnesses=[Witness("it1/cod-x", "it1/cod-x/transcription",
                               "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml", "it1", 1)])
     monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
     out = tmp_path / "lines.sqlite"
@@ -152,7 +152,7 @@ def test_lb_past_the_page_lines_and_pb_not_a_surface(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "COORDINATES_DIR", tmp_path / "coords")
     monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
     monkeypatch.setattr(resolve, "_folders", {})
-    info = CodexInfo({"1r": 1, "2r": 2}, [Witness("it1/cod-x", "it1/cod-x/transcription",
+    info = CodexInfo({"1r": 1, "2r": 2}, witnesses=[Witness("it1/cod-x", "it1/cod-x/transcription",
                                                     "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml",
                                                     "it1", 1)])
     monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
@@ -172,7 +172,7 @@ def test_a_missing_document_is_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "COORDINATES_DIR", tmp_path / "coords")
     monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
     monkeypatch.setattr(resolve, "_folders", {})
-    info = CodexInfo({"1r": 1}, [Witness("it1/cod-x", "it1/cod-x/transcription",
+    info = CodexInfo({"1r": 1}, witnesses=[Witness("it1/cod-x", "it1/cod-x/transcription",
                                          "https://github.com/scta-texts/repo/raw/master/it1/nope.xml", "it1", 1)])
     monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
     lines_index.build(tmp_path / "l.sqlite")
@@ -196,7 +196,7 @@ def _fake_run(setup_db_path=None, fail=False):
             return subprocess.CompletedProcess(cmd, 1, "", "Traceback ...\nUnavailable: 404")
         db = sqlite3.connect(out)
         db.executescript(lines_index.SCHEMA)
-        db.execute("INSERT INTO surface (id, codex, page, lines) VALUES ('cod-x/1r', 'cod-x', '1r', 2)")
+        db.execute("INSERT INTO codex (id, pages, lines, matched, problems) VALUES ('cod-x', 1, 2, 2, 0)")
         db.execute("INSERT INTO meta VALUES ('built', '2026-12-04 10:00:00')")
         db.commit()
         db.close()

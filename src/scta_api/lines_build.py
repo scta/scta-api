@@ -69,10 +69,9 @@ def read_index(path: Path):
         db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         try:
             built = db.execute("SELECT value FROM meta WHERE name = 'built'").fetchone()
-            codices, lines = db.execute("SELECT count(DISTINCT codex), coalesce(sum(lines), 0) FROM surface").fetchone()
-            matched = db.execute("SELECT count(*) FROM (SELECT DISTINCT t.surface, t.n FROM line_text t "
-                                 "JOIN line l ON l.surface = t.surface AND l.n = t.n)").fetchone()[0]
-            problems = db.execute("SELECT count(*) FROM problem").fetchone()[0]
+            codices, lines, matched, problems = db.execute(
+                "SELECT count(*), coalesce(sum(lines), 0), coalesce(sum(matched), 0), coalesce(sum(problems), 0) "
+                "FROM codex").fetchone()
         finally:
             db.close()
     except sqlite3.Error:
