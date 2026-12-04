@@ -43,13 +43,28 @@ server = MCPServer(
 )
 
 READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
+SCTA_RESOURCE = ("http://scta.info/resource/", "https://scta.info/resource/")
+
+
+def _short(the_id: str | None) -> str | None:
+    """An SCTA id from an id or a full URI (http://scta.info/resource/lectio1 -> lectio1)."""
+    if the_id is None:
+        return None
+    the_id = the_id.strip()
+    for prefix in SCTA_RESOURCE:
+        if the_id.startswith(prefix):
+            return the_id[len(prefix):].strip("/")
+    return the_id.strip("/")
 
 
 @server.tool(annotations=READ_ONLY, structured_output=False)  # text only: no JSON copy of it
 def get_text(
-    id: Annotated[str, Field(description="An SCTA id: a work, a part of one (book, question, article), or a "
-                                         "paragraph, e.g. 'lectio1' or 'l1-cpspfs'. A manifestation or "
-                                         "transcription id (e.g. 'lectio1/reims') gives that witness's text.")],
+    id: Annotated[str, Field(description="An SCTA id (or its URI, http://scta.info/resource/<id>): a work, a part "
+                                         "of one (book, question, article), or a paragraph, e.g. 'lectio1' or "
+                                         "'l1-cpspfs'. A manifestation or transcription id (e.g. 'lectio1/reims') "
+                                         "gives that witness's text. A segment id '<paragraph id>@<first>-<last>' "
+                                         "(e.g. 'l1-eipdlt@20-25', as search_texts and locate_seg give them) gives "
+                                         "just those words, with a few words around them.")],
     offset: Annotated[int, Field(ge=0, description="Paragraphs to skip, for the next page.")] = 0,
     max_paragraphs: Annotated[int, Field(ge=1, le=MAX_PARAGRAPHS, description="Paragraphs to return.")] = 20,
 ) -> str:
@@ -59,8 +74,15 @@ def get_text(
     answer ends by saying how many paragraphs there are and the offset for the next page. Quotations are
     marked with "...".
     """
+    id = _short(id)
     if not texts_sync.ready():
         return LOADING
+    try:
+        seg = text.parse_segment(id)
+    except text.SegmentError as e:
+        return f"{e}."
+    if seg:
+        return _segment_text(seg)
     try:
         res = resolve(id)
         result = text.units(res, text.TextOptions())
@@ -84,6 +106,35 @@ def get_text(
         lines += ["", f"(More: call get_text with id={res.id!r} and offset={end}.)"]
     if result.missing:
         lines += ["", f"(Note: {len(result.missing)} document(s) of this text are missing on this server.)"]
+    return "\n".join(lines)
+
+
+SEGMENT_CONTEXT = 8
+
+
+def _segment_text(seg: "text.Segment") -> str:
+    try:
+        res = resolve(seg.paragraph)
+        if res.structure_type != "structureBlock":
+            return (f"{seg.paragraph} is not a paragraph ({res.structure_type.removeprefix('structure').lower() or res.kind}). "
+                    "A segment id names words of one paragraph: <paragraph id>@<first>-<last>.")
+        units = text.units(res, text.TextOptions()).units
+    except NotFound as e:
+        return f"No text for {seg.paragraph!r}: {e}. Check the paragraph id."
+    except sparql.Unavailable:
+        return UNAVAILABLE
+    if not units:
+        return f"{seg.paragraph} has no transcribed text in the SCTA (transcription: {res.transcription or 'none'})."
+    try:
+        c = text.cut(units[0].text, seg, context=SEGMENT_CONTEXT)
+    except text.SegmentError as e:
+        return f"{e}."
+    lines = [f"{c.segment.id}: words {c.segment.start}–{c.segment.end} of {c.words} in paragraph {seg.paragraph} "
+             f"(transcription {res.transcription}).",
+             f"  {'…' + c.before + ' ' if c.before else ''}»{c.text}«{' ' + c.after + '…' if c.after else ''}"]
+    if c.shortened:
+        lines.append(f"(The requested range {seg.start}-{seg.end} runs past the end of the paragraph, which has "
+                     f"{c.words} words: shortened to {c.segment.id}.)")
     return "\n".join(lines)
 
 
@@ -112,6 +163,7 @@ def get_structure(
 
     Use it to find your way down: from a work to its books, questions and articles, then read one with get_text.
     """
+    id = _short(id)
     try:
         node = nav.node(id)
         parent = nav.parent(id)
@@ -188,6 +240,7 @@ def search_texts(
     """
     if not config.SEARCH_INDEX or not Path(config.SEARCH_INDEX).is_file():
         return "Search isn't available on this server yet (the search index is still being built). Try again later."
+    author, within = _short(author), _short(within)
     filters = {"author": [author] if author else [], "within": [within] if within else []}
     db = sqlite3.connect(f"file:{config.SEARCH_INDEX}?mode=ro", uri=True)
     try:
@@ -243,6 +296,7 @@ def describe_resource(
     and its other relations (manifestations, quotations, mentions, next and previous, ...), each linked resource
     with its id and title. Long lists are cut short, with their full count.
     """
+    id = _short(id)
     try:
         props, linked, authors = resource.triples(id)
     except NotFound:
@@ -303,6 +357,7 @@ def locate_seg(
     Use it to cite or mark exactly part of a paragraph (a quotation, a term, a sentence).
     If the exact words aren't there, gives the closest passage and how similar it is.
     """
+    id = _short(id)
     want = [normalize(w) for w in text.clean(substring, STRIP).split()]
     if not want:
         return "The substring has no words to look for."

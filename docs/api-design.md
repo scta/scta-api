@@ -53,6 +53,21 @@ SCTA corpus API is the opposite: **it assumes the SCTA model and makes the commo
    parameter). The same rules as the resource API (`docs/resource-api.md`);
    links in `/nav` answers use the path form.
 
+9. **A segment id names words of a paragraph** (decided 2026-12-03). `/texts/l1-eipdlt@20-25` (or `@20`, one
+   word; also as `?resource=http://scta.info/resource/l1-eipdlt@20-25`) gives words 20–25 of paragraph
+   `l1-eipdlt`, counted by the word rule (below): the same ranges search hits and the MCP server's `locate_seg`
+   give. A segment isn't a resource in the graph; the API resolves the paragraph and cuts its words.
+   - **Paragraphs only** (structureBlock, of any manifestation or transcription: the range counts that
+     witness's words). Any other id with a range is a 400.
+   - **Punctuation:** `keep` (default) gives the slice of the punctuated text from the first word to the last,
+     so punctuation between them stays (quotation marks may be left unbalanced); `strip` gives the words. The
+     word rule counts the same on both.
+   - **A range past the end:** one that starts inside the paragraph is **shortened** to its last word, and
+     the answer says so (`"segment": {"requested": "20-200", "range": "20-81", "words": 81, "shortened": true}`
+     in JSON; the range returned is in the `SCTA-Segment` header in every format). It usually means the range
+     was counted on another text (an earlier transcription, a witness) or mistyped, so it isn't silent. One
+     that starts past the end is a 404. `format=xml` is a 400: a segment has no element of its own.
+
 ```
 GET /                       → description of the API (parameters, examples)
 GET /nav/{id}               → the resource, its parent, its children, its manifestations/transcriptions
@@ -62,6 +77,7 @@ GET /texts/{id}             → json
 GET /texts/{id}?format=csv&punctuation=strip&quotes=exclude
 GET /texts/l1-cpspfs/reims/transcription?format=xml
 GET /texts?resource=http://scta.info/resource/l1-cpspfs&format=txt   → the same as /texts/l1-cpspfs?format=txt
+GET /texts/l1-eipdlt@20-25   → words 20-25 of paragraph l1-eipdlt: "Dei supernaturale et est de illis"
 ```
 
 JSON:

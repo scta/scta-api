@@ -27,7 +27,7 @@ the paragraphs."* The assistant decides which tools to call.
 
 | Tool | What it does |
 | --- | --- |
-| `get_text(id, offset, max_paragraphs)` | The Latin text of any resource (a work, question, article or paragraph), paragraph by paragraph, each with its id. Long texts come in pages. A manifestation id (e.g. `lectio1/reims`) gives that witness's text. |
+| `get_text(id, offset, max_paragraphs)` | The Latin text of any resource (a work, question, article or paragraph), paragraph by paragraph, each with its id. Long texts come in pages. A manifestation id (e.g. `lectio1/reims`) gives that witness's text; a segment id (`l1-eipdlt@20-25`) gives just those words, with a few around them. |
 | `get_structure(id, children, offset, limit)` | Where a resource sits and what it contains: what it is part of, its parts in order, its manifestations (manuscripts, printed editions, the critical edition), the default one marked. `children="items"` lists every question of a work at once. |
 | `search_texts(query, author, within, search_in, offset, limit)` | Full-text search of the default edition of every text. Each result is a paragraph, with its work, author and question, and each match as a segment id. `search_in="question_titles"` searches the titles of questions instead, to find where a topic is treated. |
 | `describe_resource(id)` | What the SCTA knows about anything with an id: a work, paragraph, person, codex, surface. Title, author, dates, description, what it is part of, and its links to other resources. |
@@ -37,14 +37,16 @@ All the tools only read; none changes anything.
 
 ### Conventions they share
 
-- **SCTA ids.** Every work, part of a work and paragraph has an id: `plaoulcommentary` (a work),
+- **SCTA ids.** Every tool takes an id or its full URI (`http://scta.info/resource/l1-cpspfs`). Every work,
+  part of a work and paragraph has an id: `plaoulcommentary` (a work),
   `lectio1` (a part of it), `l1-cpspfs` (a paragraph). The same ids are in the resource URIs
   (`https://scta.info/resource/l1-cpspfs`) and in the other APIs, so whatever an assistant cites can be
   looked up.
 - **Segment ids.** A part of a paragraph is named by the paragraph's id, `@`, and a word range:
   `l1-eipdlt@32-38` is words 32 to 38 of paragraph `l1-eipdlt`. Words are counted from 1 on the text with
   its punctuation removed. Search results and `locate_seg` both count this way, so a range from one is
-  valid in the other. Segments exist only within a paragraph: `locate_seg` accepts paragraph ids only.
+  valid in the other, and `get_text` reads it back. Segments exist only within a paragraph. A range that runs
+  past the end of its paragraph is shortened to the last word, and the answer says so.
 - **Spelling.** Search and `locate_seg` ignore case, punctuation and common spelling variants (v/u, j/i,
   ae/e, diacritics), so classical and medieval spellings both match.
 - **Pages.** No answer is the whole of a long text or list. Each says how many there are and how to ask
@@ -118,6 +120,13 @@ sameAs (2):
   http://dbpedia.org/resource/Peter_Plaoul
   http://www.wikidata.org/entity/Q7176408
 …
+```
+
+**`get_text(id="l1-eipdlt@20-25")`**
+
+```
+l1-eipdlt@20-25: words 20–25 of 104 in paragraph l1-eipdlt (transcription l1-eipdlt/critical/transcription).
+  …est una conclusio. Patet quia fides est donum »Dei supernaturale et est de illis« de quibus Iacobum Apostolus dicit quod "omne datum…
 ```
 
 **`locate_seg(id="l1-eipdlt", substring="omne datum optimum et omne donum perfectum")`**

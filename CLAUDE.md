@@ -19,7 +19,8 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
     and `/texts`; `/views/{view}/{id}` gives prepared conversions of the TEI (`tree`, in `tree.py`: eXist's
     tei-to-json shape; planned `word-lines`, `lines`); `/search` searches the canonical paragraphs (or, with
     `target=questions`, the question titles) with filters (within, workGroup, author, expressionType) and facets;
-    each hit is a word range `<pid>@<start>-<end>` by the word rule. Design and decisions: `docs/api-design.md`,
+    each hit is a word range `<pid>@<start>-<end>` by the word rule. `/texts/<pid>@<start>-<end>` reads a word range back
+    (a segment id: paragraphs only; a range past the end is shortened and says so). Design and decisions: `docs/api-design.md`,
     `docs/search.md`.
   - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes and `tei-to-json.xq`, reproduced byte for byte
     (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.

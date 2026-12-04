@@ -95,3 +95,67 @@ def test_query_form(client):
     assert client.get("/api/corpus/v1/texts").status_code == 422  # neither: a missing required parameter
     assert client.get("/api/corpus/v1/texts?resource=").status_code == 400
     assert client.get("/api/corpus/v1/texts?resource=http://www.wikidata.org/entity/Q1").status_code == 404
+
+
+# --- segment ids: <paragraph id>@<start>-<end> ---
+
+def test_parse_segment():
+    assert text.parse_segment("l1-eipdlt@20-25") == text.Segment("l1-eipdlt", 20, 25)
+    assert text.parse_segment("l1-eipdlt@7") == text.Segment("l1-eipdlt", 7, 7)
+    assert text.parse_segment("l1-eipdlt/reims@1-2").paragraph == "l1-eipdlt/reims"
+    assert text.parse_segment("lectio1") is None
+    for bad in ("p@0-3", "p@5-3"):
+        with pytest.raises(text.SegmentError):
+            text.parse_segment(bad)
+
+
+def test_cut_counts_by_the_word_rule_on_punctuated_text():
+    for u, s in zip(text.units(res(), text.TextOptions()).units,
+                    text.units(res(), text.TextOptions(punctuation=False)).units):
+        n = len(s.text.split())
+        whole = text.cut(u.text, text.Segment(u.id, 1, n), punctuation=False)
+        assert whole.words == n and whole.text == s.text  # the same count and words as punctuation=strip
+    p1 = "Quaero utrum Deus sit, et sic patet."
+    c = text.cut(p1, text.Segment("p1", 3, 5), context=1)
+    assert (c.text, c.before, c.after, c.shortened) == ("Deus sit, et", "utrum", "sic", False)
+    assert text.cut(p1, text.Segment("p1", 3, 5), punctuation=False).text == "Deus sit et"
+    long = text.cut(p1, text.Segment("p1", 6, 99))
+    assert long.segment == text.Segment("p1", 6, 7) and long.shortened and long.text == "sic patet"
+    with pytest.raises(text.SegmentError, match="only 7 words"):
+        text.cut(p1, text.Segment("p1", 8, 9))
+
+
+@pytest.fixture
+def para_client(monkeypatch):
+    def fake(the_id):
+        if the_id == "item1":
+            return res()
+        r = res(fragment=the_id, structure_type="structureBlock")
+        r.id = the_id
+        return r
+    monkeypatch.setattr(corpus_router, "resolve", fake)
+    return TestClient(app_module.app)
+
+
+def test_segment_formats(para_client):
+    j = para_client.get("/api/corpus/v1/texts/p1@3-5")
+    assert j.headers["scta-segment"] == "p1@3-5"
+    j = j.json()
+    assert (j["id"], j["type"], j["paragraph"]) == ("p1@3-5", "segment", "p1")
+    assert j["segment"] == {"requested": "3-5", "range": "3-5", "words": 7}
+    assert j["units"][0]["text"] == "Deus sit, et" and j["units"][0]["id"] == "p1@3-5"
+    assert para_client.get("/api/corpus/v1/texts/p1@3-5?format=txt&punctuation=strip").text == "Deus sit et\n"
+    assert para_client.get("/api/corpus/v1/texts/p1@4?format=txt").text == "sit\n"
+    q = para_client.get("/api/corpus/v1/texts", params={"resource": "http://scta.info/resource/p1@3-5", "format": "txt"})
+    assert q.text == "Deus sit, et\n" and q.headers["link"].startswith("<http://testserver/api/corpus/v1/texts/p1@3-5")
+
+
+def test_segment_shortened_and_errors(para_client):
+    r = para_client.get("/api/corpus/v1/texts/p1@6-99")
+    assert r.status_code == 200 and r.headers["scta-segment"] == "p1@6-7"
+    assert r.json()["segment"] == {"requested": "6-99", "range": "6-7", "words": 7, "shortened": True}
+    assert r.json()["units"][0]["text"] == "sic patet"
+    assert para_client.get("/api/corpus/v1/texts/p1@8-9").status_code == 404   # starts past the end
+    assert para_client.get("/api/corpus/v1/texts/p1@5-3").status_code == 400   # bad range
+    assert para_client.get("/api/corpus/v1/texts/item1@1-2").status_code == 400  # not a paragraph
+    assert para_client.get("/api/corpus/v1/texts/p1@1-2?format=xml").status_code == 400

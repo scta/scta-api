@@ -129,6 +129,12 @@ def _texts(the_id: str, request: Request, format: str | None, profile: str, quot
     require_texts()
     fmt = _format(format, request.headers.get("accept", ""))
     try:
+        seg = text.parse_segment(the_id)
+    except text.SegmentError as e:
+        raise HTTPException(400, str(e)) from None
+    if seg:
+        return _segment(seg, the_id, fmt, profile, quotes, punctuation)
+    try:
         res = resolve(the_id)
     except NotFound as e:
         raise HTTPException(404, f"no SCTA expression, manifestation or transcription {e}") from None
@@ -167,6 +173,53 @@ def _texts(the_id: str, request: Request, format: str | None, profile: str, quot
                    **({"temporaryId": True} if u.tmp_id else {})} for u in result.units],
         **({"missing": result.missing} if result.missing else {}),
     })
+
+
+def _segment(seg: "text.Segment", the_id: str, fmt: str, profile: str, quotes: str, punctuation: str):
+    """A segment id `<paragraph id>@<start>-<end>`: those words of the paragraph, by the word rule. A range that
+    runs past the paragraph's end is shortened to its last word: JSON says so, and every format has the range
+    actually returned in the `SCTA-Segment` header."""
+    try:
+        res = resolve(seg.paragraph)
+    except NotFound as e:
+        raise HTTPException(404, f"no SCTA expression, manifestation or transcription {e}") from None
+    if res.structure_type != "structureBlock":
+        raise HTTPException(400, f"{seg.paragraph} is a {res.structure_type or res.kind}, not a paragraph: word ranges "
+                                 "(<paragraph id>@<start>-<end>) name words of one paragraph")
+    if fmt == "xml":
+        raise HTTPException(400, "a segment has no XML of its own: ask for the paragraph's XML, or format=json/txt/csv")
+    try:
+        result = text.units(res, text.TextOptions(profile, quotes == "include", True))
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    if not result.units:
+        raise HTTPException(404, f"{seg.paragraph} resolves to no documents (transcription: {res.transcription or 'none'})")
+    unit = result.units[0]
+    try:
+        c = text.cut(unit.text, seg, punctuation == "keep")
+    except text.SegmentError as e:
+        raise HTTPException(404, str(e)) from None
+    headers = {"SCTA-Segment": c.segment.id}
+    if fmt == "txt":
+        return PlainTextResponse(c.text + "\n", headers=headers)
+    if fmt == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf, lineterminator="\n")
+        w.writerow(["id", "toplevel", "item", "transcription", "text"])
+        w.writerow([c.segment.id, res.toplevel, unit.item, unit.transcription, c.text])
+        return Response(buf.getvalue(), media_type="text/csv; charset=utf-8", headers=headers)
+    return JSONResponse({
+        "id": seg.id,
+        "type": "segment",
+        "paragraph": res.id,
+        "toplevel": res.toplevel,
+        "transcription": res.transcription,
+        "profile": profile,
+        "options": {"quotes": quotes, "punctuation": punctuation},
+        "segment": {"requested": f"{seg.start}-{seg.end}", "range": f"{c.segment.start}-{c.segment.end}",
+                    "words": c.words, **({"shortened": True} if c.shortened else {})},
+        "units": [{"id": c.segment.id, "item": unit.item, "transcription": unit.transcription, "text": c.text}],
+    }, headers=headers)
 
 
 VIEWS = {

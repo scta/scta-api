@@ -176,3 +176,22 @@ def test_user_docs_list_every_tool(client):
         assert t["name"] in rows, f"{t['name']} is missing from the tools table in docs/mcp.md"
         assert rows[t["name"]].split(", ") == list(t["inputSchema"]["properties"]), t["name"]
     assert set(rows) == {t["name"] for t in rpc(client, "tools/list")["result"]["tools"]}
+
+
+def test_get_text_segment_and_full_uri(monkeypatch):
+    def para(the_id):
+        if the_id == "item1":
+            return fixture_resolve(the_id)
+        r = Resolution(the_id, "expression", "structureBlock", f"{the_id}/critical/transcription", "work1")
+        r.units.append(Unit("https://github.com/scta-texts/work1/raw/master/item1/item1.xml", FIX, the_id,
+                            "item1", r.transcription))
+        return r
+    monkeypatch.setattr(mcp, "resolve", para)
+    monkeypatch.setattr(mcp.texts_sync, "ready", lambda: True)
+    out = mcp.get_text("http://scta.info/resource/p1@3-5")
+    assert out.splitlines() == ["p1@3-5: words 3–5 of 7 in paragraph p1 (transcription p1/critical/transcription).",
+                                "  …Quaero utrum »Deus sit, et« sic patet…"]
+    assert "shortened to p1@6-7" in mcp.get_text("p1@6-99")
+    assert "only 7 words" in mcp.get_text("p1@8")
+    assert mcp.get_text("item1@1-2").startswith("item1 is not a paragraph (item)")
+    assert mcp.get_text("https://scta.info/resource/item1").startswith("item1 (expression)")  # a full URI for a plain id
