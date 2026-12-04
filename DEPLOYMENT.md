@@ -4,10 +4,11 @@ What remains before (and after) scta-api goes live. Written 2026-11-28; tick ite
 The catalogue's own steps are in `../scta-catalogue/DEPLOYMENT.md`; the two meet at `/resource/{id}`, which
 scta-api answers and, for browsers, proxies to the catalogue. Decisions and reasons: `../REDESIGN.md`.
 
-## Where things stand (2026-11-28)
+## Where things stand (2026-12-04)
 
-Local git, no remote; 115 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
-image `067e05a` since 2026-11-29 22:24: the corpus search `/api/corpus/v1/search`, each instance building its own
+Local git, no remote; 162 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
+image `0f69dee` since 2026-12-04 13:12, job version 9: the lines API `/api/lines/v1`, the IIIF annotation lists and
+Search 1.0 from the line index, MCP `get_line_image`; `/mcp` since 2026-12-03; image `067e05a` from 2026-11-29 22:24: the corpus search `/api/corpus/v1/search`, each instance building its own
 index, and the word rule in `/texts`; per-API docs and 503 when the triplestore is unavailable since `16ced9c`;
 texts kept across restarts since `df55d95`; gzip since `d0f0220`).
 
@@ -19,6 +20,8 @@ texts kept across restarts since `df55d95`; gzip since `d0f0220`).
 | Resource | `/api/resource/v1/resources`, `/incoming`; `/resource/{id}` | Four RDF formats; linked resources carry title, order, author; `?view=concise`; content negotiation, no redirect; HTML proxied to the catalogue. Contract: `docs/resource-api.md` |
 | Corpus search | `/api/corpus/v1/search` | Canonical paragraphs (794,287 on 2026-11-29) or question titles (`target=questions`); filters, facets, word ranges. Each instance builds its own index (~1 GB, about 9 minutes) at startup and daily after 05:15. Design: `docs/search.md` |
 | IIIF Presentation 2 | `/api/iiif/v2/...`, `/iiif/...` alias | Identical to scta.info on 18 sample and 47 random routes, three bugs fixed |
+| Lines | `/api/lines/v1` | Codices by page and line from the line index (142 codices on 2026-12-04): surfaces, lines, line images, zones of a paragraph or word range, line search, the mismatch report. Each instance builds its own index nightly. Design: `docs/lines-redesign.md` |
+| IIIF lists and search | `/api/iiif/v2/codex/{codex}/list/{lines,page}/{page}`, `.../search` | From the line index; Search API 1.0. Only under `/api/iiif/v2` (`docs/iiif.md`) |
 
 ## 1. Before going live
 
@@ -146,21 +149,32 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
   - [ ] Manifest URLs pointing to `localhost:3030`.
   - [ ] eXist returns nothing for `wodehamordinatio` and `romet`.
 - [ ] DTS at `/api/dts/v1`; `/search` in the corpus API.
-- [ ] Replace eXist's IIIF annotation lists and search-within (needs a line index from the TEI +
-  scta-coordinates). eXist can't be retired before this.
+- [x] Replace eXist's IIIF annotation lists and search-within (2026-12-04, from the line index; in scta-api's
+  manifests; scta-site's follow when the `/iiif` alias is switched).
 - [x] `tree` view (`/api/corpus/v1/views/tree/{id}`) and the legacy `tei-to-json.xq` (2026-11-28; contract in
   `docs/api-design.md`, "/views"). Then move the Reader and lbp-components to the view.
 - [ ] `word-lines` and `lines` views (replacing `word-line-lookup.xq` and `folio-lines-xml.xq`): now the lines API,
   `/api/lines/v1` (`docs/lines-redesign.md`, migration steps 2-5). eXist can't be retired before it.
-  - [x] Step 2, the line index (`lines_index.py`, `lines_build.py`; 2026-12-04, not deployed). Built by each
-    instance with the texts sync on, starting with the next image.
+  - [x] Step 2, the line index (`lines_index.py`, `lines_build.py`; 2026-12-04). Built by each instance with the
+    texts sync on. **Deployed 2026-12-04** (image `0f69dee`, job version 9): 142 codices from scta/scta-coordinates.
   - [x] Before deploying it: raise the job's `ephemeral_disk` (was 5000 MB; now 20000 in `scta-api.nomad`, sized for
-    every codex, about 12 GB at the peak). The coordinates
-    (`SCTA_COORDINATES_DIR`, 0.5 GB, twice while a new copy is swapped in) and the line index (0.25 GB, twice
-    during a build) come on top of the texts (1.3 GB) and the search index (1 GB, twice during a build).
-  - [x] Step 3, `/api/lines/v1` and MCP `get_line_image` (2026-12-04, not deployed).
-  - [ ] Before deploying it: add `PathPrefix(`/api/lines/v1`)` to the Traefik rule in `scta-api.nomad`. The routes
-    answer 503 until the instance's first line index is built (a few minutes after the texts are loaded).
+    every codex). The coordinates (`SCTA_COORDINATES_DIR`, ~2.5 GB with 142 codices, twice while a new copy is
+    swapped in, plus the archive) and the line index (1.1 GB, twice during a build) come on top of the texts
+    (1.3 GB) and the search index (1 GB, twice during a build): about 11 GB at the peak, 13-15 GB once the remaining
+    codices are exported.
+  - [x] Step 3, `/api/lines/v1` and MCP `get_line_image` (2026-12-04). **Deployed 2026-12-04** (image `0f69dee`).
+  - [x] Before deploying it: `PathPrefix(`/api/lines/v1`)` in the Traefik rule and `lines` in the job's `SCTA_APIS`
+    (2026-12-04). The routes answer 503 until the instance's first line index is built (after the texts and the
+    coordinates are downloaded).
+  - [x] Step 4, the IIIF annotation lists (by line, by page) and Search 1.0 from the line index, under
+    `/api/iiif/v2`; the manifests there point to them, not to eXist (`docs/iiif.md`). **Deployed 2026-12-04**
+    (image `0f69dee`). scta-site's manifests still point to eXist until the `/iiif` alias is switched.
+  - [x] Checked 2026-12-04 on scta.info, both instances: the coordinates downloaded in ~2 min, the index built in
+    589 s and 614 s (142 codices, 5,343,679 lines, 4,586,994 matched, the same as a local build); every lines route,
+    the IIIF line and page lists and both searches 200 in under 0.16 s; `get_line_image` through `/mcp` returns the
+    line's text and image. In Mirador 3 (projectmirador.org/embed) the manifest
+    `https://scta.info/api/iiif/v2/ddsliv/cod-d04s02/manifest` shows the line annotations, and its Search panel
+    finds `matrimonium` and highlights the hit on the page.
   - [ ] After deploying: the skills (inspect-transcription-line, flag-transcription-errors, normalize-edition) and
     scta-transcription-review move from the sandbox's `getSurfaceLineUrl` (eXist) to `/api/lines/v1` or `get_line_image`.
   - [ ] The line URIs `scta.info/resource/<codex>/<page>/<n>` dereferenceable (needs a small design first).
