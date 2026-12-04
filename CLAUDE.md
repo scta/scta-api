@@ -39,6 +39,13 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
     `scripts/iiif_parity.py` (`SCTA_NEW_PREFIX=/api/iiif/v2` for the new paths). Annotation lists and search
     still point to eXist.
   - Planned: DTS.
+- **MCP** (`mcp.py`, not a router): an MCP server for language models at `/mcp` (Streamable HTTP, JSON-RPC 2.0;
+  stateless, JSON responses, public). Its route is added to the app and its session manager runs in the app's
+  lifespan; `SCTA_APIS` name `mcp`. Tools call the core in process, never this app's HTTP API, and return
+  readable text in pages with SCTA ids. Tools: `get_text`, `get_structure`, `search_texts`, `describe_resource`, `locate_seg`
+  (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search). User docs:
+  `docs/mcp.md` (published by scta-docs at `scta.info/docs/mcp/`; `test_user_docs_list_every_tool` keeps its tool table
+  in step with the code: a new or changed tool updates it). Design: `docs/mcp-sketch.md`.
 - **Ids go in the path** (canonical); `?resource=<id or full IRI>` is an alternative on `/resources`,
   `/incoming`, `/texts` and `/nav`, answering the same with a canonical link to the path form
   (`web.resource_id`, `web.canonical`).

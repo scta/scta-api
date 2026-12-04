@@ -9,14 +9,14 @@ different SCTA_APIS and gets its own Traefik rules.
 """
 
 import logging
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import apidocs, config, search_build, sparql, texts_sync
+from . import apidocs, config, mcp, search_build, sparql, texts_sync
 from .routers import corpus, iiif, legacy, oai, resource
 from .web import origin
 
@@ -38,9 +38,13 @@ if not _log.handlers:
     _log.setLevel(logging.INFO)
     _log.propagate = False
 
-unknown = set(config.APIS) - ROUTERS.keys()
+# Not a router: the MCP server (mcp.py), its own ASGI app, whose one route (/mcp) is added to this app's.
+OTHER_APIS = {"mcp": mcp.routes}
+
+unknown = set(config.APIS) - ROUTERS.keys() - OTHER_APIS.keys()
 if unknown:
-    raise RuntimeError(f"SCTA_APIS names unknown APIs: {', '.join(sorted(unknown))}; known: {', '.join(ROUTERS)}")
+    raise RuntimeError(f"SCTA_APIS names unknown APIs: {', '.join(sorted(unknown))}; "
+                       f"known: {', '.join([*ROUTERS, *OTHER_APIS])}")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -49,7 +53,10 @@ async def lifespan(app: FastAPI):
         texts_sync.start()
     if "corpus" in config.APIS:
         search_build.start()  # each instance builds its own search index (deployment only)
-    yield
+    async with AsyncExitStack() as stack:
+        if "mcp" in config.APIS:  # the MCP transport's task group, which handles each request
+            await stack.enter_async_context(mcp.running())
+        yield
 
 
 # No app-wide docs: each API has its own at /api/<name>/<version>/docs, and /api/docs lists them (apidocs.py).
@@ -73,6 +80,9 @@ def sparql_unavailable(request: Request, exc: sparql.Unavailable):
 
 apidocs.install(app, config.APIS)  # before the routers, so no router path can shadow a docs path
 for name in config.APIS:
+    if name in OTHER_APIS:
+        app.router.routes.extend(OTHER_APIS[name])
+        continue
     routers = ROUTERS[name]
     for r in routers if isinstance(routers, tuple) else (routers,):
         app.include_router(r)
@@ -100,4 +110,6 @@ def root(request: Request):
         apis["iiif"] = f"{o}{iiif.PREFIX}/scta/collection"
     if "oai" in config.APIS:
         apis["oai"] = f"{o}{oai.PATH}?verb=Identify"
+    if "mcp" in config.APIS:
+        apis["mcp"] = f"{o}{mcp.PATH} (MCP server for language models: add it as a connector)"
     return {"service": "scta-api", "apis": apis, "docs": f"{o}/api/docs"}
