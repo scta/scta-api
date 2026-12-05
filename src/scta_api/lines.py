@@ -119,8 +119,10 @@ def _image(s: Surface) -> dict | None:
 
 def codices(db) -> list[dict]:
     """Each codex with the build's counts: pages and lines with geometry, lines in the TEI, lines with both
-    (matched), witness items, words and words placed on a line, problems."""
-    return [{"codex": r["id"], **{k: r[k] for k in r.keys() if k != "id"}}
+    (matched), witness items, words and words placed on a line, problems; and whether it has coordinates (without,
+    the index has only its pages: their images, no lines)."""
+    return [{"codex": r["id"], **{k: r[k] for k in r.keys() if k != "id"},
+             "coordinates": bool(r["coordinates"]) if "coordinates" in r.keys() else True}
             for r in db.execute("SELECT * FROM codex ORDER BY id")]
 
 
@@ -189,7 +191,10 @@ def _line_dict(s: Surface, row, texts: list | None, pad: int) -> dict:
 
 def _neighbour_surface(db, s: Surface, step: int) -> str | None:
     op, order = (">", "ASC") if step > 0 else ("<", "DESC")
-    row = db.execute(f"SELECT id FROM surface WHERE codex = ? AND key {op} ? AND lines > 0 ORDER BY key {order} LIMIT 1",
+    # the next page with lines or an image: every surface of the graph has its canvas and image; a page known only
+    # from a pb or a page file the graph lacks may have neither
+    row = db.execute(f"SELECT id FROM surface WHERE codex = ? AND key {op} ? AND (lines > 0 OR image IS NOT NULL) "
+                     f"ORDER BY key {order} LIMIT 1",
                      (s.codex, s.key)).fetchone()
     return row["id"] if row else None
 

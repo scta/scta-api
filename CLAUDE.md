@@ -88,8 +88,8 @@ Local search: build an index from the local clones (about 45 minutes for everyth
 point the app at it: `.venv/bin/python scripts/build_search_index.py /tmp/search.sqlite plaoulcommentary`, then
 `SCTA_SEARCH_INDEX=/tmp/search.sqlite`.
 
-Local line index (reads `~/Projects/scta/scta-coordinates`, about 10 minutes for the 142 codices; `--codex` for a
-few): `.venv/bin/python -m scta_api.lines_index .scratch/lines.sqlite`, which the app then uses by default (no
+Local line index (reads `~/Projects/scta/scta-coordinates`, about 10 minutes for the 143 codices with coordinates,
+plus the graph's other codices, pages only, about 2 minutes; `--codex` for a few): `.venv/bin/python -m scta_api.lines_index .scratch/lines.sqlite`, which the app then uses by default (no
 `SCTA_LINES_INDEX` needed); compare with eXist's old line data: `.venv/bin/python scripts/check_lines.py .scratch/lines.sqlite`. The mismatch report is the `problem` table
 (`sqlite3 .scratch/lines.sqlite "select * from problem"`; the kinds explained in `lines_index.KINDS`).
 

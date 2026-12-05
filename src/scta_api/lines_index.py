@@ -20,6 +20,9 @@ Design and decisions: docs/lines-redesign.md (D1-D7). In short, a line is (surfa
   - for each paragraph, its words by the word rule, counted on the corpus API's `plain` text (as `/texts` returns
     it, so `<pid>/<witness>@<start>-<end>` means the same everywhere), each tagged with the line(s) it is on. A
     word broken across lines (`lb break="no"`) is on both. Stored as segments: runs of words on one line.
+- **every codex in the graph**: a codex with no folder in the coordinate repos gets its pages all the same (canvas and
+  image, no lines; its witnesses are not walked), and a codex with one gets every surface the graph knows, not only
+  those with a page file, so a viewer can show any page's image and step through all of them.
 - **matching by number, never by position**, and bad data is reported, not repaired (table `problem`): the report is
   the to-do list of data to fix, in the TEI or in the coordinate repo.
 
@@ -81,7 +84,8 @@ CREATE TABLE problem (codex TEXT NOT NULL, surface TEXT, kind TEXT NOT NULL, det
 CREATE VIRTUAL TABLE line_fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
 CREATE TABLE codex (id TEXT PRIMARY KEY, pages INTEGER, lines INTEGER, tei_lines INTEGER, matched INTEGER,
                     witnesses INTEGER, words INTEGER, placed INTEGER, problems INTEGER,  -- the build's counts
-                    title TEXT);                                                       -- its dc:title in the graph
+                    title TEXT,                                                        -- its dc:title in the graph
+                    coordinates INTEGER);  -- 1: from a coordinate repo; 0: the graph's pages only, no lines yet
 CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
 """
 INDEXES = """
@@ -201,8 +205,13 @@ class CodexInfo:
     title: str | None = None   # the codex's dc:title, e.g. "Paris, Bibl. Mazarine, ms. 915": a label for people
 
 
-def codex_info(codex: str) -> CodexInfo:
-    """The codex's surfaces and the item manifestations on them, from the graph."""
+def graph_codices() -> list[str]:
+    """Every codex in the graph (everything with a surface), as short ids."""
+    return sorted(sparql.short_id(r["c"]) for r in sparql.select(f"SELECT DISTINCT ?c WHERE {{ ?c <{P}hasSurface> ?s }}"))
+
+
+def codex_surfaces(codex: str) -> CodexInfo:
+    """The codex's title, surfaces (with their order) and canvases, from the graph; no witnesses."""
     c = sparql.iri(codex)
     info = CodexInfo()
     titles = sparql.select(f"SELECT ?title WHERE {{ {c} <http://purl.org/dc/elements/1.1/title> ?title }} LIMIT 1")
@@ -228,6 +237,13 @@ SELECT ?s ?o ?canvas ?cw ?ch ?svc ?iw ?ih WHERE {{
         info.surfaces[page] = int(row["o"]) if row.get("o", "").isdigit() else None
         num = lambda k: int(float(row[k])) if row.get(k) else None  # noqa: E731
         info.canvases[page] = Canvas(row.get("canvas"), num("cw"), num("ch"), row.get("svc"), num("iw"), num("ih"))
+    return info
+
+
+def codex_info(codex: str) -> CodexInfo:
+    """The codex's surfaces and the item manifestations on them, from the graph."""
+    c = sparql.iri(codex)
+    info = codex_surfaces(codex)
     if not info.surfaces:
         return info
     for row in sparql.select(f"""
@@ -467,19 +483,22 @@ def _ranges(ns) -> str:
     return ",".join(out)
 
 
-def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInfo | None = None) -> dict:
-    info = info if info is not None else codex_info(codex)
+def build_codex(db: sqlite3.Connection, codex: str, folder: Path | None, info: CodexInfo | None = None) -> dict:
+    """One codex. Without a folder (no coordinates yet), only its pages from the graph: no lines, no witnesses."""
+    if info is None:
+        info = codex_info(codex) if folder is not None else codex_surfaces(codex)
     problems = []
 
     def problem(surface, kind, detail="", source=None):
         problems.append((codex, f"{codex}/{surface}" if surface else None, kind, detail, source))
 
-    # geometry
+    # geometry: every surface of the graph and every page file, in the codex's order (so surface keys follow it);
+    # a surface with no page file has no lines (no coordinates yet), but its canvas and image all the same
     pages = {}
-    order = lambda f: (info.surfaces.get(f.stem) is None, info.surfaces.get(f.stem) or 0, f.stem)  # noqa: E731
-    for f in sorted(folder.glob("*.xml"), key=order):  # in the codex's order, so surface keys follow it
-        page = f.stem
-        width, height, lines = read_page(f)
+    files = {f.stem: f for f in folder.glob("*.xml")} if folder is not None else {}
+    order = lambda p: (info.surfaces.get(p) is None, info.surfaces.get(p) or 0, p)  # noqa: E731
+    for page in sorted(set(info.surfaces) | set(files), key=order):
+        width, height, lines = read_page(files[page]) if page in files else (None, None, [])
         cv = info.canvases.get(page) or Canvas()
         cur = db.execute("INSERT INTO surface (id, codex, page, ord, width, height, lines, canvas, canvas_w, canvas_h, "
                          "image, image_w, image_h) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -493,7 +512,7 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
             problem(page, "line-without-outline", f"lines {_ranges(set(no_box))}")
         if info.surfaces and page not in info.surfaces:
             problem(page, "page-not-a-surface")
-    if not info.surfaces:
+    if not info.surfaces and folder is not None:
         problem(None, "codex-not-in-graph")
 
     def surface_key(page):
@@ -590,9 +609,9 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path, info: CodexInf
     result = {"codex": codex, "pages": sum(1 for k, c in pages.values() if c), "lines": sum(c for _, c in pages.values()),
               "tei_lines": sum(len(v) for v in tei_lines.values()), "matched": matched,
               "witnesses": len(info.witnesses), "words": words_total, "placed": placed_total, "problems": dict(kinds)}
-    db.execute("INSERT INTO codex VALUES (?,?,?,?,?,?,?,?,?,?)",
+    db.execute("INSERT INTO codex VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                (codex, result["pages"], result["lines"], result["tei_lines"], matched, len(info.witnesses),
-                words_total, placed_total, len(problems), info.title))
+                words_total, placed_total, len(problems), info.title, int(folder is not None)))
     return result
 
 
@@ -601,9 +620,12 @@ def build(out: Path, only: list[str] | None = None) -> dict:
     out.unlink(missing_ok=True)
     db = sqlite3.connect(out)
     db.executescript(SCHEMA)
-    summary = {"codices": 0, "lines": 0, "matched": 0, "failed": {}}
+    summary = {"codices": 0, "without_coordinates": 0, "lines": 0, "matched": 0, "failed": {}}
     try:
-        for codex, folder in codex_dirs().items():
+        dirs = codex_dirs()
+        # the codices with coordinates, then the graph's others (pages only)
+        todo = list(dirs.items()) + [(c, None) for c in graph_codices() if c not in dirs]
+        for codex, folder in todo:
             if only and codex not in only:
                 continue
             try:
@@ -617,6 +639,7 @@ def build(out: Path, only: list[str] | None = None) -> dict:
             db.commit()
             print(json.dumps(result, ensure_ascii=False), flush=True)
             summary["codices"] += 1
+            summary["without_coordinates"] += folder is None
             summary["lines"] += result["lines"]
             summary["matched"] += result["matched"]
         db.executescript(INDEXES)

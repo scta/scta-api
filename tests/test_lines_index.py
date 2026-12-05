@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from scta_api import config, lines_build, lines_index, resolve
-from scta_api.lines_index import CodexInfo, Witness
+from scta_api.lines_index import Canvas, CodexInfo, Witness
 
 PAGE = """<?xml version="1.0" encoding="UTF-8"?>
 <PcGts xmlns="http://schema.primaresearch.org/PAGE/gts/pagecontent/2013-07-15">
@@ -45,6 +45,12 @@ TEI = """<?xml version="1.0" encoding="UTF-8"?>
     </body>
   </text>
 </TEI>"""
+
+
+@pytest.fixture(autouse=True)
+def no_graph_codices(monkeypatch):
+    """The build also indexes the graph's codices without coordinates: none here, unless a test says so."""
+    monkeypatch.setattr(lines_index, "graph_codices", lambda: [])
 
 
 @pytest.fixture
@@ -179,6 +185,36 @@ def test_a_missing_document_is_reported(tmp_path, monkeypatch):
     db = sqlite3.connect(tmp_path / "l.sqlite")
     kinds = {k for (k,) in db.execute("SELECT kind FROM problem")}
     assert kinds == {"no-document", "page-without-text"}
+
+
+def test_every_surface_of_the_graph_and_the_codices_without_coordinates(tmp_path, monkeypatch):
+    coords = tmp_path / "coords" / "scta-coordinates" / "cod-x"
+    coords.mkdir(parents=True)
+    (coords / "2r.xml").write_text(page(2, "2r"))
+    monkeypatch.setattr(config, "TEXTS_DIR", tmp_path / "texts")
+    monkeypatch.setattr(config, "COORDINATES_DIR", tmp_path / "coords")
+    monkeypatch.setattr(config, "COORDINATES_REPOS", ["scta/scta-coordinates"])
+    monkeypatch.setattr(resolve, "_folders", {})
+    img = lambda p: Canvas(f"https://c/{p}", 500, 1000, f"https://img/{p}", 1000, 2000)  # noqa: E731
+    x = CodexInfo({"1r": 1, "2r": 2, "2v": 3}, {p: img(p) for p in ("1r", "2r", "2v")}, title="X")
+    y = CodexInfo({"10": 2, "9": 1}, {p: img(p) for p in ("9", "10")}, title="Y, a printed edition")
+
+    def info_of(codex):
+        assert codex == "cod-x", "a codex without coordinates has no witnesses to walk"
+        return x
+    monkeypatch.setattr(lines_index, "codex_info", info_of)
+    monkeypatch.setattr(lines_index, "codex_surfaces", lambda codex: {"cod-y": y}[codex])
+    monkeypatch.setattr(lines_index, "graph_codices", lambda: ["cod-x", "cod-y"])
+    summary = lines_index.build(tmp_path / "l.sqlite")
+    db = sqlite3.connect(tmp_path / "l.sqlite")
+    # in the codex's order, with or without a page file; the pages without one have no lines but their image
+    rows = db.execute("SELECT id, lines, image FROM surface ORDER BY key").fetchall()
+    assert rows == [("cod-x/1r", 0, "https://img/1r"), ("cod-x/2r", 2, "https://img/2r"), ("cod-x/2v", 0, "https://img/2v"),
+                    ("cod-y/9", 0, "https://img/9"), ("cod-y/10", 0, "https://img/10")]
+    assert db.execute("SELECT id, coordinates, title FROM codex ORDER BY id").fetchall() == \
+        [("cod-x", 1, "X"), ("cod-y", 0, "Y, a printed edition")]
+    assert summary["codices"] == 2 and summary["without_coordinates"] == 1
+    assert db.execute("SELECT count(*) FROM problem WHERE codex = 'cod-y'").fetchone() == (0,)
 
 
 # --- the nightly build ----------------------------------------------------------------------------------------

@@ -32,6 +32,11 @@ def client(tmp_path, monkeypatch):
                               "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml", "it1", 1,
                               expression="work1")], title="Codex X, ms. 1")
     monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
+    # and a codex the graph has but the coordinate repos don't: its pages, no lines
+    y = CodexInfo({"9": 1, "10": 2}, {p: Canvas(f"https://c/y{p}", 500, 1000, f"https://images.example/cod-y/{p}.jpg",
+                                               1000, 2000) for p in ("9", "10")}, title="Y")
+    monkeypatch.setattr(lines_index, "codex_surfaces", lambda codex: y)
+    monkeypatch.setattr(lines_index, "graph_codices", lambda: ["cod-x", "cod-y"])
     out = tmp_path / "lines.sqlite"
     lines_index.build(out)
     monkeypatch.setattr(config, "LINES_INDEX", str(out))
@@ -48,6 +53,15 @@ def test_codices_and_codex(client):
     assert [s["id"] for s in c["surfaces"]] == ["cod-x/1r", "cod-x/1v", "cod-x/2r"]
     assert c["problems"]["lb-duplicate"] == 1
     assert client.get(f"{B}/codices/cod-nope").status_code == 404
+
+
+def test_a_codex_without_coordinates_has_its_pages_without_lines(client):
+    cs = {c["codex"]: c for c in client.get(f"{B}/codices").json()["codices"]}
+    assert cs["cod-x"]["coordinates"] is True and cs["cod-y"]["coordinates"] is False and cs["cod-y"]["title"] == "Y"
+    s = client.get(f"{B}/surfaces/cod-y/9").json()
+    assert s["lines"] == [] and s["image"]["service"] == "https://images.example/cod-y/9.jpg"
+    assert (s["previous"], s["next"]) == (None, "cod-y/10")
+    assert client.get(f"{B}/surfaces/cod-y/11").status_code == 404
 
 
 def test_report_explains_each_kind(client):

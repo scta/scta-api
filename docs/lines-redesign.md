@@ -349,6 +349,14 @@ it); the line URIs are not yet dereferenceable through `/resource/{id}`.
   night; and its sync reads a *list* of coordinate repos, so splitting later into a few repos (by collection,
   not one per codex) is a configuration change, not a redesign.
 
+- **2026-12-05, every codex in the graph is in the line index.** The 55 codices of the graph with no folder in
+  the coordinate repos (printed editions among them) get their pages from the graph: canvas and image, no lines,
+  their witnesses not walked (`codex.coordinates` = 0, `coordinates: false` in `/codices`). A codex with
+  coordinates also gets the surfaces its page files don't cover (covers, flyleaves). `previous`/`next` of a surface
+  step through every page with lines or an image. Why: a viewer (lbp-components' ImageSurface) can then show any
+  page of any codex from this one API, so the old eXist/SPARQL page viewer (Surface2) can go. Cost: one SPARQL
+  query per extra codex, about 2 s each.
+
 - **2026-12-04, the handoff and the clean format** (migration step 1).
   - *When:* a codex's cleaned pages are exported to the clean repo when its text goes into scta-texts
     (text-segmentation's `splitItems.py`). From then on the TEI is the source of truth for the text and the
