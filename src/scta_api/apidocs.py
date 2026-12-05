@@ -28,7 +28,8 @@ APIS = {
         "prefix": corpus.PREFIX, "version": "v1", "title": "SCTA corpus API",
         "routers": (corpus.router,),
         "summary": "The texts: any SCTA resource's text as paragraphs (JSON, CSV, plain text, TEI), the structure "
-                   "of works, and prepared conversions of the TEI.",
+                   "of works, full-text search of the whole corpus, and prepared conversions of the TEI.",
+        "prose": "/docs/corpus-api/",
     },
     "resource": {
         "prefix": resource.PREFIX, "version": "v1", "title": "SCTA resource API",
@@ -42,12 +43,14 @@ APIS = {
         "routers": (lines.router,),
         "summary": "The codices by page and line: each line's box on the page image, its text, the words on it, "
                    "where a paragraph or a range of its words is on the pages, and line search.",
+        "prose": "/docs/lines-api/",
     },
     "iiif": {
         "prefix": iiif.PREFIX, "version": "v2", "title": "SCTA IIIF Presentation 2",
         "routers": (iiif.router,),
-        "summary": "IIIF Presentation 2 collections, manifests, ranges and annotation lists. The same routes at "
-                   "/iiif/... are kept for the URLs scta-site served.",
+        "summary": "IIIF Presentation 2 collections, manifests and ranges, with annotation lists of every line and "
+                   "IIIF search within a codex. The same routes at /iiif/... are kept for the URLs scta-site served.",
+        "prose": "/docs/iiif/",
     },
 }
 
@@ -56,6 +59,7 @@ OTHERS = [
     ("SCTA interpretation API", "/api/interpretation/v1/docs",
      "Generated summaries, claims and concepts for SCTA texts (a separate service)."),
     ("OAI-PMH", "/docs/oai/", "The SCTA's records for library aggregators such as WorldCat, at /oai."),
+    ("MCP server", "/docs/mcp/", "Tools for AI assistants (Claude and others) to read, search and cite the texts, at /mcp."),
 ]
 
 

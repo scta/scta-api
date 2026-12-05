@@ -236,7 +236,7 @@ def views(request: Request):
     b = base(request)
     return {"views": [{"name": k, **v, "url": f"{b}/views/{k}/{{id}}", "example": f"{b}/views/{k}/lectio1"}
                       for k, v in VIEWS.items()],
-            "planned": ["word-lines (word positions in the lines of a page)", "lines (a page's text, line by line)"]}
+            "see also": f"{origin(request)}/api/lines/v1 (the texts line by line on the page images)"}
 
 
 @router.get("/views/tree/{the_id:path}")
