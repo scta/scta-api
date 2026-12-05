@@ -184,6 +184,6 @@ GET /api/resource/v1/incoming/peter-plaoul?property=role:AUT&type=sctar:expressi
 ## Open
 
 - An author's top-level works (not every part) still needs a filter on `/incoming` or its own endpoint.
-- Caching: descriptions change only with the nightly build; an ETag/cache keyed on the build is planned
-  (REDESIGN.md, Idea 2).
+- Caching: descriptions change only with the nightly build. The SPARQL results are already cached per build
+  (`cache.py`); ETags keyed on the build are planned, once the build marks its end in the graph.
 - Other URI spaces under `http://scta.info/` (e.g. `/property/…`) are not served yet.

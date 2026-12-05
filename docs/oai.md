@@ -47,6 +47,6 @@ The old code answered everything with a 200 and built XML by string concatenatio
   re-harvest of the records whose datestamp moves. **Decided 2026-11-27: keep the fixed datestamps for now.**
 - **`scta:sententia`** is listed but empty: the graph has no `hasExpression` on `sententia`. Kept because
   the old ListSets advertised it.
-- **Caching.** SPARQL results are cached for the life of the process (as for `/nav`), so records added by
-  a nightly build appear after a restart. A time-limited cache is a general to-do for the app.
-- **Not yet run through an OAI-PMH validator** (REDESIGN.md asks for one before switching the Traefik rule).
+- **Caching.** SPARQL results are cached per build (`cache.py`): the cache starts over daily at 05:00 New York
+  time, after the nightly build, so records added by a build appear the next morning.
+- **Not yet run through an OAI-PMH validator**, which is required before `scta.info/oai` is switched to this app.

@@ -1,7 +1,7 @@
 # scta-api
 
 Several SCTA APIs in one app, each a router over a shared core. It replaces scta-app (eXist) and
-parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where this fits in the ecosystem.
+parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUDE.md` for where this fits in the ecosystem.
 (Started as scta-text-service; renamed 2026-11-27 when OAI-PMH and the resource API were added to its scope.)
 
 - **core**: `sparql.py` (SPARQL client; `sparql.iri(id)` is the only way an id goes into a query), `texts_sync.py` (deployment only, `SCTA_TEXTS_SYNC=github`: downloads the scta-texts repos from
