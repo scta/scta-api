@@ -27,7 +27,7 @@ from datetime import datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import config, texts_sync
+from . import config, search_index, texts_sync
 
 log = logging.getLogger("scta_api.search_build")
 
@@ -65,6 +65,9 @@ def _read_index(path: Path):
         db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         try:
             built = db.execute("SELECT value FROM meta WHERE name = 'built'").fetchone()
+            fmt = db.execute("SELECT value FROM meta WHERE name = 'format'").fetchone()
+            if (fmt[0] if fmt else "1") != str(search_index.FORMAT):
+                return None  # built by code with another format: rebuild, don't serve it
             paragraphs = db.execute("SELECT count(*) FROM para").fetchone()[0]
             works = db.execute("SELECT count(*) FROM term WHERE kind = 'work'").fetchone()[0]
         finally:

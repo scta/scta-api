@@ -28,7 +28,7 @@ from datetime import datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import config, search_build, texts_sync
+from . import config, lines_index, search_build, texts_sync
 
 log = logging.getLogger("scta_api.lines_build")
 
@@ -69,6 +69,9 @@ def read_index(path: Path):
         db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         try:
             built = db.execute("SELECT value FROM meta WHERE name = 'built'").fetchone()
+            fmt = db.execute("SELECT value FROM meta WHERE name = 'format'").fetchone()
+            if (fmt[0] if fmt else "1") != str(lines_index.FORMAT):
+                return None  # built by code with another format: rebuild, don't serve it
             codices, lines, matched, problems = db.execute(
                 "SELECT count(*), coalesce(sum(lines), 0), coalesce(sum(matched), 0), coalesce(sum(problems), 0) "
                 "FROM codex").fetchone()

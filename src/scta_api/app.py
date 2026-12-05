@@ -101,6 +101,23 @@ def health():
             "lines": {"index": config.LINES_INDEX, **lines_build.STATUS.as_dict()}}
 
 
+@app.get("/ready")
+def ready():
+    """200 once this instance can answer every route it serves; 503 (with what is missing) before that.
+
+    /health stays 200 while the app is up (Nomad restarts the task if it isn't); /ready is the second check, which
+    keeps Traefik from routing here and holds a rolling deploy until it passes. Only a start without data is ever
+    not ready: the daily syncs and rebuilds keep serving the old texts and indexes until the new ones swap in."""
+    missing = []
+    if texts_sync.STATUS.state not in ("disabled", "ready"):
+        missing.append("texts")
+    for name, status in (("search", search_build.STATUS), ("lines", lines_build.STATUS)):
+        if status.state not in ("off", "ready"):
+            missing.append(name)
+    body = {"ready": not missing, **({"waiting for": missing} if missing else {})}
+    return JSONResponse(body, status_code=503 if missing else 200)
+
+
 @app.get("/")
 def root(request: Request):
     o = origin(request)

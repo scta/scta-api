@@ -29,6 +29,12 @@ DC = "http://purl.org/dc/elements/1.1/"
 DCT = "http://purl.org/dc/terms/"
 AUT = "http://www.loc.gov/loc.terms/relators/AUT"
 
+# The index's format. Raise it whenever a change to the schema or to what is stored would make an index built by
+# older code wrong for this code: an instance that inherits an index of another format (deployments carry the
+# allocation's data over, see scta-nomad/jobs/scta-api.nomad) rebuilds it instead of serving it. Indexes written
+# before formats were recorded count as 1.
+FORMAT = 1
+
 SCHEMA = """
 CREATE TABLE term (key INTEGER PRIMARY KEY, kind TEXT NOT NULL, id TEXT NOT NULL, title TEXT, level INTEGER,
                    work INTEGER, UNIQUE (kind, id));  -- work: the work a question is in (for display)
@@ -260,6 +266,7 @@ class Builder:
         self.db.execute("INSERT INTO fts (fts) VALUES ('optimize')")
         self.db.execute("INSERT INTO qfts (qfts) VALUES ('optimize')")
         self.db.execute("INSERT INTO meta VALUES ('built', datetime('now'))")
+        self.db.execute("INSERT INTO meta VALUES ('format', ?)", (str(FORMAT),))
         self.db.commit()
         self.db.execute("VACUUM")
         self.db.close()

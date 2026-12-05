@@ -56,6 +56,12 @@ PAGE_NS = re.compile(r"^\{http://schema\.primaresearch\.org/PAGE/gts/pagecontent
 # first 23 codices holds an lb); their milestones don't count either.
 DIPL_DROP = {"note", "reg", "corr", "abbr", "rdg", "head"}
 
+# The index's format. Raise it whenever a change to the schema or to what is stored would make an index built by
+# older code wrong for this code: an instance that inherits an index of another format (deployments carry the
+# allocation's data over, see scta-nomad/jobs/scta-api.nomad) rebuilds it instead of serving it. Indexes written
+# before formats were recorded count as 1.
+FORMAT = 1
+
 SCHEMA = """
 -- width/height: the PAGE image size, which the line boxes are measured in. The canvas (its size, for boxes in
 -- canvas coordinates) and the image (its IIIF Image service and size, for crops) are the graph's, at build time.
@@ -644,7 +650,7 @@ def build(out: Path, only: list[str] | None = None) -> dict:
             summary["matched"] += result["matched"]
         db.executescript(INDEXES)
         built = time.strftime("%Y-%m-%d %H:%M:%S")
-        db.executemany("INSERT INTO meta VALUES (?, ?)", [("built", built), ("kinds", json.dumps(KINDS))])
+        db.executemany("INSERT INTO meta VALUES (?, ?)", [("built", built), ("kinds", json.dumps(KINDS)), ("format", str(FORMAT))])
         db.commit()
     finally:
         db.close()
