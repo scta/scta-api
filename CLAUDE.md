@@ -69,6 +69,11 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
 - **Triplestore down → 503** (`sparql.Unavailable`, handled in `app.py`): unreachable, timed out, 5xx, or 404
   (what Fuseki answers while the nightly build swaps its dataset). 503 with `Retry-After: 120`; never cached.
   A 400 (malformed query) is a bug here and stays a 500.
+- **`/health` and `/ready`**: `/health` is liveness (200 while the process is up; Nomad restarts the task if it
+  fails). `/ready` is 503 until the texts and both indexes are there; Nomad routes and rolls deploys on it, and a
+  deploy's new allocation inherits the old one's data, so it is ready at once (`../scta-nomad/jobs/scta-api.nomad`).
+  **When a change makes an existing search or line index wrong for the new code, raise `FORMAT`** in
+  `search_index.py` / `lines_index.py`: an inherited index of another format is then rebuilt, not served.
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
   origin (`X-Forwarded-Proto/Host`, or `SCTA_PUBLIC_ORIGIN`).
 
