@@ -4,10 +4,11 @@ What remains before (and after) scta-api goes live. Written 2026-11-28; tick ite
 The catalogue's own steps are in `../scta-catalogue/DEPLOYMENT.md`; the two meet at `/resource/{id}`, which
 scta-api answers and, for browsers, proxies to the catalogue. Decisions and reasons: `../REDESIGN.md`.
 
-## Where things stand (2026-12-04)
+## Where things stand (2026-12-05)
 
-Local git, no remote; 162 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
-image `0f69dee` since 2026-12-04 13:12, job version 9: the lines API `/api/lines/v1`, the IIIF annotation lists and
+Local git, no remote; 170 tests pass; live on scta.info at the new `/api/*` paths since 2026-11-28 (Nomad `scta-api`,
+image `1da969c` since 2026-12-05 08:46, job version 11: the line index has every codex of the graph, pages without
+line coordinates as images alone; image `0f69dee` from 2026-12-04 13:12, job version 9: the lines API `/api/lines/v1`, the IIIF annotation lists and
 Search 1.0 from the line index, MCP `get_line_image`; `/mcp` since 2026-12-03; image `067e05a` from 2026-11-29 22:24: the corpus search `/api/corpus/v1/search`, each instance building its own
 index, and the word rule in `/texts`; per-API docs and 503 when the triplestore is unavailable since `16ced9c`;
 texts kept across restarts since `df55d95`; gzip since `d0f0220`).
@@ -20,7 +21,7 @@ texts kept across restarts since `df55d95`; gzip since `d0f0220`).
 | Resource | `/api/resource/v1/resources`, `/incoming`; `/resource/{id}` | Four RDF formats; linked resources carry title, order, author; `?view=concise`; content negotiation, no redirect; HTML proxied to the catalogue. Contract: `docs/resource-api.md` |
 | Corpus search | `/api/corpus/v1/search` | Canonical paragraphs (794,287 on 2026-11-29) or question titles (`target=questions`); filters, facets, word ranges. Each instance builds its own index (~1 GB, about 9 minutes) at startup and daily after 05:15. Design: `docs/search.md` |
 | IIIF Presentation 2 | `/api/iiif/v2/...`, `/iiif/...` alias | Identical to scta.info on 18 sample and 47 random routes, three bugs fixed |
-| Lines | `/api/lines/v1` | Codices by page and line from the line index (142 codices on 2026-12-04): surfaces, lines, line images, zones of a paragraph or word range, line search, the mismatch report. Each instance builds its own index nightly. Design: `docs/lines-redesign.md` |
+| Lines | `/api/lines/v1` | Codices by page and line from the line index (all 198 codices of the graph on 2026-12-05, 143 with line coordinates; the others' pages as images only): surfaces, lines, line images, zones of a paragraph or word range, line search, the mismatch report. Each instance builds its own index nightly. Design: `docs/lines-redesign.md` |
 | IIIF lists and search | `/api/iiif/v2/codex/{codex}/list/{lines,page}/{page}`, `.../search` | From the line index; Search API 1.0. Only under `/api/iiif/v2` (`docs/iiif.md`) |
 
 ## 1. Before going live
@@ -175,6 +176,12 @@ production (`scripts/parity.py`, `scripts/oai_parity.py`, `scripts/iiif_parity.p
     line's text and image. In Mirador 3 (projectmirador.org/embed) the manifest
     `https://scta.info/api/iiif/v2/ddsliv/cod-d04s02/manifest` shows the line annotations, and its Search panel
     finds `matrimonium` and highlights the hit on the page.
+  - [x] Every codex of the graph in the line index (image `1da969c`, job version 11, **deployed 2026-12-05**): the 55
+    codices without coordinates get their pages (canvas, image, no lines), and codices with coordinates the pages
+    their page files don't cover. Checked on scta.info: both instances served the new index 16 minutes after the
+    deploy (texts, coordinates and the build); `/codices` lists 198 (143 with `coordinates: true`);
+    `/surfaces/Badius1518/f0` gives its image and `next`; `sorb/2r` still has its 86 lines. lbp-components'
+    Codex shows those pages with ImageSurface (Surface2, eXist and SPARQL, deleted).
   - [ ] After deploying: the skills (inspect-transcription-line, flag-transcription-errors, normalize-edition) and
     scta-transcription-review move from the sandbox's `getSurfaceLineUrl` (eXist) to `/api/lines/v1` or `get_line_image`.
   - [ ] The line URIs `scta.info/resource/<codex>/<page>/<n>` dereferenceable (needs a small design first).
