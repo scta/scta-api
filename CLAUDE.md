@@ -72,7 +72,7 @@ parts of scta-site. See `../REDESIGN.md` for why, and `../CLAUDE.md` for where t
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
   origin (`X-Forwarded-Proto/Host`, or `SCTA_PUBLIC_ORIGIN`).
 
-Going live: `DEPLOYMENT.md` (checklist; the overall order for scta-api and scta-catalogue).
+Going live: `../scta-nomad/deploy/scta-api.md` (checklist; the overall order for scta-api and scta-catalogue; kept out of this public repo).
 
 ## Data
 
@@ -112,7 +112,7 @@ docker buildx build --platform linux/amd64 --load -t scta-api:dev .
 docker run --rm -p 8011:8000 scta-api:dev        # /health shows the texts loading, then ready (~1 min)
 ```
 
-Pushing: `DEPLOYMENT.md`.
+Pushing: `../scta-nomad/deploy/scta-api.md`.
 
 ## Checking the corpus API's /texts
 

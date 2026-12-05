@@ -4,7 +4,7 @@
 # - everything else comes from SPARQL at request time.
 # So a new image is needed only when the code changes, never for a data update.
 #
-# The cluster is x86_64; on an Apple Silicon Mac build with --platform linux/amd64 (see DEPLOYMENT.md).
+# The cluster is x86_64; on an Apple Silicon Mac build with --platform linux/amd64.
 FROM python:3.13-slim
 
 # Run as an ordinary user, not root: the app only needs to write its texts folder.
