@@ -10,7 +10,7 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   graph's `hasDocument`), `extract.py` (the TEI → text element rules), `nav.py` (the hasPart tree),
   `text.py` (text units under a profile), `oai.py` (OAI-PMH), `resource.py` (resource descriptions), `iiif.py` (IIIF Presentation 2),
   `web.py` (link origin), `search_index.py` (builds the search index: SQLite, FTS5 over the canonical paragraphs'
-  words, their metadata from the graph, question titles), `search_build.py` (each deployed instance builds its own
+  words, their metadata from the graph, question titles, incipits), `search_build.py` (each deployed instance builds its own
   index, in a child process, at startup if there is none and daily after 05:15; state in `/health`), `search.py`
   (queries the index: filters, facets, word ranges). Design, decisions and measurements: `docs/search.md`.
   `lines_index.py` (builds the line index: PAGE geometry from the coordinate repos joined with each witness's TEI by
@@ -22,7 +22,7 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
     and `/texts`; `/views/{view}/{id}` gives prepared conversions of the TEI (`tree`, in `tree.py`: eXist's
     tei-to-json shape; the planned `word-lines` and `lines` go to a separate `/api/lines/v1` instead: `docs/lines-redesign.md`); `/search` searches the canonical paragraphs (or, with
-    `target=questions`, the question titles) with filters (within, workGroup, author, expressionType) and facets;
+    `target=questions`, the question titles; with `target=incipits`, the incipits and the titles above them) with filters (within, workGroup, author, expressionType) and facets;
     each hit is a word range `<pid>@<start>-<end>` by the word rule. `/texts/<pid>@<start>-<end>` reads a word range back
     (a segment id: paragraphs only; a range past the end is shortened and says so). Design and decisions: `docs/api-design.md`,
     `docs/search.md`.

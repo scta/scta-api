@@ -63,12 +63,17 @@ Full-text search of the canonical text of every paragraph in the archive.
 curl 'https://scta.info/api/corpus/v1/search?q="potentia absoluta"&author=peter-plaoul&facets=work'
 ```
 
-- **`q`**: words (all must occur), `"a phrase"`, `prefix*`, `OR`, `NOT`, `NEAR(a b, 5)`. Spelling is
-  normalized, so `vel` finds `uel` and `caelum` finds `celum`.
+- **`q`**: words (all must occur), `"a phrase"`, `prefix*`, `"a phrase prefix"*`, `OR`, `NOT`, `NEAR(a b, 5)`,
+  and `^` before a word or phrase that must come first. Spelling is normalized, so `vel` finds `uel` and `caelum`
+  finds `celum`.
 - **Filters** (each repeatable): `author` (`peter-plaoul`), `workGroup` (`sententiae`), `within` (a work, any part
   of one, or a paragraph), `expressionType` (`liber1-distinctio17`).
 - **`target=questions`** searches the titles of questions and articles instead of the text, to find where a
   topic is treated.
+- **`target=incipits`** searches the incipits (the opening words of a division, so far the laws of the law
+  collections), to identify a cited law. **`title`** takes words that must occur in a question title above the
+  incipit, the title the citation names: `q=^"huius edicti"&title=de pactis&within=bgy6gt`. Either may be empty.
+  Each result is the division, with its incipit, its `longTitle` (the citation) and the titles above it.
 - **`facets`**: counts by `author`, `work`, `workGroup`, `question`, `expressionType`, or `within` (the parts one
   level below a single `within`).
 - `sort` (`relevance` or `text`, the order of the texts), `limit`, `offset`, `context` (words shown around each hit).

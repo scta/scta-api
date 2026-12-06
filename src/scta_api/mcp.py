@@ -224,14 +224,21 @@ def _merged(hits: list[dict]) -> list[dict]:
 def search_texts(
     query: Annotated[str, Field(description=(
         'Latin words to find. All words must occur in the paragraph; "a phrase" in double quotes; prefix* for '
-        "word beginnings; OR and NOT; NEAR(a b, 5) for words within 5 of each other. Spelling is normalized "
-        "(v = u, j = i, ae = e, diacritics ignored), so classical or medieval spelling both work."))],
+        "word beginnings; OR and NOT; NEAR(a b, 5) for words within 5 of each other; ^ before a word or "
+        '"phrase" that must come first (e.g. ^"omnis anima" for an incipit). Spelling is normalized '
+        "(v = u, j = i, ae = e, diacritics ignored), so classical or medieval spelling both work. May be empty "
+        "with search_in='incipits' and a title."))] = "",
     author: Annotated[str | None, Field(description="Only texts by this author, by SCTA id (e.g. 'peter-plaoul').")] = None,
     within: Annotated[str | None, Field(description="Only inside this work or part of a work, by SCTA id "
                                                     "(e.g. 'plaoulcommentary' or 'lectio1').")] = None,
-    search_in: Annotated[Literal["paragraphs", "question_titles"], Field(
+    search_in: Annotated[Literal["paragraphs", "question_titles", "incipits"], Field(
         description="'paragraphs': the texts themselves (default). 'question_titles': the titles of questions "
-                    "and articles, to find where a topic is treated.")] = "paragraphs",
+                    "and articles, to find where a topic is treated. 'incipits': the opening words of divisions "
+                    "that have one (so far the laws of the Liber Extra, Decretum, Digest and Codex), to identify "
+                    "a cited law, e.g. query '^\"huius edicti\"', title 'de pactis', within 'bgy6gt'.")] = "paragraphs",
+    title: Annotated[str | None, Field(description="With search_in='incipits' only: words that must occur in a "
+                                                   "title above the incipit (e.g. the cited title 'de pactis'), "
+                                                   "same syntax as query.")] = None,
     offset: Annotated[int, Field(ge=0, description="Results to skip, for the next page.")] = 0,
     limit: Annotated[int, Field(ge=1, le=50, description="Results to return.")] = 10,
 ) -> str:
@@ -245,21 +252,29 @@ def search_texts(
     author, within = _short(author), _short(within)
     filters = {"author": [author] if author else [], "within": [within] if within else []}
     db = sqlite3.connect(f"file:{config.SEARCH_INDEX}?mode=ro", uri=True)
+    target = {"question_titles": "questions"}.get(search_in, search_in)
     try:
-        found = search.search(db, query, filters, limit=limit, offset=offset, context=8,
-                              target="questions" if search_in == "question_titles" else "paragraphs")
+        found = search.search(db, query, filters, limit=limit, offset=offset, context=8, target=target,
+                              title=title or "")
     except search.QueryError as e:
         return f"Search failed: {e}."
     finally:
         db.close()
 
     total, results = found["total"], found["results"]
+    asked = repr(query) + (f" with title {title!r}" if title else "")
     if not results:
-        return (f"No {search_in.replace('_', ' ')} match {query!r}" + (f" (offset {offset} is past the end)" if total else "")
+        return (f"No {search_in.replace('_', ' ')} match {asked}" + (f" (offset {offset} is past the end)" if total else "")
                 + ". Try fewer words, a prefix*, or OR.")
-    lines = [f"{total} {search_in.replace('_', ' ')} match {query!r}; results {offset + 1}–{offset + len(results)}.", ""]
+    lines = [f"{total} {search_in.replace('_', ' ')} match {asked}; results {offset + 1}–{offset + len(results)}.", ""]
     for n, r in enumerate(results, offset + 1):
         by = ", ".join(a["title"] for a in r["author"]) or "anonymous"
+        if search_in == "incipits":
+            under = r["titles"][-1]["title"] if r["titles"] else ""
+            lines.append(f"{n}. {r['id']} — {r['incipit']}  ({r['longTitle'] or r['work']['title']}"
+                         + (f"; under: {under}" if under else "")
+                         + f"; {r['work']['title']} [{r['work']['id']}]; {r['paragraphs']} paragraphs)")
+            continue
         if search_in == "question_titles":
             lines.append(f"{n}. {r['id']} — {r['title']}  ({by}, {r['work']['title']} [{r['work']['id']}]; "
                          f"{r['paragraphs']} paragraphs)")

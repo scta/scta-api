@@ -129,6 +129,26 @@ def test_search_texts_merges_neighbouring_hits(monkeypatch, tmp_path):
     assert "offset=1" in out
 
 
+def test_search_texts_incipits(monkeypatch, tmp_path):
+    idx = tmp_path / "search.sqlite"
+    idx.write_bytes(b"")
+    monkeypatch.setattr(mcp.config, "SEARCH_INDEX", str(idx))
+    found = {"total": 1, "results": [{
+        "id": "bgy6gt-d1e455-Dd1e104", "incipit": "Huius edicti aequitas", "longTitle": "Digest, Liber 2, 14, 1",
+        "titles": [{"title": "De pactis.", "hits": ["1-2"]}], "work": {"id": "bgy6gt", "title": "Digest"},
+        "author": [], "paragraphs": 3, "incipitHits": ["1-2"]}]}
+    seen = {}
+    def fake(db, q, filters, **kw):
+        seen.update(q=q, **kw)
+        return found
+    monkeypatch.setattr(mcp.search, "search", fake)
+    out = mcp.search_texts('^"huius edicti"', search_in="incipits", title="de pactis", within="bgy6gt")
+    assert seen["target"] == "incipits" and seen["title"] == "de pactis"
+    assert "1 incipits match '^\"huius edicti\"' with title 'de pactis'" in out
+    assert ("1. bgy6gt-d1e455-Dd1e104 — Huius edicti aequitas  (Digest, Liber 2, 14, 1; under: De pactis.; "
+            "Digest [bgy6gt]; 3 paragraphs)") in out
+
+
 def test_search_texts_without_index(monkeypatch):
     monkeypatch.setattr(mcp.config, "SEARCH_INDEX", None)
     assert "isn't available" in mcp.search_texts("deus")

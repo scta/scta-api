@@ -23,8 +23,8 @@ Working notes for the corpus search (`/api/corpus/v1/search`), which replaces eX
   - then a top-level work;
   - then any subdivision of it;
   - later the manifestation (canonical by default).
-- **Later, not now:** question-title and incipit search, figure search, page/line search (a separate
-  service for IIIF search-within and the paleographinator), concepts from the interpretation API.
+- **Later, not now:** figure search, concepts from the interpretation API. (Question titles and incipits:
+  below. Page/line search: the lines API.)
 
 ## Word definition (decided 2026-11-29; written up in `api-design.md`, "The word rule")
 
@@ -246,6 +246,29 @@ The graph's `questionTitle` (64,248 values) is on questions (items: "De spe secu
 - **as a search target** (`target=questions`): `q` searches the titles (a second FTS5 table, `qfts`); each result is
   a question or article with its work, author, paragraph count and the word ranges of `q` in its title. The filters
   apply through the question's paragraphs. This replaces Search3's "question titles" search (a SPARQL regex).
+
+## Incipits (2026-12-06)
+
+The graph's `incipit` is on divisions, so far the laws of the law collections (Liber Extra, Decretum, Digest,
+Codex; about 20,000; the Sext and Clementines still to be extracted). It is metadata of a division, like a
+question title, and is searched the same way:
+
+- **`target=incipits`**: `q` searches the incipits, and **`title`** the question titles of the divisions above each
+  one (the title a citation names: "ff. de pactis, l. huius edicti" is `q=^"huius edicti"`, `title=de pactis`,
+  `within=bgy6gt`). Either may be empty. One FTS5 table, `ifts`, with two columns (`incipit`, `title`); the
+  incipit's `longTitle` (the citation, e.g. "Digest, Liber 2, 14, 1") is stored for display only. The filters apply
+  through the division's paragraphs. Each result: the division, its incipit, longTitle, the question titles above
+  it (outermost first), work, author, paragraph count, and the word ranges of `q` and `title`.
+- **Not the longTitle for the title filter**: in the Digest and Codex it holds only numbers, and the Liber Extra's
+  copy of the question title in it is an error to be removed.
+- **Matching anywhere by default.** A word may be anywhere in the incipit; `^` before a word or `"phrase"` anchors it
+  at the start (FTS5's initial-token query), and `"phrase"*` makes the phrase's last word a prefix. So `^"cum ade"*`
+  is the old SPARQL `REGEX(?incipit, "^cum ade")`, with spelling normalized. `^` and `"phrase"*` work in every target.
+- **Checked** against `scta-cite-candidates`' `law_gold.tsv` (2026-12-06; `detect_law.py --evaluate --resolve`, its
+  lookup swapped for `^"<incipit>"*` over a six-work index, the rest unchanged): exact ids 1,083 (sandbox
+  `identifyReference`: 912), no hit 72 (122), several candidates 295 (447), wrong 20 (18).
+- Replaces the sandbox `identifyReference` tool and the SPARQL in lbp-components' `Incipits` (its `parentFilter` is
+  `title`; its `titleFilter` on longTitle is `within`).
 
 ## Prototype (2026-11-29)
 

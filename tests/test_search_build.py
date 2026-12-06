@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from scta_api import config, search_build
-from scta_api.search_index import SCHEMA
+from scta_api.search_index import FORMAT, SCHEMA
 
 
 def _make_index(path, paragraphs=3, built="2026-11-30 10:00:00"):
@@ -19,6 +19,7 @@ def _make_index(path, paragraphs=3, built="2026-11-30 10:00:00"):
     for i in range(paragraphs):
         db.execute("INSERT INTO para (id, work, words, stable) VALUES (?, 1, 'a b', 1)", (f"p{i}",))
     db.execute("INSERT INTO meta VALUES ('built', ?)", (built,))
+    db.execute("INSERT INTO meta VALUES ('format', ?)", (str(FORMAT),))
     db.commit()
     db.close()
 

@@ -6,7 +6,8 @@ PROTOTYPE (branch `search`): design in docs/search.md, "Index design".
   so a paragraph's `words` is exactly its list of words under the word rule (docs/api-design.md).
 - Metadata from the graph, per work, at build time: each paragraph's `isMemberOf` (every structure above it,
   the work included), the structures' titles and levels and their *specific*
-  expression types (see `specific_types`) and question titles, and, globally, the works' titles, authors and work groups.
+  expression types (see `specific_types`), question titles and incipits (with the question titles above each
+  incipit), and, globally, the works' titles, authors and work groups.
 - Tables: `term` (every id, once), `para` (one row per paragraph), `member` (what each paragraph can be
   filtered and counted by), `fts` (contentless FTS5 over the normalized words).
 """
@@ -33,7 +34,7 @@ AUT = "http://www.loc.gov/loc.terms/relators/AUT"
 # older code wrong for this code: an instance that inherits an index of another format (deployments carry the
 # allocation's data over, see scta-nomad/jobs/scta-api.nomad) rebuilds it instead of serving it. Indexes written
 # before formats were recorded count as 1.
-FORMAT = 1
+FORMAT = 2  # 2: incipits (term kind 'incipit', table incipit, ifts)
 
 SCHEMA = """
 CREATE TABLE term (key INTEGER PRIMARY KEY, kind TEXT NOT NULL, id TEXT NOT NULL, title TEXT, level INTEGER,
@@ -46,6 +47,11 @@ CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
 CREATE VIRTUAL TABLE fts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
 -- the question titles (term kind 'question'), normalized like the paragraphs; rowid = term.key (target=questions)
 CREATE VIRTUAL TABLE qfts USING fts5 (norm, content='', tokenize='unicode61 remove_diacritics 2');
+-- the incipits (term kind 'incipit': a division's sctap:incipit, e.g. a law's opening words), with the question
+-- titles of the divisions above it (outermost first, one per line) and its longTitle (the citation, for display)
+CREATE TABLE incipit (key INTEGER PRIMARY KEY, long_title TEXT, titles TEXT);
+-- incipit and titles normalized like the paragraphs; rowid = term.key (target=incipits)
+CREATE VIRTUAL TABLE ifts USING fts5 (incipit, title, content='', tokenize='unicode61 remove_diacritics 2');
 """
 INDEXES = """
 CREATE INDEX para_id ON para (id);  -- not UNIQUE: 3 ids occur twice in the data (2026-11-29; docs/search.md)
@@ -141,8 +147,11 @@ def works() -> dict[str, dict]:
 
 
 def work_graph(work: str) -> tuple[dict, dict]:
-    """For one work: paragraph -> its ancestors (isMemberOf), structure -> {"title", "level", "types", "question"}.
+    """For one work: paragraph -> its ancestors (isMemberOf), structure -> {"title", "level", "types", "question",
+    "incipit", "longTitle"}.
     `question`: the structure's `questionTitle` (on questions and articles, e.g. "Utrum spes sit virtus theologica").
+    `incipit`: its `incipit` (so far on the laws of the law collections, e.g. "Omnis anima sublimioribus"), and then
+    its `longTitle` too (the citation, e.g. "Digest, Liber 2, 14, 1").
     (Not `totalOrderNumber`: it restarts at 1 in every item. Text order is the order of extraction.)"""
     w = sparql.iri(work)
     members: dict[str, set] = defaultdict(set)
@@ -150,14 +159,18 @@ def work_graph(work: str) -> tuple[dict, dict]:
           <{P}structureType> <{R}structureBlock> ; <{P}isMemberOf> ?a }}"""):
         members[_sid(r["p"])].add(_sid(r["a"]))
     structures: dict[str, dict] = {}
-    for r in rows(f"""SELECT ?x ?title ?level ?t ?q WHERE {{ ?x <{P}isPartOfTopLevelExpression> {w} ;
+    for r in rows(f"""SELECT ?x ?title ?level ?t ?q ?inc ?lt WHERE {{ ?x <{P}isPartOfTopLevelExpression> {w} ;
           <{P}structureType> ?st FILTER (?st != <{R}structureBlock> && ?st != <{R}structureElement>)
           OPTIONAL {{ ?x <{DC}title> ?title }} OPTIONAL {{ ?x <{P}level> ?level }}
-          OPTIONAL {{ ?x <{P}expressionType> ?t }} OPTIONAL {{ ?x <{P}questionTitle> ?q }} }}"""):
+          OPTIONAL {{ ?x <{P}expressionType> ?t }} OPTIONAL {{ ?x <{P}questionTitle> ?q }}
+          OPTIONAL {{ ?x <{P}incipit> ?inc OPTIONAL {{ ?x <{P}longTitle> ?lt }} }} }}"""):
         s = structures.setdefault(_sid(r["x"]), {"title": r.get("title", ""), "level": None, "types": set(),
-                                                 "question": ""})
+                                                 "question": "", "incipit": "", "longTitle": ""})
         if r.get("q", "").strip():
             s["question"] = " ".join(r["q"].split())
+        if r.get("inc", "").strip():
+            s["incipit"] = " ".join(r["inc"].split())
+            s["longTitle"] = " ".join(r.get("lt", "").split())
         if r.get("level", "").isdigit():
             s["level"] = int(r["level"])
         if "t" in r:
@@ -176,6 +189,7 @@ class Builder:
         self.db = sqlite3.connect(path)
         self.db.executescript("PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;" + SCHEMA)
         self.keys: dict[tuple[str, str], int] = {}
+        self.incipits: dict[int, tuple[str, list[str]]] = {}  # incipit key -> (longTitle, question titles above it)
         self.stats = defaultdict(float)
 
     def key(self, kind: str, the_id: str, title: str | None = None, level: int | None = None,
@@ -221,6 +235,7 @@ class Builder:
                                                    if (structures.get(a, {}).get("level") or 99)
                                                    <= (structures.get(u.item, {}).get("level") or 0)})
         known = unknown = 0
+        seen_incipits: dict[str, int] = {}
         rows, fts, member = [], [], []
         for position, u in enumerate(units):  # units come in text order: items in order, paragraphs in the file's
             if not u.text:
@@ -240,6 +255,15 @@ class Builder:
                 keys |= type_keys(s.get("types", set()))
                 if s.get("question"):  # the question or article it is in, as its own facet (same id as the structure)
                     keys.add(self.key("question", a, s["question"], s.get("level"), wkey))
+                if s.get("incipit") and a not in seen_incipits:
+                    seen_incipits[a] = self.key("incipit", a, s["incipit"], s.get("level"), wkey)
+                    level = s.get("level") or 99
+                    above = sorted((structures[b].get("level") or 0, structures[b]["question"]) for b in ancestors
+                                   if b != a and structures.get(b, {}).get("question")
+                                   and (structures[b].get("level") or 0) < level)
+                    self.incipits[seen_incipits[a]] = (s.get("longTitle", ""), [t for _, t in above])
+                if s.get("incipit"):
+                    keys.add(seen_incipits[a])
             ikey = self.key("structure", u.item, structures.get(u.item, {}).get("title"),
                             structures.get(u.item, {}).get("level"))
             words = u.text
@@ -262,9 +286,17 @@ class Builder:
         self.db.executemany("INSERT INTO qfts (rowid, norm) VALUES (?, ?)",
                             [(k, " ".join(normalize(w) for w in title.split())) for k, title in
                              self.db.execute("SELECT key, title FROM term WHERE kind = 'question'")])
+        incipits = dict(self.db.execute("SELECT key, title FROM term WHERE kind = 'incipit'"))
+        self.db.executemany("INSERT INTO incipit VALUES (?, ?, ?)",
+                            [(k, lt, "\n".join(ts)) for k, (lt, ts) in self.incipits.items()])
+        self.db.executemany("INSERT INTO ifts (rowid, incipit, title) VALUES (?, ?, ?)",
+                            [(k, " ".join(normalize(w) for w in incipits[k].split()),
+                              " ".join(normalize(w) for t in ts for w in t.split()))
+                             for k, (_, ts) in self.incipits.items()])
         self.db.executescript(INDEXES)
         self.db.execute("INSERT INTO fts (fts) VALUES ('optimize')")
         self.db.execute("INSERT INTO qfts (qfts) VALUES ('optimize')")
+        self.db.execute("INSERT INTO ifts (ifts) VALUES ('optimize')")
         self.db.execute("INSERT INTO meta VALUES ('built', datetime('now'))")
         self.db.execute("INSERT INTO meta VALUES ('format', ?)", (str(FORMAT),))
         self.db.commit()

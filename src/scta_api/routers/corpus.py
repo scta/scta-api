@@ -43,7 +43,7 @@ def index(request: Request):
                        "transcription. The text is returned as a list of units (paragraphs), each with its SCTA id.",
         "docs": f"{b}/docs",
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
-        "search": f"{b}/search{{?q,target,within,workGroup,author,expressionType,sort,limit,offset,context,facets,facetLimit,questionFilter}}",
+        "search": f"{b}/search{{?q,target,title,within,workGroup,author,expressionType,sort,limit,offset,context,facets,facetLimit,questionFilter}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
         "views": f"{b}/views (prepared conversions of the TEI, e.g. {b}/views/tree/{{id}})",
         "query form": f"{b}/texts{{?resource,...}} and {b}/nav{{?resource,children}}: resource is an SCTA id or "
@@ -316,16 +316,22 @@ def _navigation(the_id: str, request: Request, children: str) -> dict:
 
 @router.get("/search")
 def search_texts(
-    q: str = Query(..., description='FTS5 syntax: words (all must occur), "phrases", prefix*, OR, NOT, '
-                                    'NEAR(a b, 5). Words are matched normalized (vel = uel, caelum = celum).'),
+    q: str = Query("", description='FTS5 syntax: words (all must occur), "phrases", prefix*, OR, NOT, '
+                                   'NEAR(a b, 5), ^ before a word or "phrase" that must come first. Words are '
+                                   'matched normalized (vel = uel, caelum = celum). Required except with '
+                                   'target=incipits and a title.'),
     within: list[str] = Query([], description="A work, any part of one, or a paragraph (repeatable: any of them)."),
     workGroup: list[str] = Query([], description="A work group, e.g. sententiae (repeatable)."),
     author: list[str] = Query([], description="An author id, e.g. peter-plaoul (repeatable)."),
     expressionType: list[str] = Query([], description="A specific expression type, e.g. liber1-distinctio17 "
                                                        "(repeatable)."),
-    target: Literal["paragraphs", "questions"] = Query("paragraphs", description="What q searches: the text "
-                                                     "(paragraphs) or the question titles (each result a question or "
-                                                     "article, with its paragraph count and where q is in its title)."),
+    target: Literal["paragraphs", "questions", "incipits"] = Query(
+        "paragraphs", description="What q searches: the text (paragraphs), the question titles (each result a "
+                                  "question or article, with its paragraph count and where q is in its title), or "
+                                  "the incipits (each result a division with an incipit, e.g. a law: its incipit, "
+                                  "citation (longTitle) and the question titles above it)."),
+    title: str = Query("", description="target=incipits only: words that must occur in a question title above "
+                                       "the incipit (e.g. de pactis), same syntax as q."),
     sort: Literal["relevance", "text"] = "relevance",
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -348,7 +354,7 @@ def search_texts(
                                      "expressionType": expressionType},
                              sort=sort, limit=limit, offset=offset, context=context,
                              facets=tuple(f.strip() for f in facets.split(",") if f.strip()), facet_limit=facetLimit,
-                             question_filter=questionFilter, target=target)
+                             question_filter=questionFilter, target=target, title=title)
     except search.QueryError as e:
         raise HTTPException(400, str(e)) from None
     finally:
