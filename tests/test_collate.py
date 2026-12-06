@@ -17,9 +17,9 @@ TABLE = [[["Circa "], ["irca "]], [["prologum "], ["prologum "]], [[], ["magistr
 
 def test_places_located_in_the_canonical_words():
     found = collate.places(ws(), TABLE)
-    assert [(p.start, p.end, p.readings) for p in found] == [
-        (1, 1, {"critical": "Circa", "reims": "irca"}),
-        (2, 1, {"critical": "", "reims": "magistri petri"})]  # an addition after word 2
+    assert [(p.start, p.end, p.readings, p.spans) for p in found] == [
+        (1, 1, {"critical": "Circa", "reims": "irca"}, {"critical": (1, 1), "reims": (1, 1)}),
+        (2, 1, {"critical": "", "reims": "magistri petri"}, {"critical": (2, 1), "reims": (3, 4)})]  # added after 2
     assert found[1].addition and not found[0].addition
 
 
@@ -42,8 +42,8 @@ def test_compare_witnesses_text(monkeypatch):
     monkeypatch.setattr(collate, "collate", lambda pid, only, spelling: (ws(), collate.places(ws(), TABLE), 4))
     out = mcp.compare_witnesses("http://scta.info/resource/p1")
     assert out.splitlines()[0] == "p1: 2 witnesses, 2 places where they differ (of 4 aligned places)."
-    assert "1. p1@1-1\n   critical: Circa\n   reims: irca" in out
-    assert "2. after p1@2-2 »prologum«  (…Circa prologum)\n   critical: —\n   reims: magistri petri" in out
+    assert "1. p1@1-1\n   critical 1-1: Circa\n   reims 1-1: irca" in out
+    assert "2. after p1@2-2 »prologum«  (…Circa prologum)\n   critical after 2: —\n   reims 3-4: magistri petri" in out
 
 
 def test_compare_witnesses_errors(monkeypatch):

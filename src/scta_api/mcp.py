@@ -440,7 +440,9 @@ def compare_witnesses(
     """Collate the witnesses of one paragraph: every manuscript or edition of it in the SCTA (not translations),
     word by word, with CollateX. Lists the places where the readings differ, each located in the canonical text
     as a segment id `<paragraph id>@<first>-<last>` (or, for words the canonical text lacks, the word they follow),
-    with each witness's reading ('—' where a witness omits it). Punctuation is left out.
+    with each witness's reading ('—' where a witness omits it) and where it is in that witness's own words
+    ('reims 4-5', or 'reims after 3' for an omission; get_text or get_line_image with '<paragraph id>/<witness>@4-5'
+    show it). Words are counted from 1 and punctuation is left out.
     """
     pid = _short(id)
     if not texts_sync.ready():
@@ -471,7 +473,8 @@ def compare_witnesses(
         lines.append(f"{n}. {where}  (…{before})" if before else f"{n}. {where}")
         groups: dict[str, list[str]] = {}
         for siglum, reading in pl.readings.items():
-            groups.setdefault(reading, []).append(siglum)
+            a, b = pl.spans[siglum]
+            groups.setdefault(reading, []).append(f"{siglum} {a}-{b}" if b >= a else f"{siglum} after {a}")
         for reading, sigla in groups.items():
             lines.append(f"   {', '.join(sigla)}: {reading or '—'}")
     if offset + len(page) < len(found):

@@ -37,6 +37,9 @@ class Place:
     start: int         # in the canonical witness's words, 1-based; for an addition, the word it follows (0: before all)
     end: int           # start - 1 ... for an addition (no canonical words)
     readings: dict[str, str] = field(default_factory=dict)   # siglum -> reading ('' = omitted)
+    # siglum -> (start, end) of the reading in that witness's own words, the same way: (n, n - 1) where it has
+    # none, n being the word it follows
+    spans: dict[str, tuple[int, int]] = field(default_factory=dict)
 
     @property
     def addition(self) -> bool:
@@ -84,13 +87,17 @@ def places(ws: list[Witness], table: list[list[list[str]]], ignore_spelling: boo
         words = reading.split()
         return " ".join(normalize(w) if ignore_spelling else w.lower() for w in words)
 
-    out, pos = [], 0  # pos: canonical words so far (ws[0] is the canonical witness, or the first one)
+    out = []
+    pos = {w.siglum: 0 for w in ws}  # each witness's words so far (ws[0] is the canonical witness, or the first one)
     for row in table:
         readings = {w.siglum: " ".join("".join(cell).split()) for w, cell in zip(ws, row)}
-        n = len(readings[ws[0].siglum].split())
+        counts = {s: len(r.split()) for s, r in readings.items()}
         if len({key(r) for r in readings.values()}) > 1:
-            out.append(Place(pos + 1, pos + n, readings) if n else Place(pos, pos - 1, readings))
-        pos += n
+            spans = {s: (pos[s] + 1, pos[s] + n) if n else (pos[s], pos[s] - 1) for s, n in counts.items()}
+            base = spans[ws[0].siglum]
+            out.append(Place(base[0], base[1], readings, spans))
+        for s, n in counts.items():
+            pos[s] += n
     return out
 
 
