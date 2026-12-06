@@ -332,7 +332,9 @@ def search_texts(
                                   "citation (longTitle) and the question titles above it)."),
     title: str = Query("", description="target=incipits only: words that must occur in a question title above "
                                        "the incipit (e.g. de pactis), same syntax as q."),
-    sort: Literal["relevance", "text"] = "relevance",
+    sort: Literal["relevance", "text", "alphabetical"] = Query(
+        "relevance", description="relevance; text (the order of the texts, within one work for paragraphs); "
+                                 "alphabetical (by the title or incipit; target=questions or incipits only)."),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     context: int = Query(10, ge=0, le=50, description="Words shown before and after each hit."),

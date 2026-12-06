@@ -52,7 +52,8 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   stateless, JSON responses, public). Its route is added to the app and its session manager runs in the app's
   lifespan; `SCTA_APIS` name `mcp`. Tools call the core in process, never this app's HTTP API, and return
   readable text in pages with SCTA ids. Tools: `get_text`, `get_structure`, `search_texts`, `describe_resource`, `locate_seg`, `get_line_image`
-  (the page image of a line, lines, or a paragraph or word range in a witness, from the line index)
+  (the page image of a line, lines, or a paragraph or word range in a witness, from the line index), `compare_witnesses`
+  (one paragraph's witnesses collated by CollateX, `collate.py`, `SCTA_COLLATEX_URL`, by default the public demo)
   (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search). User docs:
   `docs/mcp.md` (published by scta-docs at `scta.info/docs/mcp/`; `test_user_docs_list_every_tool` keeps its tool table
   in step with the code: a new or changed tool updates it). Design: `docs/mcp-sketch.md`.

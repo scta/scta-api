@@ -151,6 +151,9 @@ def test_search_incipits(db):
     assert s.search(db, "", target="incipits", title="deus")["total"] == 0
     with pytest.raises(s.QueryError):
         s.search(db, "", target="incipits")
+    assert s.search(db, "^d*", target="incipits", sort="alphabetical")["total"] == 1
+    with pytest.raises(s.QueryError):
+        s.search(db, "caritas", sort="alphabetical")
     with pytest.raises(s.QueryError):
         s.search(db, "caritas", title="de pactis")
 

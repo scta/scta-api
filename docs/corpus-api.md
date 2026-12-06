@@ -76,7 +76,7 @@ curl 'https://scta.info/api/corpus/v1/search?q="potentia absoluta"&author=peter-
   Each result is the division, with its incipit, its `longTitle` (the citation) and the titles above it.
 - **`facets`**: counts by `author`, `work`, `workGroup`, `question`, `expressionType`, or `within` (the parts one
   level below a single `within`).
-- `sort` (`relevance` or `text`, the order of the texts), `limit`, `offset`, `context` (words shown around each hit).
+- `sort` (`relevance`, `text`, the order of the texts, or `alphabetical`, for question titles and incipits), `limit`, `offset`, `context` (words shown around each hit).
 
 Each result is a paragraph, with its work, author and question, and each hit as a segment id that `/texts` reads
 back:

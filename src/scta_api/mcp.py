@@ -23,7 +23,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.routing import Route
 
-from . import config, lines, nav, resource, search, sparql, text, texts_sync
+from . import collate, config, lines, nav, resource, search, sparql, text, texts_sync
 from .resolve import NotFound, resolve
 from .search_index import normalize
 
@@ -419,6 +419,64 @@ def locate_seg(
         return (f"Not found exactly in {id}. Closest passage ({best:.0%} similar, same number of words):\n"
                 f"  {show(at)}")
     return f"Not found in {id} (nothing at least {MIN_SIMILARITY:.0%} similar). Check the paragraph id."
+
+
+# --- compare_witnesses ------------------------------------------------------------------------------------
+
+PLACES_SHOWN = 60
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=True),
+             structured_output=False)
+def compare_witnesses(
+    id: Annotated[str, Field(description="A paragraph id (or its URI), e.g. 'l1-cpspfs'. One paragraph at a time.")],
+    witnesses: Annotated[list[str] | None, Field(description="Only these witnesses, by siglum (the last part of a "
+                                                           "manifestation id: 'reims' for l1-cpspfs/reims). The "
+                                                           "canonical witness is always included. Default: all.")] = None,
+    ignore_spelling: Annotated[bool, Field(description="Also ignore spelling differences the search normalizes "
+                                                       "(v/u, j/i, ae/e, diacritics). Case is always ignored.")] = False,
+    offset: Annotated[int, Field(ge=0, description="Variant places to skip, for the next page.")] = 0,
+) -> str:
+    """Collate the witnesses of one paragraph: every manuscript or edition of it in the SCTA (not translations),
+    word by word, with CollateX. Lists the places where the readings differ, each located in the canonical text
+    as a segment id `<paragraph id>@<first>-<last>` (or, for words the canonical text lacks, the word they follow),
+    with each witness's reading ('—' where a witness omits it). Punctuation is left out.
+    """
+    pid = _short(id)
+    if not texts_sync.ready():
+        return LOADING
+    try:
+        ws, found, rows = collate.collate(pid, witnesses, ignore_spelling)
+    except collate.CollationError as e:
+        return f"Can't collate: {e}."
+    except NotFound as e:
+        return f"No text for {pid!r}: {e}. Check the paragraph id."
+    except sparql.Unavailable:
+        return UNAVAILABLE
+    base = ws[0]
+    lines = [f"{pid}: {len(ws)} witnesses, {len(found)} places where they differ (of {rows} aligned places"
+             + ("; spelling ignored" if ignore_spelling else "") + ").",
+             "Witnesses: " + "; ".join(f"{w.siglum} = {w.id} ({w.title}{', canonical' if w.canonical else ''}, "
+                                       f"{len(w.words)} words)" for w in ws), ""]
+    page = found[offset:offset + PLACES_SHOWN]
+    if not page and found:
+        return f"{pid}: offset {offset} is past the end; there are {len(found)} places."
+    for n, pl in enumerate(page, offset + 1):
+        if pl.addition:
+            where = f"after {pid}@{pl.start}-{pl.start} »{base.words[pl.start - 1]}«" if pl.start else f"before {pid}@1-1"
+        else:
+            where = f"{pid}@{pl.start}-{pl.end}"
+        before = " ".join(base.words[max(0, (pl.start if pl.addition else pl.start - 1) - 4):
+                                     pl.start if pl.addition else pl.start - 1])
+        lines.append(f"{n}. {where}  (…{before})" if before else f"{n}. {where}")
+        groups: dict[str, list[str]] = {}
+        for siglum, reading in pl.readings.items():
+            groups.setdefault(reading, []).append(siglum)
+        for reading, sigla in groups.items():
+            lines.append(f"   {', '.join(sigla)}: {reading or '—'}")
+    if offset + len(page) < len(found):
+        lines += ["", f"(More: call compare_witnesses again with offset={offset + len(page)}.)"]
+    return "\n".join(lines)
 
 
 # --- get_line_image ---------------------------------------------------------------------------------------

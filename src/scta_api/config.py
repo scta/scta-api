@@ -43,6 +43,10 @@ SEARCH_INDEX = os.environ.get("SCTA_SEARCH_INDEX") or (str(TEXTS_DIR.parent / "s
                                                         else None)
 SEARCH_BUILD_AT = os.environ.get("SCTA_SEARCH_BUILD_AT", "05:15")  # daily, in CACHE_TZ, plus 0-29 min per instance
 
+# The CollateX server MCP compare_witnesses sends a paragraph's witnesses to (POST, JSON in and out; collate.py).
+# The public demo by default; a CollateX of our own would go here.
+COLLATEX_URL = os.environ.get("SCTA_COLLATEX_URL", "https://collatex.net/demo/collate")
+
 # The line coordinates (docs/lines-redesign.md): the cleaned PAGE XML repos, "org/repo", comma-separated (a later
 # split into a few repos is a configuration change). Each is read from COORDINATES_DIR/<repo>: locally the clone
 # next to the others (~/Projects/scta/scta-coordinates); with the texts sync on (deployment) downloaded from GitHub

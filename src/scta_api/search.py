@@ -159,6 +159,8 @@ def search(db: sqlite3.Connection, q: str, filters: dict[str, list[str]] | None 
         if works > 1:
             raise QueryError("sort=text needs a search within one work (within=<a work or a part of one>)")
         order = "p.ord, p.rowid"
+    elif sort == "alphabetical":
+        raise QueryError("sort=alphabetical: only with target=questions or target=incipits")
     else:
         raise QueryError("sort: relevance or text")
 
@@ -221,8 +223,10 @@ def _search_questions(db, q, query, filters, conds, fargs, within_keys, sort, li
         order = "f.rank"
     elif sort == "text":
         order = "w.title, t.key"  # by work, then in the order the build met them (text order within a work)
+    elif sort == "alphabetical":
+        order = "t.title COLLATE NOCASE, t.key"  # by the title (or incipit) itself, e.g. to browse by letter
     else:
-        raise QueryError("sort: relevance or text")
+        raise QueryError("sort: relevance, text or alphabetical")
     try:
         total = db.execute(f"SELECT count(*) FROM ({found})", args).fetchone()[0]
         page = db.execute(f"""SELECT t.id, t.title, t.work, w.id, w.title,
@@ -270,8 +274,10 @@ def _search_incipits(db, q, title, filters, conds, fargs, within_keys, sort, lim
         order = "f.rank, t.key"
     elif sort == "text":
         order = "w.title, t.key"  # by work, then in the order the build met them (text order within a work)
+    elif sort == "alphabetical":
+        order = "t.title COLLATE NOCASE, t.key"  # by the title (or incipit) itself, e.g. to browse by letter
     else:
-        raise QueryError("sort: relevance or text")
+        raise QueryError("sort: relevance, text or alphabetical")
     try:
         total = db.execute(f"SELECT count(*) FROM ({found})", args).fetchone()[0]
         page = db.execute(f"""SELECT t.id, t.title, t.work, w.id, w.title, inc.long_title, inc.titles,
