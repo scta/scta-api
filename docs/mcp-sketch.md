@@ -62,7 +62,9 @@ Later candidates, once the core supports them:
 - `get_line_image(surface, line)`: a IIIF crop of one manuscript line (`getSurfaceLineUrl.js`). MCP can return
   an image as content, so the model would actually *see* the line.
 - `get_interpretation(id)`: from scta-interpretation (an HTTP call to that service, since it's a separate app),
-  so users need only one SCTA connector.
+  so users need only one SCTA connector. Decided and built (`mcp_services.py`), with `search_interpretations` and
+  the similarity tools `find_similar` and `find_text_reuse` (scta-vector-service): one connector for every SCTA
+  service; a service with data of its own stays its own app, and its tools here call its REST API.
 
 ### Why these and not the REST shapes
 
@@ -157,8 +159,6 @@ Every step is a POST to the same `/mcp` URL; the method name is in the body. Tha
 ## Decisions to make before building
 
 - **Tool list.** Which of the six, and the exact descriptions. This is the real design work.
-- **Interpretations.** Include `get_interpretation` here (one connector) or host scta-interpretation's MCP
-  separately (two connectors)?
 - **Limits.** Rate limiting per client IP at Traefik; a cap on characters per tool result.
 - **`SCTA_APIS`.** Add `mcp` as a name, so it can be turned off or split into its own job like the other APIs.
 - **Docs.** A page in `/api/docs` with the connector URL and the tool list.

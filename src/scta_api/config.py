@@ -47,6 +47,12 @@ SEARCH_BUILD_AT = os.environ.get("SCTA_SEARCH_BUILD_AT", "05:15")  # daily, in C
 # The public demo by default; a CollateX of our own would go here.
 COLLATEX_URL = os.environ.get("SCTA_COLLATEX_URL", "https://collatex.net/demo/collate")
 
+# Other SCTA services the MCP tools in mcp_services.py call over HTTP (their public REST APIs): the similarity API
+# (scta-vector-service) and the interpretation API (scta-interpretation). Locally, e.g. the similarity service on
+# http://localhost:8040/api/similarity/v1.
+SIMILARITY_URL = os.environ.get("SCTA_SIMILARITY_URL", "https://scta.info/api/similarity/v1").rstrip("/")
+INTERPRETATION_URL = os.environ.get("SCTA_INTERPRETATION_URL", "https://scta.info/api/interpretation/v1").rstrip("/")
+
 # The line coordinates (docs/lines-redesign.md): the cleaned PAGE XML repos, "org/repo", comma-separated (a later
 # split into a few repos is a configuration change). Each is read from COORDINATES_DIR/<repo>: locally the clone
 # next to the others (~/Projects/scta/scta-coordinates); with the texts sync on (deployment) downloaded from GitHub

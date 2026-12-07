@@ -29,7 +29,7 @@ def test_each_api_has_its_own_docs(c, prefix, title, own, other):
 def test_index_lists_every_api(c):
     page = c.get("/api/docs").text
     for href in ("/api/corpus/v1/docs", "/api/resource/v1/docs", "/api/iiif/v2/docs",
-                 "/api/interpretation/v1/docs", "/docs/oai/"):
+                 "/api/interpretation/v1/docs", "/api/similarity/v1/docs", "/docs/oai/"):
         assert f'href="{href}"' in page
 
 

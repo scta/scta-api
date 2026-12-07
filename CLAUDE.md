@@ -54,7 +54,11 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   readable text in pages with SCTA ids. Tools: `get_text`, `get_structure`, `search_texts`, `describe_resource`, `locate_seg`, `get_line_image`
   (the page image of a line, lines, or a paragraph or word range in a witness, from the line index), `compare_witnesses`
   (one paragraph's witnesses collated by CollateX, `collate.py`, `SCTA_COLLATEX_URL`, by default the public demo)
-  (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search). User docs:
+  (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search).
+  `mcp_services.py` adds tools over other SCTA services, which keep their own data and deployments, by HTTP to their
+  public REST APIs (`SCTA_SIMILARITY_URL`, `SCTA_INTERPRETATION_URL`): `find_similar`, `find_text_reuse`
+  (scta-vector-service), `get_interpretation`, `search_interpretations` (scta-interpretation); a service that is
+  down makes only its tools say so. User docs:
   `docs/mcp.md` (published by scta-docs at `scta.info/docs/mcp/`; `test_user_docs_list_every_tool` keeps its tool table
   in step with the code: a new or changed tool updates it). Design: `docs/mcp-sketch.md`.
 - **Ids go in the path** (canonical); `?resource=<id or full IRI>` is an alternative on `/resources`,

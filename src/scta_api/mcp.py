@@ -580,3 +580,7 @@ class _ASGI:  # a class instance, so Starlette's Route passes the raw ASGI call 
 
 
 routes = [Route(PATH, endpoint=_ASGI())]
+
+
+# The tools over other SCTA services (similarity, interpretations) register themselves on `server`.
+from . import mcp_services  # noqa: E402,F401

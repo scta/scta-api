@@ -79,7 +79,8 @@ from scta_api import nav, resource
 def test_tools_list_has_all_tools(client):
     names = {t["name"] for t in rpc(client, "tools/list")["result"]["tools"]}
     assert names == {"get_text", "get_structure", "search_texts", "describe_resource", "locate_seg", "get_line_image",
-                     "compare_witnesses"}
+                     "compare_witnesses", "find_similar", "find_text_reuse", "get_interpretation",
+                     "search_interpretations"}
 
 
 def test_get_structure(monkeypatch):
