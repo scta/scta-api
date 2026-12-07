@@ -1,10 +1,11 @@
-"""MCP tools over other SCTA services: similarity (scta-vector-service) and interpretations (scta-interpretation).
+"""MCP tools over similarity (scta-vector-service) and interpretations (this app's interpretation index).
 
-The rest of the MCP server calls this app's core in process. These tools can't: each service keeps its own data
-(3.5 GB of vectors; a SQLite file rebuilt from the interpretation.json files) and is deployed on its own. So they
-call the services' public REST APIs over HTTP (config.SIMILARITY_URL, config.INTERPRETATION_URL), the way
-compare_witnesses calls CollateX, and say so plainly when a service doesn't answer. What they add is the MCP
-part: readable text with SCTA ids, so a model can go on with get_text, describe_resource or locate_seg.
+The rest of the MCP server calls this app's core in process. The similarity tools can't: that service keeps its
+own data (3.5 GB of vectors) and is deployed on its own, so they call its public REST API over HTTP
+(config.SIMILARITY_URL), the way compare_witnesses calls CollateX, and say so plainly when it doesn't answer. The
+interpretation tools read interpretation_index in process (until 2026-12-07 a separate service, called over HTTP).
+What they add is the MCP part: readable text with SCTA ids, so a model can go on with get_text, describe_resource
+or locate_seg.
 
 Registered on mcp.server when mcp.py imports this module.
 """
@@ -16,6 +17,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import config
+from . import interpretation_index as interp
 from .mcp import _short, server
 
 # read-only, and the answer comes from another service
@@ -158,12 +160,15 @@ def find_text_reuse(
 
 # --- interpretations ----------------------------------------------------------------------------------------
 
+LOCAL = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
+NOT_READY = "The interpretation index is still being built (the service just started). Try again in a minute."
+
 SUMMARY_SHOWN = 300
 CAVEAT = ("Machine-generated reading of the text (not the text itself): check it against get_text, and cite the "
           "paragraphs, not the summary.")
 
 
-@server.tool(annotations=REMOTE, structured_output=False)
+@server.tool(annotations=LOCAL, structured_output=False)
 def get_interpretation(
     id: Annotated[str, Field(description="An SCTA id (or its URI): a paragraph, or a question, article or other "
                                          "part of a work, e.g. 'ta-l1d37q2-d1e97'.")],
@@ -175,9 +180,9 @@ def get_interpretation(
     """
     rid = _short(id)
     try:
-        d = _call("interpretation", "GET", f"{config.INTERPRETATION_URL}/interpretations/{rid}")
-    except ServiceError as e:
-        return str(e)
+        d = interp.get(rid)
+    except interp.Unavailable:
+        return NOT_READY
     if d is None:
         return (f"No interpretation of {rid!r} yet (only some texts have them). Read it with get_text, or try its "
                 f"paragraphs or the part containing it.")
@@ -194,7 +199,7 @@ def get_interpretation(
     return "\n".join(lines)
 
 
-@server.tool(annotations=REMOTE, structured_output=False)
+@server.tool(annotations=LOCAL, structured_output=False)
 def search_interpretations(
     concept: Annotated[str | None, Field(description="A concept tag, matched exactly but ignoring case, e.g. "
                                                      "'divine ubiquity' (get_interpretation shows the tags). Give "
@@ -213,19 +218,13 @@ def search_interpretations(
         return "Give either concept or text, not both and not neither."
     try:
         if concept:
-            d = _call("interpretation", "GET", f"{config.INTERPRETATION_URL}/search/concept", params={"concept": concept})
-            what = f"concept {concept!r}"
+            ids, what = interp.by_concept(concept), f"concept {concept!r}"
         else:
-            d = _call("interpretation", "GET", f"{config.INTERPRETATION_URL}/search/text", params={"q": text})
-            what = f"{text!r} in summaries or claims"
-        ids = (d or {}).get("data", [])
+            ids, what = interp.by_text(text), f"{text!r} in summaries or claims"
         page = ids[offset:offset + limit]
-        found = {}
-        if page:
-            b = _call("interpretation", "POST", f"{config.INTERPRETATION_URL}/interpretations/batch", json={"ids": page})
-            found = {i["id"]: i for i in (b or {}).get("data", [])}
-    except ServiceError as e:
-        return str(e)
+        found = {i["id"]: i for i in interp.get_many(page)[0]}
+    except interp.Unavailable:
+        return NOT_READY
     if not ids:
         return f"No interpretation matches {what}."
     if not page:

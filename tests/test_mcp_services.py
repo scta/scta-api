@@ -1,12 +1,13 @@
-"""The MCP tools over the similarity and interpretation services (mcp_services.py), with those services faked."""
+"""The MCP tools of mcp_services.py: similarity with that service faked, interpretations over a small index."""
+
+import json
 
 import httpx
 import pytest
 
-from scta_api import config, mcp_services as ms
+from scta_api import config, interpretation_index as idx, mcp_services as ms
 
 SIM = "http://sim/api/similarity/v1"
-INT = "http://int/api/interpretation/v1"
 
 
 def summary(i, title, author="Thomas Aquinas", qt=None, parent="p", work="w"):
@@ -31,7 +32,6 @@ class Fake:
 @pytest.fixture
 def fake(monkeypatch):
     monkeypatch.setattr(config, "SIMILARITY_URL", SIM)
-    monkeypatch.setattr(config, "INTERPRETATION_URL", INT)
 
     def install(routes):
         f = Fake(routes)
@@ -69,9 +69,9 @@ def test_find_similar_options_uncovered_and_unknown(fake):
 
 def test_service_down_or_starting(fake):
     fake({("GET", f"{SIM}/resources/q1/similar"): (503, {"detail": "release 2026.10 is building"}),
-          ("GET", f"{INT}/interpretations/x"): (200, httpx.ConnectError("refused"))})
+          ("GET", f"{SIM}/resources/q2/similar"): (200, httpx.ConnectError("refused"))})
     assert "starting" in ms.find_similar("q1")
-    assert "didn't answer" in ms.get_interpretation("x")
+    assert "didn't answer" in ms.find_similar("q2")
 
 
 def test_find_text_reuse_by_id_and_by_passage(fake):
@@ -88,24 +88,39 @@ def test_find_text_reuse_by_id_and_by_passage(fake):
     assert "either id" in ms.find_text_reuse()
 
 
-def test_get_interpretation(fake):
-    fake({("GET", f"{INT}/interpretations/p1"): (200, {
-        "id": "p1", "work_id": "w", "section_id": "s", "level": "paragraph", "summary": "Asks whether God is everywhere.",
-        "claims": ["God is everywhere."], "concepts": ["divine ubiquity"], "model": "m", "prompt_version": "v1",
-        "generated_at": "2026-09-24T00:00:00Z", "source_commit": "af9ba6cc2b"})})
-    out = ms.get_interpretation("p1")
+@pytest.fixture
+def interps(tmp_path, monkeypatch):
+    texts = tmp_path / "texts"
+    (texts / "w" / "s").mkdir(parents=True)
+    para = {"level": "paragraph", "model": "m", "prompt_version": "v1", "generated_at": "2026-09-24T00:00:00Z",
+            "source_commit": "af9ba6cc2b"}
+    (texts / "w" / "s" / "interpretation.json").write_text(json.dumps({
+        "s-p1": {"summary": "Asks whether God is everywhere.", "claims": ["God is everywhere."],
+                 "concepts": ["divine ubiquity"], "_metadata": para},
+        **{f"s-{x}": {"summary": "word " * 100, "concepts": ["Divine ubiquity"], "_metadata": para} for x in "abc"},
+    }))
+    out = tmp_path / "i.sqlite"
+    idx.build(texts, out)
+    monkeypatch.setattr(config, "INTERPRETATION_INDEX", out)
+
+
+def test_get_interpretation(interps):
+    out = ms.get_interpretation("http://scta.info/resource/s-p1")
+    assert out.startswith("s-p1 (paragraph, in work w, section s)")
     assert "Summary: Asks whether God is everywhere." in out and "- God is everywhere." in out
     assert "Concepts: divine ubiquity" in out and "m, v1, 2026-09-24, from text version af9ba6c" in out
     assert "No interpretation of 'p2'" in ms.get_interpretation("p2")
 
 
-def test_search_interpretations_pages(fake):
-    f = fake({("GET", f"{INT}/search/concept"): (200, {"data": ["a", "b", "c"]}),
-              ("POST", f"{INT}/interpretations/batch"): (200, {"data": [
-                  {"id": "b", "work_id": "w", "section_id": "s", "level": "paragraph", "summary": "word " * 100}],
-                  "missing": []})})
-    out = ms.search_interpretations(concept="divine ubiquity", offset=1, limit=1)
-    assert f.calls[1][2]["json"] == {"ids": ["b"]}
-    assert "3 interpretations match concept 'divine ubiquity'; results 2–2." in out
-    assert "2. [b] (paragraph, work w) word" in out and out.count("word") < 80 and "offset=2" in out
+def test_search_interpretations_pages(interps):
+    out = ms.search_interpretations(concept="divine ubiquity", offset=2, limit=1)
+    assert "4 interpretations match concept 'divine ubiquity'; results 3–3." in out
+    assert "3. [s-b] (paragraph, work w) word" in out and out.count("word") < 80 and "offset=3" in out
+    assert "1 interpretations match 'everywhere'" in ms.search_interpretations(text="everywhere")
     assert "either concept" in ms.search_interpretations()
+
+
+def test_interpretations_not_built_yet(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "INTERPRETATION_INDEX", tmp_path / "none.sqlite")
+    assert "still being built" in ms.get_interpretation("x")
+    assert "still being built" in ms.search_interpretations(text="x")

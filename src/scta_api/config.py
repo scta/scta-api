@@ -16,7 +16,7 @@ EXIST_BASE = os.environ.get("SCTA_EXIST_BASE", "https://exist.scta.info/exist/ap
 PUBLIC_ORIGIN = os.environ.get("SCTA_PUBLIC_ORIGIN")
 
 # Which APIs (routers) this deployment serves, comma-separated. Default: all.
-APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif,lines,mcp").split(",") if a.strip()]
+APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif,lines,interpretation,mcp").split(",") if a.strip()]
 
 # Where the texts come from. Unset (local development): the clones already in TEXTS_DIR, never touched.
 # "github" (deployment): TEXTS_DIR is filled from the scta-texts org on GitHub at startup and updated daily at
@@ -47,11 +47,9 @@ SEARCH_BUILD_AT = os.environ.get("SCTA_SEARCH_BUILD_AT", "05:15")  # daily, in C
 # The public demo by default; a CollateX of our own would go here.
 COLLATEX_URL = os.environ.get("SCTA_COLLATEX_URL", "https://collatex.net/demo/collate")
 
-# Other SCTA services the MCP tools in mcp_services.py call over HTTP (their public REST APIs): the similarity API
-# (scta-vector-service) and the interpretation API (scta-interpretation). Locally, e.g. the similarity service on
+# The similarity API (scta-vector-service), which the MCP tools in mcp_services.py call over HTTP. Locally, e.g.
 # http://localhost:8040/api/similarity/v1.
 SIMILARITY_URL = os.environ.get("SCTA_SIMILARITY_URL", "https://scta.info/api/similarity/v1").rstrip("/")
-INTERPRETATION_URL = os.environ.get("SCTA_INTERPRETATION_URL", "https://scta.info/api/interpretation/v1").rstrip("/")
 
 # The line coordinates (docs/lines-redesign.md): the cleaned PAGE XML repos, "org/repo", comma-separated (a later
 # split into a few repos is a configuration change). Each is read from COORDINATES_DIR/<repo>: locally the clone
@@ -70,3 +68,12 @@ _LOCAL_LINES = Path(__file__).resolve().parents[2] / ".scratch" / "lines.sqlite"
 LINES_INDEX = os.environ.get("SCTA_LINES_INDEX") or (str(TEXTS_DIR.parent / "lines.sqlite") if TEXTS_SYNC == "github"
                                                       else str(_LOCAL_LINES) if _LOCAL_LINES.is_file() else None)
 LINES_BUILD_AT = os.environ.get("SCTA_LINES_BUILD_AT", "05:45")
+
+# The interpretation index (interpretation_index.py, interpretation_build.py), a SQLite file built from the
+# interpretation.json files in TEXTS_DIR: at startup, and with the texts sync on, daily at INTERPRETATION_BUILD_AT
+# (after the 04:00 sync). Seconds. Deployed: next to the texts; locally: .scratch/interpretations.sqlite, built from
+# the clones at startup (rebuild while the app runs: `python -m scta_api.interpretation_index <that path>`).
+INTERPRETATION_INDEX = os.environ.get("SCTA_INTERPRETATION_INDEX") or str(
+    TEXTS_DIR.parent / "interpretations.sqlite" if TEXTS_SYNC == "github"
+    else Path(__file__).resolve().parents[2] / ".scratch" / "interpretations.sqlite")
+INTERPRETATION_BUILD_AT = os.environ.get("SCTA_INTERPRETATION_BUILD_AT", "04:45")

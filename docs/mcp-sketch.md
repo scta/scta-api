@@ -24,7 +24,7 @@ To be rethought later; the mentions of it below are from the first sketch.
 
 `mcp.py` is one more face over the core, like each router. It does **not** call `/api/corpus/v1/...`
 over HTTP: it calls `search.search(...)`, `text.units(...)` and the rest directly, the way
-scta-interpretation's `mcp_server.py` and `app.py` both call `queries.py`.
+the interpretation router and its MCP tools both call `interpretation_index.py`.
 
 ## Candidate tools
 
@@ -61,10 +61,10 @@ Later candidates, once the core supports them:
     larger unit (paged, like `get_text`).
 - `get_line_image(surface, line)`: a IIIF crop of one manuscript line (`getSurfaceLineUrl.js`). MCP can return
   an image as content, so the model would actually *see* the line.
-- `get_interpretation(id)`: from scta-interpretation (an HTTP call to that service, since it's a separate app),
-  so users need only one SCTA connector. Decided and built (`mcp_services.py`), with `search_interpretations` and
-  the similarity tools `find_similar` and `find_text_reuse` (scta-vector-service): one connector for every SCTA
-  service; a service with data of its own stays its own app, and its tools here call its REST API.
+- `get_interpretation(id)`: built (`mcp_services.py`), with `search_interpretations` and the similarity tools
+  `find_similar` and `find_text_reuse`: one connector for every SCTA service. The interpretation index is in this
+  app (`interpretation_index.py`, folded in from scta-interpretation 2026-12-07), so those two call it in process;
+  scta-vector-service keeps its own data and deployment, so the similarity tools call its REST API.
 
 ### Why these and not the REST shapes
 

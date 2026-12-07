@@ -6,10 +6,10 @@
 
 The docs carry the API's version, because they describe that version's contract (Presentation 3 would get
 /api/iiif/v3/docs). They sit under the API's own prefix, so they move with it if an API is split into its own
-Nomad job (SCTA_APIS), and Traefik needs no extra rule for them. The separate services do the same:
-scta-interpretation at /api/interpretation/v1/docs, scta-vector-service at /api/similarity/v1/docs.
+Nomad job (SCTA_APIS), and Traefik needs no extra rule for them. The separate service scta-vector-service does
+the same at /api/similarity/v1/docs.
 
-/api/docs is an index of all of them, the separate services included, plus the routes that have prose docs
+/api/docs is an index of all of them, the separate service included, plus the routes that have prose docs
 instead of an OpenAPI page (OAI-PMH, the legacy eXist and /iiif paths).
 """
 
@@ -20,7 +20,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from .routers import corpus, iiif, lines, resource
+from .routers import corpus, iiif, interpretation, lines, resource
 
 # name in SCTA_APIS -> what its docs page shows
 APIS = {
@@ -52,12 +52,17 @@ APIS = {
                    "IIIF search within a codex. The same routes at /iiif/... are kept for the URLs scta-site served.",
         "prose": "/docs/iiif/",
     },
+    "interpretation": {
+        "prefix": interpretation.PREFIX, "version": "v1", "title": "SCTA interpretation API",
+        "routers": (interpretation.router,),
+        "summary": "Generated summaries, claims and concepts of SCTA texts, from a paragraph up to a whole work, "
+                   "compiled daily from the interpretation.json files in the scta-texts repos.",
+        "prose": "/docs/interpretation-api/",
+    },
 }
 
 # Served elsewhere on scta.info, or documented in prose rather than OpenAPI.
 OTHERS = [
-    ("SCTA interpretation API", "/api/interpretation/v1/docs",
-     "Generated summaries, claims and concepts for SCTA texts (a separate service)."),
     ("SCTA similarity API", "/api/similarity/v1/docs",
      "The resources most like a given one, by text, citations or question titles, and the paragraphs that share "
      "wording with a paragraph or passage (a separate service, scta-vector-service)."),

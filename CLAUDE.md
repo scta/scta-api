@@ -16,7 +16,10 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   `lines_index.py` (builds the line index: PAGE geometry from the coordinate repos joined with each witness's TEI by
   (surface, `lb n`), word runs per line, the mismatch report), `lines_build.py` (syncs the coordinate repos and
   rebuilds it nightly, like search; state in `/health`), `lines.py` (queries over it for the lines API and
-  `get_line_image`: boxes in canvas coordinates, IIIF crops, zones).
+  `get_line_image`: boxes in canvas coordinates, IIIF crops, zones). `interpretation_index.py` (builds the
+  interpretation index, every `interpretation.json` in the texts compiled into SQLite in seconds, and answers its
+  queries), `interpretation_build.py` (builds it at startup and daily at 04:45, after the texts sync; state in
+  `/health`). Formerly the separate scta-interpretation service, folded in 2026-12-07.
 - **routers** (`routers/`), each serving its full public path:
   - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
@@ -47,6 +50,10 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   - `lines.py` at `/api/lines/v1`: the codices by page and line, from the line index (codices, surfaces, lines and
     their images, zones of a paragraph or word range, line search, the mismatch report). Design: `docs/lines-redesign.md`
     ("Step 3"); designed from the use cases, not around Surface2/Surface3's code.
+  - `interpretation.py` at `/api/interpretation/v1`: generated summaries, claims and concepts of SCTA texts, from the
+    interpretation index. Routes and record shape are kept exactly as the former scta-interpretation service had
+    them (its clients: scta-wiki's tools, the docs). User docs: `docs/interpretation-api.md` (published by
+    scta-docs at `scta.info/docs/interpretation-api/`).
   - Planned: DTS.
 - **MCP** (`mcp.py`, not a router): an MCP server for language models at `/mcp` (Streamable HTTP, JSON-RPC 2.0;
   stateless, JSON responses, public). Its route is added to the app and its session manager runs in the app's
@@ -55,10 +62,9 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   (the page image of a line, lines, or a paragraph or word range in a witness, from the line index), `compare_witnesses`
   (one paragraph's witnesses collated by CollateX, `collate.py`, `SCTA_COLLATEX_URL`, by default the public demo)
   (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search).
-  `mcp_services.py` adds tools over other SCTA services, which keep their own data and deployments, by HTTP to their
-  public REST APIs (`SCTA_SIMILARITY_URL`, `SCTA_INTERPRETATION_URL`): `find_similar`, `find_text_reuse`
-  (scta-vector-service), `get_interpretation`, `search_interpretations` (scta-interpretation); a service that is
-  down makes only its tools say so. User docs:
+  `mcp_services.py` adds `find_similar`, `find_text_reuse` (scta-vector-service, which keeps its own data and
+  deployment: by HTTP to its public REST API, `SCTA_SIMILARITY_URL`; if it is down only those two say so) and
+  `get_interpretation`, `search_interpretations` (the interpretation index, in process). User docs:
   `docs/mcp.md` (published by scta-docs at `scta.info/docs/mcp/`; `test_user_docs_list_every_tool` keeps its tool table
   in step with the code: a new or changed tool updates it). Design: `docs/mcp-sketch.md`.
 - **Ids go in the path** (canonical); `?resource=<id or full IRI>` is an alternative on `/resources`,
@@ -69,16 +75,16 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
 - **Docs** (`apidocs.py`): each API has its own OpenAPI schema and Swagger page under its prefix,
   `/api/<name>/<version>/docs` and `/openapi.json` (the version is in the path because the docs describe that
   version; under the prefix, they move with the API if it's split into its own job). `/api/docs` is an HTML index
-  of all of them, scta-interpretation's `/api/interpretation/v1/docs` included. No app-wide schema. A new API
+  of all of them, scta-vector-service's `/api/similarity/v1/docs` included. No app-wide schema. A new API
   gets an entry in `apidocs.APIS`.
 - **Triplestore down → 503** (`sparql.Unavailable`, handled in `app.py`): unreachable, timed out, 5xx, or 404
   (what Fuseki answers while the nightly build swaps its dataset). 503 with `Retry-After: 120`; never cached.
   A 400 (malformed query) is a bug here and stays a 500.
 - **`/health` and `/ready`**: `/health` is liveness (200 while the process is up; Nomad restarts the task if it
-  fails). `/ready` is 503 until the texts and both indexes are there; Nomad routes and rolls deploys on it, and a
+  fails). `/ready` is 503 until the texts and the indexes are there; Nomad routes and rolls deploys on it, and a
   deploy's new allocation inherits the old one's data, so it is ready at once (`../scta-nomad/jobs/scta-api.nomad`).
-  **When a change makes an existing search or line index wrong for the new code, raise `FORMAT`** in
-  `search_index.py` / `lines_index.py`: an inherited index of another format is then rebuilt, not served.
+  **When a change makes an existing search, line or interpretation index wrong for the new code, raise `FORMAT`** in
+  `search_index.py` / `lines_index.py` / `interpretation_index.py`: an inherited index of another format is then rebuilt, not served.
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
   origin (`X-Forwarded-Proto/Host`, or `SCTA_PUBLIC_ORIGIN`).
 

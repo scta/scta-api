@@ -16,6 +16,8 @@ def c():
     ("/api/corpus/v1", "SCTA corpus API", "/api/corpus/v1/texts/{the_id}", "/api/resource/v1/resources/{the_id}"),
     ("/api/resource/v1", "SCTA resource API", "/resource/{the_id}", "/api/corpus/v1/texts/{the_id}"),
     ("/api/iiif/v2", "SCTA IIIF Presentation 2", "/api/iiif/v2/collection/scta", "/oai"),
+    ("/api/interpretation/v1", "SCTA interpretation API", "/api/interpretation/v1/interpretations/{interp_id}",
+     "/api/lines/v1/"),
 ])
 def test_each_api_has_its_own_docs(c, prefix, title, own, other):
     schema = c.get(f"{prefix}/openapi.json").json()

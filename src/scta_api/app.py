@@ -16,8 +16,8 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import apidocs, config, lines_build, mcp, search_build, sparql, texts_sync
-from .routers import corpus, iiif, legacy, lines, oai, resource
+from . import apidocs, config, interpretation_build, lines_build, mcp, search_build, sparql, texts_sync
+from .routers import corpus, iiif, interpretation, legacy, lines, oai, resource
 from .web import origin
 
 ROUTERS = {
@@ -27,6 +27,7 @@ ROUTERS = {
     "resource": (resource.api, resource.deref),  # /api/resource/v1, and the SCTA URIs /resource/{id}
     "iiif": (iiif.router, iiif.legacy),  # /api/iiif/v2: IIIF Presentation 2; /iiif: the same, scta-site's paths
     "lines": lines.router,    # /api/lines/v1: codices by page and line, from the line index (docs/lines-redesign.md)
+    "interpretation": interpretation.router,  # /api/interpretation/v1: generated summaries, from interpretation.json
 }
 
 # The app's own log lines (the texts sync's progress) next to uvicorn's, in the container log. uvicorn sets up
@@ -51,10 +52,12 @@ if unknown:
 async def lifespan(app: FastAPI):
     # Only these read the texts (the lines API through its index, built from them); a deployment without them never
     # downloads them.
-    if {"corpus", "legacy", "lines", "mcp"} & set(config.APIS):
+    if {"corpus", "legacy", "lines", "interpretation", "mcp"} & set(config.APIS):
         texts_sync.start()
     if "corpus" in config.APIS:
         search_build.start()  # each instance builds its own search index (deployment only)
+    if {"interpretation", "mcp"} & set(config.APIS):
+        interpretation_build.start()  # the interpretation index, from the interpretation.json files in the texts
     if {"lines", "mcp"} & set(config.APIS):
         lines_build.start()   # and its own line index (docs/lines-redesign.md), for the lines API and get_line_image
     async with AsyncExitStack() as stack:
@@ -66,7 +69,9 @@ async def lifespan(app: FastAPI):
 # No app-wide docs: each API has its own at /api/<name>/<version>/docs, and /api/docs lists them (apidocs.py).
 # (FastAPI's default /docs would also clash with scta-docs on scta.info.)
 app = FastAPI(title="scta-api", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"],
+# GET and POST: POST for the interpretation API's batch route and browser-based MCP clients. Everything is public
+# and read-only.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"],
                    expose_headers=["Link", "Content-Location"])
 # gzip for clients that accept it (responses over 1 KB). The JSON views and whole-work texts shrink ~7-10x;
 # measured 2026-11-28, uncompressed responses made the tree view finish later than eXist despite starting sooner.
@@ -98,7 +103,8 @@ def health():
             "texts": {"source": "github" if texts_sync.enabled() else f"local ({config.TEXTS_DIR})",
                       **texts_sync.STATUS.as_dict()},
             "search": {"index": config.SEARCH_INDEX, **search_build.STATUS.as_dict()},
-            "lines": {"index": config.LINES_INDEX, **lines_build.STATUS.as_dict()}}
+            "lines": {"index": config.LINES_INDEX, **lines_build.STATUS.as_dict()},
+            "interpretation": {"index": config.INTERPRETATION_INDEX, **interpretation_build.STATUS.as_dict()}}
 
 
 @app.get("/ready")
@@ -111,7 +117,8 @@ def ready():
     missing = []
     if texts_sync.STATUS.state not in ("disabled", "ready"):
         missing.append("texts")
-    for name, status in (("search", search_build.STATUS), ("lines", lines_build.STATUS)):
+    for name, status in (("search", search_build.STATUS), ("lines", lines_build.STATUS),
+                         ("interpretation", interpretation_build.STATUS)):
         if status.state not in ("off", "ready"):
             missing.append(name)
     body = {"ready": not missing, **({"waiting for": missing} if missing else {})}
@@ -134,6 +141,8 @@ def root(request: Request):
         apis["iiif"] = f"{o}{iiif.PREFIX}/scta/collection"
     if "oai" in config.APIS:
         apis["oai"] = f"{o}{oai.PATH}?verb=Identify"
+    if "interpretation" in config.APIS:
+        apis["interpretation"] = f"{o}{interpretation.PREFIX}/"
     if "mcp" in config.APIS:
         apis["mcp"] = f"{o}{mcp.PATH} (MCP server for language models: add it as a connector)"
     return {"service": "scta-api", "apis": apis, "docs": f"{o}/api/docs"}
