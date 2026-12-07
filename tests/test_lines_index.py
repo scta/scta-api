@@ -234,6 +234,7 @@ def _fake_run(setup_db_path=None, fail=False):
         db.executescript(lines_index.SCHEMA)
         db.execute("INSERT INTO codex (id, pages, lines, matched, problems) VALUES ('cod-x', 1, 2, 2, 0)")
         db.execute("INSERT INTO meta VALUES ('built', '2026-12-04 10:00:00')")
+        db.execute("INSERT INTO meta VALUES ('format', ?)", (str(lines_index.FORMAT),))
         db.commit()
         db.close()
         return subprocess.CompletedProcess(cmd, 0, '{"codex": "cod-x"}\n' + json.dumps({"summary": {"failed": {}}}), "")
@@ -354,3 +355,15 @@ def test_a_deduced_line_shared_with_the_previous_item_is_not_a_problem(tmp_path,
     rows = db.execute("SELECT t.n, t.text FROM line_text t ORDER BY t.n, t.witness").fetchall()
     assert rows == [(1, "prima"), (2, "secunda finis"), (2, "Iuxta"), (3, "tertia")]
     assert db.execute("SELECT kind FROM problem WHERE kind IN ('lb-in-two-items', 'text-without-line')").fetchall() == []
+
+
+def test_deleted_words_are_not_counted_but_stay_in_the_line_text():
+    from lxml import etree
+    w = _walk('<p xml:id="q1"><lb ed="#A" n="3"/>bonum <del>quale</del> quatenus <lb ed="#A" n="4"/>'
+              '<subst><add>hanc</add> <del>aut</del></subst> viam</p>')
+    count, runs = lines_index.segments(w.paragraphs[0])
+    assert count == 4  # bonum quatenus hanc viam
+    assert runs == [(1, 2, ("2v", 3)), (3, 4, ("2v", 4))]
+    assert "quale" in "".join(w.lines[("2v", 3)][1])  # the diplomatic line text keeps what is written
+    body = etree.fromstring('<p xmlns="http://www.tei-c.org/ns/1.0">bonum <del>quale</del> quatenus</p>')
+    assert lines_index.plain_word_count(body) == 2

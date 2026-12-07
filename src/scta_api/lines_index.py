@@ -42,7 +42,7 @@ from pathlib import Path
 from lxml import etree
 
 from . import config, sparql
-from .extract import DROP, NS, TEI, XML_ID, _local, parse
+from .extract import NS, PLAIN_DROP, TEI, XML_ID, _local, parse
 from .resolve import local_path
 from .search_index import normalize
 from .text import _WORD, _elements
@@ -60,7 +60,7 @@ DIPL_DROP = {"note", "reg", "corr", "abbr", "rdg", "head"}
 # older code wrong for this code: an instance that inherits an index of another format (deployments carry the
 # allocation's data over, see scta-nomad/jobs/scta-api.nomad) rebuilds it instead of serving it. Indexes written
 # before formats were recorded count as 1.
-FORMAT = 1
+FORMAT = 2  # 2: the plain words leave out <del>
 
 SCHEMA = """
 -- width/height: the PAGE image size, which the line boxes are measured in. The canvas (its size, for boxes in
@@ -393,8 +393,8 @@ def walk(doc, item: str, surfaces: set[str]) -> Walked:
         name = _local(el)
         if name in DIPL_DROP:
             dipl = False
-        # the plain profile's rules (extract.render): DROP, and corr only inside a lemma
-        if name in DROP or (name == "corr" and parent_name != "lem"):
+        # the plain profile's rules (extract.render): PLAIN_DROP, and corr only inside a lemma
+        if name in PLAIN_DROP or (name == "corr" and parent_name != "lem"):
             plain = False
         if el in units:
             para = Paragraph(units[el])
@@ -454,7 +454,8 @@ def segments(para: Paragraph) -> tuple[int, list[tuple[int, int, Line]]]:
 def plain_word_count(el) -> int:
     """The paragraph's word count as the corpus API counts it (the check on segments())."""
     from .extract import Options, render
-    return len(_WORD.findall(render(el, Options(quotes=True, punctuation=True, trim_quotes=True)).replace("&", "et")))
+    opts = Options(quotes=True, punctuation=True, trim_quotes=True, drop=PLAIN_DROP)
+    return len(_WORD.findall(render(el, opts).replace("&", "et")))
 
 
 # --- the build -----------------------------------------------------------------------------------------------

@@ -168,8 +168,9 @@ Both need scta-coordinates' derived data in the container, as the texts are; how
 
 ### The `plain` profile
 
-- **Left out:** `rdg`, `note`, `bibl`, `orig`, `head`, `lb`; `corr` unless inside a `<lem>`. These are the
-  eXist rules, kept as they were.
+- **Left out:** `rdg`, `note`, `bibl`, `orig`, `head`, `lb`; `corr` unless inside a `<lem>` (the eXist rules);
+  and `del` (since 2026-12-06): a deleted word isn't the text, an added one is, so
+  `<subst><add>hanc</add><del>aut</del></subst>` gives `hanc`. The legacy CSV routes keep `del`, as eXist did.
 - **Clean-up** (different from eXist): whitespace trimmed and collapsed; `&` → `et`; `/` kept
   (in this data it sits between words); with punctuation kept, all punctuation stays (`¶` too, since
   2026-11-29), no space before `, . ; : ? ! ) ]`, and quotations marked `"..."`; with punctuation stripped,

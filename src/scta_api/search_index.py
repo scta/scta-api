@@ -34,7 +34,7 @@ AUT = "http://www.loc.gov/loc.terms/relators/AUT"
 # older code wrong for this code: an instance that inherits an index of another format (deployments carry the
 # allocation's data over, see scta-nomad/jobs/scta-api.nomad) rebuilds it instead of serving it. Indexes written
 # before formats were recorded count as 1.
-FORMAT = 2  # 2: incipits (term kind 'incipit', table incipit, ifts)
+FORMAT = 3  # 2: incipits (term kind 'incipit', table incipit, ifts); 3: the plain text leaves out <del>
 
 SCHEMA = """
 CREATE TABLE term (key INTEGER PRIMARY KEY, kind TEXT NOT NULL, id TEXT NOT NULL, title TEXT, level INTEGER,

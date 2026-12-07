@@ -16,7 +16,10 @@ NS = {"tei": TEI}
 XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 
 # TEI elements whose content is left out of the text.
-DROP = {"rdg", "bibl", "note", "orig", "lb", "head"}
+DROP = frozenset({"rdg", "bibl", "note", "orig", "lb", "head"})
+# The corpus API's `plain` profile also leaves out deletions: a <del> (struck out, expunctuated) is not the text,
+# and an <add> (also the one in <subst><add/><del/></subst>) is. The legacy routes keep <del>, as eXist did.
+PLAIN_DROP = DROP | {"del"}
 
 # XPath's \s is only these four characters (Python's would also match NBSP etc.).
 _WS = r"[ \t\n\r]"
@@ -31,6 +34,7 @@ class Options:
     punctuation: bool = False  # keep punctuation (and wrap quotes in "...")
     amp_to_et: bool = False    # '&' -> 'et' (csv-canonical.xq does this; csv.xq doesn't)
     trim_quotes: bool = False  # "text" instead of " text " (the new API; the legacy routes keep the spaces)
+    drop: frozenset = DROP     # elements left out (PLAIN_DROP for the corpus API)
 
 
 def _local(el) -> str | None:
@@ -45,7 +49,7 @@ def render(el, opts: Options) -> str:
     if not isinstance(el.tag, str):  # comment or processing instruction
         return ""
     name = _local(el)
-    if name in DROP:
+    if name in opts.drop:
         return ""
     if name == "corr":
         parent = el.getparent()

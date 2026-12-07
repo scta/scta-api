@@ -159,3 +159,22 @@ def test_segment_shortened_and_errors(para_client):
     assert para_client.get("/api/corpus/v1/texts/p1@5-3").status_code == 400   # bad range
     assert para_client.get("/api/corpus/v1/texts/item1@1-2").status_code == 400  # not a paragraph
     assert para_client.get("/api/corpus/v1/texts/p1@1-2?format=xml").status_code == 400
+
+
+def test_plain_profile_leaves_out_deletions_and_keeps_additions(tmp_path):
+    f = tmp_path / "d.xml"
+    f.write_text('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div>'
+                 '<p xml:id="a">bonum et iustum <del rend="expunctuation">quale</del> quatenus secundum '
+                 '<subst><add place="margin-left">hanc</add> <del rend="expunctuation">aut</del></subst> viam</p>'
+                 '</div></body></text></TEI>')
+    r = Resolution("x", "expression", "structureItem", "x/critical/transcription", "w")
+    r.units.append(Unit("doc", f, None, "x", "x/critical/transcription"))
+    assert text.units(r, text.TextOptions(punctuation=False)).units[0].text == \
+        "bonum et iustum quatenus secundum hanc viam"
+
+
+def test_legacy_rules_keep_deletions():
+    from lxml import etree
+    from scta_api.extract import Options, render
+    el = etree.fromstring('<p xmlns="http://www.tei-c.org/ns/1.0">a <del>b</del> c</p>')
+    assert render(el, Options()).split() == ["a", "b", "c"]

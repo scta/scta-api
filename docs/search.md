@@ -33,7 +33,7 @@ lbp-components), citation tools (`sandbox/mpcRefAgent/tools/textRangeIdentify.js
 `word-lines` view.
 
 1. **Which text:** the corpus API's `plain` profile (`text.py`, the same as `/texts?format=txt`): `rdg`,
-   notes, `bibl`, `orig`, headings and line breaks left out; a word broken across a line
+   deletions (`del`), notes, `bibl`, `orig`, headings and line breaks left out; additions (`add`) kept; a word broken across a line
    (`lb break="no"`) stays one word; corrections kept only inside a lemma; outermost `<p>`s only;
    `&` written `et`.
 2. **What a word is:** **an unbroken run of letters and digits, or `&` or `§`.** Everything else

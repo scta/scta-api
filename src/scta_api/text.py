@@ -1,7 +1,9 @@
 """The corpus API's text core: a Resolution -> a list of text units (paragraphs), under a named profile.
 
-Separate from `extract.py`'s legacy behavior on purpose. Today the `plain` profile uses the same
-element rules as the old eXist routes (which TEI elements count as text), but it differs in the clean-up:
+Separate from `extract.py`'s legacy behavior on purpose. The `plain` profile uses the element rules of the old
+eXist routes (which TEI elements count as text), except that it also leaves out <del> (`extract.PLAIN_DROP`):
+a deleted word isn't the text, an added one is (`<subst><add>hanc</add><del>aut</del></subst>` -> `hanc`).
+It also differs in the clean-up:
 - whitespace is trimmed and collapsed, no stray leading/trailing spaces;
 - `&` becomes `et` (an abbreviation of a word: one word either way). `/` is kept: in this data it
   stands between words (`attritione/attractionem`), so removing it would glue them together;
@@ -29,11 +31,11 @@ from pathlib import Path
 import regex
 from lxml import etree
 
-from .extract import DROP, NS, TEI, XML_ID, Options, _local, parse, render
+from .extract import NS, PLAIN_DROP, TEI, XML_ID, Options, _local, parse, render
 from .resolve import Resolution
 
-PROFILES = {"plain": "Text of the edition: apparatus readings (rdg), notes, bibl, orig, headings and line "
-                     "breaks left out; corrections kept only inside a lemma."}
+PROFILES = {"plain": "Text of the edition: apparatus readings (rdg), deletions (del), notes, bibl, orig, headings "
+                     "and line breaks left out; additions (add) kept; corrections kept only inside a lemma."}
 
 _PUNCT_SPACE = regex.compile(r"\s+([,.;:?!)\]])")
 _NON_WORD = regex.compile(r"[^\p{L}\p{N}§]+")
@@ -86,7 +88,7 @@ def _doc(path: Path):
 def _is_unit_p(p) -> bool:
     for anc in p.iterancestors():
         name = _local(anc)
-        if name == "p" or name in DROP:
+        if name == "p" or name in PLAIN_DROP:
             return False
     return True
 
@@ -109,7 +111,7 @@ def _elements(doc, fragment: str | None) -> list:
 def units(res: Resolution, opts: TextOptions) -> Result:
     if opts.profile not in PROFILES:
         raise ValueError(f"unknown profile {opts.profile!r}; known: {', '.join(PROFILES)}")
-    legacy_opts = Options(quotes=opts.quotes, punctuation=opts.punctuation, trim_quotes=True)
+    legacy_opts = Options(quotes=opts.quotes, punctuation=opts.punctuation, trim_quotes=True, drop=PLAIN_DROP)
     out, missing = [], []
     for u in res.units:
         if u.path is None or not u.path.is_file():
