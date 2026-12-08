@@ -20,7 +20,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from .routers import corpus, iiif, interpretation, lines, resource
+from .routers import citations, corpus, iiif, interpretation, lines, resource
 
 # name in SCTA_APIS -> what its docs page shows
 APIS = {
@@ -58,6 +58,13 @@ APIS = {
         "summary": "Generated summaries, claims and concepts of SCTA texts, from a paragraph up to a whole work, "
                    "compiled daily from the interpretation.json files in the scta-texts repos.",
         "prose": "/docs/interpretation-api/",
+    },
+    "citations": {
+        "prefix": citations.PREFIX, "version": "v1", "title": "SCTA citations API",
+        "routers": (citations.router,),
+        "summary": "The quotations and references in the SCTA texts and what each cites, down to the word range: "
+                   "the citations made within any resource, or of any resource or passage, listed or counted.",
+        "prose": "/docs/citations-api/",
     },
 }
 

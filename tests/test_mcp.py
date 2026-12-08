@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scta_api import app as app_module
-from scta_api import mcp
+from scta_api import citations_build, mcp
 from scta_api.resolve import Resolution, Unit
 from scta_api.sparql import NotFound
 
@@ -26,6 +26,7 @@ def fixture_resolve(the_id):
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(mcp, "resolve", fixture_resolve)
+    monkeypatch.setattr(citations_build, "start", lambda: None)  # no build from the live triplestore in tests
     with TestClient(app_module.app) as c:  # runs the lifespan, which starts the MCP session manager
         yield c
 
@@ -80,7 +81,7 @@ def test_tools_list_has_all_tools(client):
     names = {t["name"] for t in rpc(client, "tools/list")["result"]["tools"]}
     assert names == {"get_text", "get_structure", "search_texts", "describe_resource", "locate_seg", "get_line_image",
                      "compare_witnesses", "find_similar", "find_text_reuse", "get_interpretation",
-                     "search_interpretations"}
+                     "search_interpretations", "find_citations"}
 
 
 def test_get_structure(monkeypatch):

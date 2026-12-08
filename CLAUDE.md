@@ -20,6 +20,10 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   interpretation index, every `interpretation.json` in the texts compiled into SQLite in seconds, and answers its
   queries), `interpretation_build.py` (builds it at startup and daily at 04:45, after the texts sync; state in
   `/health`). Formerly the separate scta-interpretation service, folded in 2026-12-07.
+  `citations_index.py` (builds the citations index: every `<quote>`/`<ref>` with a source, copied **from the
+  triplestore**, not the TEI, so scta-rdf stays the one harvester; ranges as integers, ancestors of both ends in
+  tables; answers its queries), `citations_build.py` (at startup if there is none, daily at 05:30 after the nightly
+  build; needs no texts; state in `/health`).
 - **routers** (`routers/`), each serving its full public path:
   - `corpus.py` at `/api/corpus/v1` (was the "text API" at `/api/text/v1` until 2026-11-27): `/texts/{id}` gives any SCTA id's text as units (paragraphs) in
     json/csv/txt/xml; `/nav/{id}` gives structure: parent, children, manifestations, each linking to `/nav`
@@ -54,6 +58,10 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
     interpretation index. Routes and record shape are kept exactly as the former scta-interpretation service had
     them (its clients: scta-wiki's tools, the docs). User docs: `docs/interpretation-api.md` (published by
     scta-docs at `scta.info/docs/interpretation-api/`).
+  - `citations.py` at `/api/citations/v1`: `/from/{id}` (what a resource quotes and refers to) and `/to/{id}` (who
+    cites a resource, anything in it, or a word range `<pid>@a-b`, `match=overlap|within`), listed or counted
+    (`group=paragraph|work`), json/csv. The same data stays in SPARQL; this is the easier interface to it. User docs:
+    `docs/citations-api.md`.
   - Planned: DTS.
 - **MCP** (`mcp.py`, not a router): an MCP server for language models at `/mcp` (Streamable HTTP, JSON-RPC 2.0;
   stateless, JSON responses, public). Its route is added to the app and its session manager runs in the app's
@@ -64,7 +72,8 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search).
   `mcp_services.py` adds `find_similar`, `find_text_reuse` (scta-vector-service, which keeps its own data and
   deployment: by HTTP to its public REST API, `SCTA_SIMILARITY_URL`; if it is down only those two say so) and
-  `get_interpretation`, `search_interpretations` (the interpretation index, in process). User docs:
+  `get_interpretation`, `search_interpretations` (the interpretation index, in process) and `find_citations` (the
+  citations index, in process). User docs:
   `docs/mcp.md` (published by scta-docs at `scta.info/docs/mcp/`; `test_user_docs_list_every_tool` keeps its tool table
   in step with the code: a new or changed tool updates it). Design: `docs/mcp-sketch.md`.
 - **Ids go in the path** (canonical); `?resource=<id or full IRI>` is an alternative on `/resources`,
@@ -83,8 +92,8 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
 - **`/health` and `/ready`**: `/health` is liveness (200 while the process is up; Nomad restarts the task if it
   fails). `/ready` is 503 until the texts and the indexes are there; Nomad routes and rolls deploys on it, and a
   deploy's new allocation inherits the old one's data, so it is ready at once (`../scta-nomad/jobs/scta-api.nomad`).
-  **When a change makes an existing search, line or interpretation index wrong for the new code, raise `FORMAT`** in
-  `search_index.py` / `lines_index.py` / `interpretation_index.py`: an inherited index of another format is then rebuilt, not served.
+  **When a change makes an existing search, line, interpretation or citations index wrong for the new code, raise `FORMAT`** in
+  `search_index.py` / `lines_index.py` / `interpretation_index.py` / `citations_index.py`: an inherited index of another format is then rebuilt, not served.
 - Traefik routes the public prefixes to this app and **strips nothing**. Links are built from the request's
   origin (`X-Forwarded-Proto/Host`, or `SCTA_PUBLIC_ORIGIN`).
 

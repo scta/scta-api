@@ -16,8 +16,8 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from . import apidocs, config, interpretation_build, lines_build, mcp, search_build, sparql, texts_sync
-from .routers import corpus, iiif, interpretation, legacy, lines, oai, resource
+from . import apidocs, citations_build, config, interpretation_build, lines_build, mcp, search_build, sparql, texts_sync
+from .routers import citations, corpus, iiif, interpretation, legacy, lines, oai, resource
 from .web import origin
 
 ROUTERS = {
@@ -28,6 +28,7 @@ ROUTERS = {
     "iiif": (iiif.router, iiif.legacy),  # /api/iiif/v2: IIIF Presentation 2; /iiif: the same, scta-site's paths
     "lines": lines.router,    # /api/lines/v1: codices by page and line, from the line index (docs/lines-redesign.md)
     "interpretation": interpretation.router,  # /api/interpretation/v1: generated summaries, from interpretation.json
+    "citations": citations.router,  # /api/citations/v1: quotations and references by word range, from the graph
 }
 
 # The app's own log lines (the texts sync's progress) next to uvicorn's, in the container log. uvicorn sets up
@@ -58,6 +59,8 @@ async def lifespan(app: FastAPI):
         search_build.start()  # each instance builds its own search index (deployment only)
     if {"interpretation", "mcp"} & set(config.APIS):
         interpretation_build.start()  # the interpretation index, from the interpretation.json files in the texts
+    if {"citations", "mcp"} & set(config.APIS):
+        citations_build.start()  # the citations index, copied from the triplestore (needs no texts)
     if {"lines", "mcp"} & set(config.APIS):
         lines_build.start()   # and its own line index (docs/lines-redesign.md), for the lines API and get_line_image
     async with AsyncExitStack() as stack:
@@ -104,7 +107,8 @@ def health():
                       **texts_sync.STATUS.as_dict()},
             "search": {"index": config.SEARCH_INDEX, **search_build.STATUS.as_dict()},
             "lines": {"index": config.LINES_INDEX, **lines_build.STATUS.as_dict()},
-            "interpretation": {"index": config.INTERPRETATION_INDEX, **interpretation_build.STATUS.as_dict()}}
+            "interpretation": {"index": config.INTERPRETATION_INDEX, **interpretation_build.STATUS.as_dict()},
+            "citations": {"index": config.CITATIONS_INDEX, **citations_build.STATUS.as_dict()}}
 
 
 @app.get("/ready")
@@ -118,7 +122,7 @@ def ready():
     if texts_sync.STATUS.state not in ("disabled", "ready"):
         missing.append("texts")
     for name, status in (("search", search_build.STATUS), ("lines", lines_build.STATUS),
-                         ("interpretation", interpretation_build.STATUS)):
+                         ("interpretation", interpretation_build.STATUS), ("citations", citations_build.STATUS)):
         if status.state not in ("off", "ready"):
             missing.append(name)
     body = {"ready": not missing, **({"waiting for": missing} if missing else {})}
@@ -143,6 +147,8 @@ def root(request: Request):
         apis["oai"] = f"{o}{oai.PATH}?verb=Identify"
     if "interpretation" in config.APIS:
         apis["interpretation"] = f"{o}{interpretation.PREFIX}/"
+    if "citations" in config.APIS:
+        apis["citations"] = f"{o}{citations.PREFIX}/"
     if "mcp" in config.APIS:
         apis["mcp"] = f"{o}{mcp.PATH} (MCP server for language models: add it as a connector)"
     return {"service": "scta-api", "apis": apis, "docs": f"{o}/api/docs"}

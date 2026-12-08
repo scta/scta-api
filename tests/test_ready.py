@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scta_api import app as app_module
-from scta_api import lines_build, lines_index, search_build, search_index, texts_sync
+from scta_api import citations_build, lines_build, lines_index, search_build, search_index, texts_sync
 
 
 @pytest.fixture
@@ -14,6 +14,7 @@ def states(monkeypatch):
     monkeypatch.setattr(texts_sync, "STATUS", texts_sync.Status())
     monkeypatch.setattr(search_build, "STATUS", search_build.Status())
     monkeypatch.setattr(lines_build, "STATUS", lines_build.Status())
+    monkeypatch.setattr(citations_build, "STATUS", citations_build.Status())
 
     def set_(texts, search, lines):
         texts_sync.STATUS.state, search_build.STATUS.state, lines_build.STATUS.state = texts, search, lines

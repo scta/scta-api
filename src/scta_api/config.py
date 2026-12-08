@@ -16,7 +16,7 @@ EXIST_BASE = os.environ.get("SCTA_EXIST_BASE", "https://exist.scta.info/exist/ap
 PUBLIC_ORIGIN = os.environ.get("SCTA_PUBLIC_ORIGIN")
 
 # Which APIs (routers) this deployment serves, comma-separated. Default: all.
-APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif,lines,interpretation,mcp").split(",") if a.strip()]
+APIS = [a.strip() for a in os.environ.get("SCTA_APIS", "corpus,legacy,oai,resource,iiif,lines,interpretation,citations,mcp").split(",") if a.strip()]
 
 # Where the texts come from. Unset (local development): the clones already in TEXTS_DIR, never touched.
 # "github" (deployment): TEXTS_DIR is filled from the scta-texts org on GitHub at startup and updated daily at
@@ -77,3 +77,12 @@ INTERPRETATION_INDEX = os.environ.get("SCTA_INTERPRETATION_INDEX") or str(
     TEXTS_DIR.parent / "interpretations.sqlite" if TEXTS_SYNC == "github"
     else Path(__file__).resolve().parents[2] / ".scratch" / "interpretations.sqlite")
 INTERPRETATION_BUILD_AT = os.environ.get("SCTA_INTERPRETATION_BUILD_AT", "04:45")
+
+# The citations index (citations_index.py, citations_build.py), a SQLite file copied from the triplestore (every
+# <quote>/<ref> with a source, and its word range): at startup if there is none, and daily at CITATIONS_BUILD_AT
+# (after the nightly build is loaded). About four minutes of SPARQL. Deployed: next to the texts; locally:
+# .scratch/citations.sqlite (build by hand: `python -m scta_api.citations_index .scratch/citations.sqlite`).
+CITATIONS_INDEX = os.environ.get("SCTA_CITATIONS_INDEX") or str(
+    TEXTS_DIR.parent / "citations.sqlite" if TEXTS_SYNC == "github"
+    else Path(__file__).resolve().parents[2] / ".scratch" / "citations.sqlite")
+CITATIONS_BUILD_AT = os.environ.get("SCTA_CITATIONS_BUILD_AT", "05:30")

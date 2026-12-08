@@ -1,4 +1,5 @@
-"""MCP tools over similarity (scta-vector-service) and interpretations (this app's interpretation index).
+"""MCP tools over similarity (scta-vector-service), interpretations (this app's interpretation index) and citations
+(the citations index).
 
 The rest of the MCP server calls this app's core in process. The similarity tools can't: that service keeps its
 own data (3.5 GB of vectors) and is deployed on its own, so they call its public REST API over HTTP
@@ -16,9 +17,11 @@ import httpx
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from . import citations_index as cites
 from . import config
 from . import interpretation_index as interp
 from .mcp import _short, server
+from .text import SegmentError, parse_segment
 
 # read-only, and the answer comes from another service
 REMOTE = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=True)
@@ -239,4 +242,102 @@ def search_interpretations(
     if offset + len(page) < len(ids):
         lines += ["", f"(More: call search_interpretations again with offset={offset + len(page)}.)"]
     lines += ["", CAVEAT]
+    return "\n".join(lines)
+
+
+# --- citations ----------------------------------------------------------------------------------------------
+
+CITES_NOT_READY = "The citations index is still being built (the service just started). Try again in a few minutes."
+TEXT_SHOWN = 120
+
+
+def _clip(s: str | None, n: int = TEXT_SHOWN) -> str:
+    s = s or ""
+    return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + " …"
+
+
+def _end(d: dict) -> str:
+    """'Peter Lombard, Sententiae, Liber 1, ... [pll1d1c1-vanspv@1-4]' for one end of a citation."""
+    who = d.get("author_title")
+    title = d.get("title") or ""
+    ref = d.get("segment") or d.get("id") or d.get("paragraph")
+    return ", ".join(x for x in (who, title) if x) + f" [{ref}]"
+
+
+@server.tool(annotations=LOCAL, structured_output=False)
+def find_citations(
+    id: Annotated[str, Field(description="An SCTA id (or its URI). direction='to': a paragraph or verse, a word "
+                                         "range of a paragraph ('pll1d1c1-vanspv@1-20'), or anything larger "
+                                         "(a question, a book, a work, 'bible'). direction='from': a paragraph "
+                                         "or anything larger.")],
+    direction: Annotated[Literal["to", "from"], Field(description="'to': who quotes or refers to this. 'from': "
+                                                                  "what this quotes or refers to.")] = "to",
+    kind: Annotated[Literal["quote", "ref"] | None, Field(description="Only quotations or only references.")] = None,
+    within: Annotated[str | None, Field(description="Only citations whose other end is within this SCTA id "
+                                                    "(e.g. direction='from', within='bible': only its Bible "
+                                                    "quotations; direction='to', within a work: only that "
+                                                    "work's citations).")] = None,
+    group: Annotated[Literal["paragraph", "work"] | None, Field(description="Count by the other end instead of "
+                                                                            "listing: by paragraph or by work, "
+                                                                            "most first.")] = None,
+    offset: Annotated[int, Field(ge=0, description="Results to skip, for the next page.")] = 0,
+    limit: Annotated[int, Field(ge=1, le=100, description="How many results.")] = 25,
+) -> str:
+    """The quotations and references that editors have marked in the SCTA texts, with what each cites down to the
+    word range: who quotes a passage (direction='to'), or what a passage, question or work quotes
+    (direction='from'). Each result names the citing paragraph and the cited passage by SCTA id
+    ('<paragraph>@<first>-<last>' when the cited words are known), so get_text can read either. Only marked
+    citations are covered; for unmarked shared wording use find_text_reuse.
+    """
+    rid = _short(id)
+    try:
+        if direction == "from":
+            if "@" in rid:
+                return "direction='from' takes a paragraph or larger, not a word range: give the paragraph id."
+            q = cites.Query(from_id=rid, kind=kind, source_within=within)
+            by = {"paragraph": "source", "work": "source_work"}.get(group or "")
+        else:
+            seg = None
+            if "@" in rid:
+                try:
+                    seg = parse_segment(rid)
+                except SegmentError as e:
+                    return str(e)
+            if seg:
+                q = cites.Query(to_id=seg.paragraph, start=seg.start, end=seg.end, kind=kind, citing_within=within)
+            else:
+                q = cites.Query(to_id=rid, kind=kind, citing_within=within)
+            by = {"paragraph": "paragraph", "work": "work"}.get(group or "")
+        what = "citations " + ("made in" if direction == "from" else "of") + f" {rid}"
+        if within:
+            what += f" ({'citing' if direction == 'to' else 'cited'} side within {within})"
+        if group:
+            items, total = q.groups(by, limit, offset)
+        else:
+            items, total = q.page(limit, offset)
+    except cites.Unavailable:
+        return CITES_NOT_READY
+    if not total:
+        return (f"No {what} in the graph. Only citations an editor marked with a source are recorded; try a "
+                f"larger part, the other direction, or find_text_reuse.")
+    if not items:
+        return f"Offset {offset} is past the end: {total} results."
+    if group:
+        side = "cited" if direction == "from" else "citing"
+        lines = [f"{what}, counted by {side} {group}: {total} groups; {offset + 1}–{offset + len(items)}.", ""]
+        lines += [f"{n}. [{g['id']}] {g['title'] or ''} — {g['count']}" for n, g in enumerate(items, offset + 1)]
+    else:
+        lines = [f"{total} {what}; {offset + 1}–{offset + len(items)}.", ""]
+        for n, c in enumerate(items, offset + 1):
+            src, by_ = c["cited"], c["citing"]
+            head = f"{n}. {c['kind']} [{c['element']}]"
+            if direction == "from":
+                lines.append(f"{head} in [{by_['paragraph']}] → {_end(src)}")
+            else:
+                lines.append(f"{head} by {_end(by_)} → [{src['segment'] or src['id']}]")
+            detail = "; ".join(x for x in (f"“{_clip(c['text'])}”" if c["text"] else "", c["citation"] or "") if x)
+            if detail:
+                lines.append(f"   {detail}")
+    if offset + len(items) < total:
+        lines += ["", f"(More: call find_citations again with offset={offset + len(items)}.)"]
     return "\n".join(lines)
