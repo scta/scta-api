@@ -41,7 +41,7 @@ from pathlib import Path
 
 from lxml import etree
 
-from . import config, sparql
+from . import codex_meta, config, sparql
 from .extract import NS, PLAIN_DROP, TEI, XML_ID, _local, parse
 from .resolve import local_path
 from .search_index import normalize
@@ -60,7 +60,7 @@ DIPL_DROP = {"note", "reg", "corr", "abbr", "rdg", "head"}
 # older code wrong for this code: an instance that inherits an index of another format (deployments carry the
 # allocation's data over, see scta-nomad/jobs/scta-api.nomad) rebuilds it instead of serving it. Indexes written
 # before formats were recorded count as 1.
-FORMAT = 2  # 2: the plain words leave out <del>
+FORMAT = 3  # 2: the plain words leave out <del>; 3: the codex's type, date and place
 
 SCHEMA = """
 -- width/height: the PAGE image size, which the line boxes are measured in. The canvas (its size, for boxes in
@@ -91,7 +91,10 @@ CREATE VIRTUAL TABLE line_fts USING fts5 (norm, content='', tokenize='unicode61 
 CREATE TABLE codex (id TEXT PRIMARY KEY, pages INTEGER, lines INTEGER, tei_lines INTEGER, matched INTEGER,
                     witnesses INTEGER, words INTEGER, placed INTEGER, problems INTEGER,  -- the build's counts
                     title TEXT,                                                        -- its dc:title in the graph
-                    coordinates INTEGER);  -- 1: from a coordinate repo; 0: the graph's pages only, no lines yet
+                    coordinates INTEGER,  -- 1: from a coordinate repo; 0: the graph's pages only, no lines yet
+                    -- from the graph (the CDF): manuscript or book; the date and place strings as written, and
+                    -- what codex_meta parses from them (years, region; null when absent or not parsed)
+                    type TEXT, date TEXT, not_before INTEGER, not_after INTEGER, place TEXT, region TEXT);
 CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT);
 """
 INDEXES = """
@@ -119,6 +122,10 @@ KINDS = {
     "line-without-lb": "lines of the page that no lb in the TEI names",
     "line-without-outline": "a TextLine with an empty outline (a stray line?): it counts, but has no box",
     "page-without-text": "a page with lines but no text in any transcription (not transcribed, or front matter?)",
+    "date-not-parsed": "the codex's date (CDF <date>) doesn't follow the cdf-schema convention (EDTF: 1552, "
+                       "1275/1300, 12XX, 0779/ ...), so it has no years to sort or filter by",
+    "place-not-parsed": "the codex's place (CDF <place>) doesn't end in a region from the cdf-schema list "
+                        "(e.g. Paris, France), so it has no region to filter by",
     "word-count": "the walk counted a paragraph's words differently from the plain text (a bug here, please report)",
 }
 
@@ -209,6 +216,9 @@ class CodexInfo:
     canvases: dict[str, Canvas] = field(default_factory=dict)
     witnesses: list[Witness] = field(default_factory=list)
     title: str | None = None   # the codex's dc:title, e.g. "Paris, Bibl. Mazarine, ms. 915": a label for people
+    type: str | None = None    # manuscript or book (sctap:codexType)
+    date: str | None = None    # sctap:publicationDate, as written in the CDF (cdf-schema: EDTF)
+    place: str | None = None   # sctap:publicationPlace, as written ("City, Region")
 
 
 def graph_codices() -> list[str]:
@@ -220,8 +230,18 @@ def codex_surfaces(codex: str) -> CodexInfo:
     """The codex's title, surfaces (with their order) and canvases, from the graph; no witnesses."""
     c = sparql.iri(codex)
     info = CodexInfo()
-    titles = sparql.select(f"SELECT ?title WHERE {{ {c} <http://purl.org/dc/elements/1.1/title> ?title }} LIMIT 1")
-    info.title = titles[0]["title"].strip() if titles else None
+    about = sparql.select(f"""
+SELECT ?title ?type ?date ?place WHERE {{
+  OPTIONAL {{ {c} <http://purl.org/dc/elements/1.1/title> ?title }}
+  OPTIONAL {{ {c} <{P}codexType> ?type }}
+  OPTIONAL {{ {c} <{P}publicationDate> ?date }}
+  OPTIONAL {{ {c} <{P}publicationPlace> ?place }}
+}} LIMIT 1""")
+    row = about[0] if about else {}
+    text = lambda k: (row.get(k) or "").strip() or None  # noqa: E731
+    info.title, info.date, info.place = text("title"), text("date"), text("place")
+    kind = text("type")  # http://scta.info/resource/codexTypeManuscript -> manuscript
+    info.type = kind.rsplit("codexType", 1)[-1].lower() if kind and "codexType" in kind else None
     for row in sparql.select(f"""
 SELECT ?s ?o ?canvas ?cw ?ch ?svc ?iw ?ih WHERE {{
   {c} <{P}hasSurface> ?s .
@@ -499,6 +519,13 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path | None, info: C
     def problem(surface, kind, detail="", source=None):
         problems.append((codex, f"{codex}/{surface}" if surface else None, kind, detail, source))
 
+    date = codex_meta.parse_date(info.date)
+    region = codex_meta.parse_place(info.place)
+    if info.date and date is None:
+        problem(None, "date-not-parsed", info.date)
+    if info.place and region is None:
+        problem(None, "place-not-parsed", info.place)
+
     # geometry: every surface of the graph and every page file, in the codex's order (so surface keys follow it);
     # a surface with no page file has no lines (no coordinates yet), but its canvas and image all the same
     pages = {}
@@ -616,9 +643,11 @@ def build_codex(db: sqlite3.Connection, codex: str, folder: Path | None, info: C
     result = {"codex": codex, "pages": sum(1 for k, c in pages.values() if c), "lines": sum(c for _, c in pages.values()),
               "tei_lines": sum(len(v) for v in tei_lines.values()), "matched": matched,
               "witnesses": len(info.witnesses), "words": words_total, "placed": placed_total, "problems": dict(kinds)}
-    db.execute("INSERT INTO codex VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+    db.execute("INSERT INTO codex (id, pages, lines, tei_lines, matched, witnesses, words, placed, problems, title, "
+               "coordinates, type, date, not_before, not_after, place, region) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                (codex, result["pages"], result["lines"], result["tei_lines"], matched, len(info.witnesses),
-                words_total, placed_total, len(problems), info.title, int(folder is not None)))
+                words_total, placed_total, len(problems), info.title, int(folder is not None), info.type, info.date,
+                date.not_before if date else None, date.not_after if date else None, info.place, region))
     return result
 
 

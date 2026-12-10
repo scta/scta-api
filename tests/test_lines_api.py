@@ -30,11 +30,13 @@ def client(tmp_path, monkeypatch):
     info = CodexInfo({"1r": 1, "1v": 2, "2r": 3}, canvases,
                      [Witness("it1/cod-x", "it1/cod-x/transcription",
                               "https://github.com/scta-texts/repo/raw/master/it1/cod-x_it1.xml", "it1", 1,
-                              expression="work1")], title="Codex X, ms. 1")
+                              expression="work1")], title="Codex X, ms. 1",
+                     type="manuscript", date="1275/1300", place="Paris, France")
     monkeypatch.setattr(lines_index, "codex_info", lambda codex: info)
     # and a codex the graph has but the coordinate repos don't: its pages, no lines
     y = CodexInfo({"9": 1, "10": 2}, {p: Canvas(f"https://c/y{p}", 500, 1000, f"https://images.example/cod-y/{p}.jpg",
-                                               1000, 2000) for p in ("9", "10")}, title="Y")
+                                               1000, 2000) for p in ("9", "10")}, title="Y",
+                     type="book", date="1299A", place="Venice")  # not in the cdf-schema convention
     monkeypatch.setattr(lines_index, "codex_surfaces", lambda codex: y)
     monkeypatch.setattr(lines_index, "graph_codices", lambda: ["cod-x", "cod-y"])
     out = tmp_path / "lines.sqlite"
@@ -186,3 +188,49 @@ def test_iiif_search_within_a_codex_and_a_manifestation(client):
     assert client.get("/api/iiif/v2/work2/cod-x/search?q=deus").status_code == 404
     assert client.get("/api/iiif/v2/codex/cod-x/search?q=deus&page=0").status_code == 400
     assert client.get("/iiif/codex/cod-x/search?q=deus").status_code == 404   # no legacy URL
+
+
+# --- a codex's type, date and place; search filters and facets ----------------------------------------------------
+
+def test_codices_have_type_date_and_place(client):
+    cs = {c["codex"]: c for c in client.get(f"{B}/codices").json()["codices"]}
+    assert cs["cod-x"]["type"] == "manuscript"
+    assert cs["cod-x"]["date"] == {"label": "1275/1300", "notBefore": 1275, "notAfter": 1300}
+    assert cs["cod-x"]["place"] == {"label": "Paris, France", "region": "France"}
+    assert "not_before" not in cs["cod-x"] and "region" not in cs["cod-x"]
+    c = client.get(f"{B}/codices/cod-x").json()
+    assert c["title"] == "Codex X, ms. 1" and c["date"]["notBefore"] == 1275
+
+
+def test_dates_and_places_outside_the_convention_are_kept_and_reported(client):
+    y = {c["codex"]: c for c in client.get(f"{B}/codices").json()["codices"]}["cod-y"]
+    assert y["date"] == {"label": "1299A", "notBefore": None, "notAfter": None}
+    assert y["place"] == {"label": "Venice", "region": None}
+    r = client.get(f"{B}/codices/cod-y/report").json()
+    assert r["kinds"]["date-not-parsed"]["problems"][0]["detail"] == "1299A"
+    assert r["kinds"]["place-not-parsed"]["problems"][0]["detail"] == "Venice"
+
+
+def test_search_facets_in_the_corpus_search_shape(client):
+    j = client.get(f"{B}/search", params={"q": "deus", "facets": "codex,codexType,region,century", "limit": 0}).json()
+    assert j["results"] == [] and j["total"] > 0
+    f = j["facets"]
+    assert f["codex"] == {"count": 1, "values": [{"id": "cod-x", "title": "Codex X, ms. 1", "count": j["total"]}]}
+    assert f["codexType"]["values"] == [{"id": "manuscript", "title": "Manuscripts", "count": j["total"]}]
+    assert f["region"]["values"][0]["id"] == "France"
+    assert f["century"]["values"] == [{"id": "1200", "title": "13th century", "count": j["total"]}]
+    assert "facets" not in client.get(f"{B}/search", params={"q": "deus"}).json()
+    assert client.get(f"{B}/search", params={"q": "deus", "facets": "author"}).status_code == 400
+
+
+def test_search_filters_by_codex_type_region_and_date(client):
+    total = client.get(f"{B}/search", params={"q": "deus", "limit": 0}).json()["total"]
+    count = lambda **p: client.get(f"{B}/search", params={"q": "deus", "limit": 0, **p}).json()["total"]  # noqa: E731
+    assert count(codexType="manuscript") == total and count(codexType="book") == 0
+    assert count(region="France") == total and count(region=["Italy", "unplaced"]) == 0
+    assert count(dateFrom=1250, dateTo=1280) == total   # overlaps 1275/1300
+    assert count(dateFrom=1301) == 0 and count(dateTo=1274) == 0
+    j = client.get(f"{B}/search", params={"q": "deus", "region": "France", "dateFrom": 1250}).json()
+    assert j["filters"] == {"region": ["France"], "dateFrom": 1250} and len(j["results"]) == min(total, 20)
+    assert client.get(f"{B}/search", params={"q": "deus", "region": "Narnia"}).status_code == 400
+    assert client.get(f"{B}/search", params={"q": "deus", "dateFrom": 1400, "dateTo": 1300}).status_code == 400

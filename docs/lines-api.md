@@ -23,13 +23,13 @@ coordinates of the IIIF canvas, and every line comes with a link to its cropped 
 
 | Route | What |
 | --- | --- |
-| `/codices` | Every codex, with its pages and lines, and how many lines are matched to a transcription. |
-| `/codices/{codex}` | A codex's pages in order, with their line counts, and the items it carries. |
+| `/codices` | Every codex, with its type (manuscript or book), date and place, its pages and lines, and how many lines are matched to a transcription. |
+| `/codices/{codex}` | A codex's title, type, date and place, its pages in order with their line counts, and the items it carries. |
 | `/surfaces/{codex}/{page}` | A page: its canvas and image, and every line (box, text, image). |
 | `/lines/{codex}/{page}/{n}` | One line: box, text, image, the words of each paragraph on it, the lines before and after. |
 | `/lines/{codex}/{page}/{n}/image` | A redirect to the IIIF image of the line; `through=` for several lines, `width=` to scale. |
 | `/zones/{paragraph}/{witness}` | Where a paragraph is on the pages of a witness: runs of lines, each with its box and image. With `@first-last`, only those words. With the paragraph id alone, the witnesses that have lines. |
-| `/search?q=&codex=` | Lines whose text matches, in page order, each with its box and image. |
+| `/search?q=` | Lines whose text matches, in codex and page order, each with its box and image. Filters and facets: see [Searching across codices](#searching-across-codices). |
 | `/codices/{codex}/report` | Where the transcription and the page geometry disagree: a to-do list for editors. |
 
 ```bash
@@ -47,6 +47,44 @@ curl 'https://scta.info/api/lines/v1/lines/cod-d04s02/2r/1'
 ```
 
 `pad=` (image pixels) widens every crop.
+
+## Searching across codices
+
+`/search` takes the corpus search's syntax (words, `"a phrase"`, `prefix*`, `OR`, `NOT`; `v` = `u`, `j` = `i`,
+`ae` = `e`) and these filters:
+
+| Parameter | Keeps the lines in |
+| --- | --- |
+| `codex=` | one codex |
+| `codexType=manuscript` or `book` | manuscripts, or printed books |
+| `region=` (repeatable) | codices from that region, e.g. `France`, or `unplaced` |
+| `dateFrom=`, `dateTo=` | codices whose dates overlap those years; undated codices are left out |
+
+`facets=codex,codexType,region,century` counts the matching lines by each, in the corpus search's shape: for each
+facet, the number of distinct values and the values by count. `century` counts a codex in the century of the middle
+of its date range. `facetLimit=` cuts the codex facet (default 50, `0` for all). With `limit=0` the answer has the
+total and the facets and no lines.
+
+```bash
+curl 'https://scta.info/api/lines/v1/search?q=quod&codexType=manuscript&facets=codex,century&facetLimit=0&limit=0'
+```
+
+```json
+{"q": "quod", "codex": null, "manifestation": null, "filters": {"codexType": "manuscript"},
+ "total": 0, "limit": 0, "offset": 0, "results": [],
+ "facets": {"codex": {"count": 0, "values": [{"id": "<codex>", "title": "<its title>", "count": 0}]},
+            "century": {"count": 0, "values": [{"id": "1300", "title": "14th century", "count": 0}]}}}
+```
+
+(The counts here are placeholders.) A viewer that shows a few lines per codex asks for the facets first, then each
+codex's lines with `codex=<id>&limit=5`, and `offset=5` for the next five.
+
+A codex's date and place come from its Codex Description File, written as the
+[cdf-schema convention](https://github.com/scta/cdf-schema#date-and-place) asks: dates in EDTF (`1552`, `1275/1300`,
+`12XX`, `0779/`) and places as `City, Region`. `/codices` gives both the string and what it parses to
+(`"date": {"label": "1275/1300", "notBefore": 1275, "notAfter": 1300}`, `"place": {"label": "Paris, France",
+"region": "France"}`). A string that doesn't follow the convention keeps its label, gets no years or region, and is
+listed in the codex's report (`date-not-parsed`, `place-not-parsed`).
 
 ## Coverage
 

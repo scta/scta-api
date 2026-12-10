@@ -4,6 +4,8 @@ Design and decisions: docs/lines-redesign.md (D5: a separate API; "Step 3: the l
 `/lines/.../image`, which redirects to the IIIF Image API. Boxes are `[x, y, w, h]` in canvas coordinates.
 """
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 
@@ -46,10 +48,11 @@ def index(request: Request):
         "line": f"{b}/lines/{{codex}}/{{page}}/{{n}}{{?pad}}",
         "line image": f"{b}/lines/{{codex}}/{{page}}/{{n}}/image{{?through,pad,width}}",
         "zones": f"{b}/zones/{{paragraph}}/{{witness}}{{@first-last}}{{?pad}}",
-        "search": f"{b}/search{{?q,codex,limit,offset,pad}}",
+        "search": f"{b}/search{{?q,codex,codexType,region,dateFrom,dateTo,facets,facetLimit,limit,offset,pad}}",
         "examples": [f"{b}/codices/cod-d04s02", f"{b}/surfaces/cod-d04s02/2r", f"{b}/lines/cod-d04s02/2r/1",
                      f"{b}/lines/cod-d04s02/2r/1/image?through=3", f"{b}/zones/ddsliv-b1omap-d1e560/cod-d04s02",
-                     f"{b}/zones/ddsliv-b1omap-d1e560/cod-d04s02@10-20", f"{b}/search?q=sacramentum&codex=cod-d04s02"],
+                     f"{b}/zones/ddsliv-b1omap-d1e560/cod-d04s02@10-20", f"{b}/search?q=sacramentum&codex=cod-d04s02",
+                     f"{b}/search?q=quod&codexType=manuscript&facets=codex,region,century&limit=0"],
     }
 
 
@@ -117,7 +120,23 @@ def zones(request: Request, the_id: str, pad: int = PAD):
 def search_lines(q: str = Query(..., description='Words to find in a line. "a phrase", prefix*, OR, NOT, as in '
                                                  "the corpus search; spelling normalized (v = u, j = i, ae = e)."),
                  codex: str | None = Query(None, description="Only in this codex."),
-                 limit: int = Query(20, ge=1, le=200), offset: int = Query(0, ge=0), pad: int = PAD):
+                 codexType: Literal["manuscript", "book"] | None = Query(None, description="Only in manuscripts, or "
+                                                                                           "only in printed books."),
+                 region: list[str] = Query([], description="Only in codices from this region (repeatable): a region "
+                                                           "of the cdf-schema list, e.g. France, or unplaced."),
+                 dateFrom: int | None = Query(None, description="Only in codices whose date range reaches this year "
+                                                                "or later (undated codices are left out)."),
+                 dateTo: int | None = Query(None, description="Only in codices whose date range starts in this year "
+                                                              "or earlier (undated codices are left out)."),
+                 facets: str = Query("", description="Comma-separated: codex, codexType, region, century. Each: the "
+                                                     "number of distinct values and the values by count of lines, as "
+                                                     "in the corpus search; codex is cut to facetLimit."),
+                 facetLimit: int = Query(50, ge=0, description="Values sent for the codex facet (0: all)."),
+                 limit: int = Query(20, ge=0, le=200, description="Lines returned; 0 for the total and facets only."),
+                 offset: int = Query(0, ge=0), pad: int = PAD):
     """Lines whose text matches, in codex and page order, each with its box and image. A word broken across two
-    lines is found on neither (the line text is as the page has it)."""
-    return _run(lines.search_lines, q, codex, limit=limit, offset=offset, pad=pad)
+    lines is found on neither (the line text is as the page has it). A codex's type, date and place come from its
+    CDF (see /codices); the date and place filters use the years and region parsed from them."""
+    return _run(lines.search_lines, q, codex, limit=limit, offset=offset, pad=pad, codex_type=codexType,
+                regions=region, date_from=dateFrom, date_to=dateTo,
+                facets=tuple(f.strip() for f in facets.split(",") if f.strip()), facet_limit=facetLimit)

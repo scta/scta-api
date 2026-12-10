@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import config, search
+from . import codex_meta, config, search
 from .lines_index import KINDS, LINE_ROW
 
 DEFAULT_PAD = 20
@@ -117,11 +117,25 @@ def _image(s: Surface) -> dict | None:
 
 # --- codices ---------------------------------------------------------------------------------------------
 
+ABOUT = ("type", "date", "not_before", "not_after", "place", "region")
+
+
+def _about(r) -> dict:
+    """A codex row's type, date and place, as served: the strings as written in the CDF, and what they parse to
+    (codex_meta; null years or region when absent or not following the cdf-schema convention)."""
+    keys = r.keys()
+    if "type" not in keys:  # an index built before format 3
+        return {"type": None, "date": None, "place": None}
+    return {"type": r["type"],
+            "date": {"label": r["date"], "notBefore": r["not_before"], "notAfter": r["not_after"]} if r["date"] else None,
+            "place": {"label": r["place"], "region": r["region"]} if r["place"] else None}
+
+
 def codices(db) -> list[dict]:
-    """Each codex with the build's counts: pages and lines with geometry, lines in the TEI, lines with both
-    (matched), witness items, words and words placed on a line, problems; and whether it has coordinates (without,
-    the index has only its pages: their images, no lines)."""
-    return [{"codex": r["id"], **{k: r[k] for k in r.keys() if k != "id"},
+    """Each codex with its title, type, date and place, and the build's counts: pages and lines with geometry,
+    lines in the TEI, lines with both (matched), witness items, words and words placed on a line, problems; and
+    whether it has coordinates (without, the index has only its pages: their images, no lines)."""
+    return [{"codex": r["id"], **{k: r[k] for k in r.keys() if k not in ("id", *ABOUT)}, **_about(r),
              "coordinates": bool(r["coordinates"]) if "coordinates" in r.keys() else True}
             for r in db.execute("SELECT * FROM codex ORDER BY id")]
 
@@ -137,7 +151,9 @@ FROM surface s WHERE s.codex = ? ORDER BY s.key""", (codex_id,)).fetchall()
     kinds = dict(db.execute("SELECT kind, count(*) FROM problem WHERE codex = ? GROUP BY kind", (codex_id,)).fetchall())
     witnesses = db.execute("SELECT witness, item, transcription FROM witness WHERE codex = ? ORDER BY key",
                            (codex_id,)).fetchall()
-    return {"codex": codex_id, "surfaces": [dict(r) | {"id": f"{codex_id}/{r['page']}"} for r in surfaces],
+    row = db.execute("SELECT * FROM codex WHERE id = ?", (codex_id,)).fetchone()
+    about = {"title": row["title"], **_about(row)} if row else {}
+    return {"codex": codex_id, **about, "surfaces": [dict(r) | {"id": f"{codex_id}/{r['page']}"} for r in surfaces],
             "problems": kinds, "items": [dict(w) for w in witnesses]}
 
 
@@ -346,10 +362,89 @@ def shortid_split(mid: str) -> tuple[str, str, str]:
     return mid.partition("/")
 
 
+LINE_FACETS = ("codex", "codexType", "region", "century")
+TYPE_TITLES = {"manuscript": "Manuscripts", "book": "Printed books"}
+
+
+def _codices_by_filters(db, codex_type: str | None, regions: list[str], date_from: int | None,
+                        date_to: int | None) -> list[str] | None:
+    """The codices that pass the filters on the codex (None: no such filter). A date filter keeps the codices whose
+    years overlap it; an unknown end counts as open (0779/ overlaps any range ending after 779), and undated codices
+    are left out."""
+    conds, args = [], []
+    if codex_type:
+        if codex_type not in TYPE_TITLES:
+            raise search.QueryError("codexType: manuscript or book")
+        conds.append("type = ?")
+        args.append(codex_type)
+    if regions:
+        bad = [r for r in regions if r not in codex_meta.REGIONS and r != "unplaced"]
+        if bad:
+            raise search.QueryError(f"region {bad[0]!r}: one of {', '.join(codex_meta.REGIONS)}, or unplaced")
+        named = [r for r in regions if r != "unplaced"]
+        alts = [f"region IN ({','.join('?' * len(named))})"] if named else []
+        if "unplaced" in regions:
+            alts.append("region IS NULL")
+        conds.append("(" + " OR ".join(alts) + ")")
+        args += named
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise search.QueryError("dateFrom is after dateTo")
+    if date_from is not None:
+        conds.append("(not_after >= ? OR (not_after IS NULL AND not_before IS NOT NULL))")
+        args.append(date_from)
+    if date_to is not None:
+        conds.append("(not_before <= ? OR (not_before IS NULL AND not_after IS NOT NULL))")
+        args.append(date_to)
+    if not conds:
+        return None
+    return [r[0] for r in db.execute(f"SELECT id FROM codex WHERE {' AND '.join(conds)} ORDER BY id", args)]
+
+
+def _line_facets(db, where: str, args: list, names: tuple[str, ...], facet_limit: int) -> dict:
+    """The corpus search's facet shape, {name: {count, values: [{id, title, count}]}} by count, over the matching
+    lines. One grouped count by codex (the line's rowid holds its page); the other facets add up its rows."""
+    for name in names:
+        if name not in LINE_FACETS:
+            raise search.QueryError(f"unknown facet {name}; use {', '.join(LINE_FACETS)}")
+    per_codex = db.execute(f"SELECT s.codex, count(*) FROM line_fts JOIN surface s ON s.key = line_fts.rowid / "
+                           f"{LINE_ROW} WHERE {where} GROUP BY s.codex", args).fetchall()
+    about = {r["id"]: r for r in db.execute("SELECT * FROM codex")}
+    out = {}
+    for name in names:
+        groups: dict[str, list] = {}  # id -> [title, count]
+        for codex, n in per_codex:
+            r = about.get(codex)
+            if name == "codex":
+                key, title = codex, (r["title"] if r else None) or codex
+            elif name == "codexType":
+                key = (r["type"] if r and "type" in r.keys() else None) or "unknown"
+                title = TYPE_TITLES.get(key, "Unknown")
+            elif name == "region":
+                key = (r["region"] if r and "region" in r.keys() else None) or "unplaced"
+                title = "Unplaced" if key == "unplaced" else key
+            else:  # century
+                date = None
+                if r and "not_before" in r.keys() and (r["not_before"] is not None or r["not_after"] is not None):
+                    date = codex_meta.Date(r["not_before"], r["not_after"])
+                c = codex_meta.century(date)
+                key, title = ("undated", "Undated") if c is None else (str(c), codex_meta.century_title(c))
+            g = groups.setdefault(key, [title, 0])
+            g[1] += n
+        values = [{"id": k, "title": t, "count": c} for k, (t, c) in sorted(groups.items(), key=lambda kv: (-kv[1][1], kv[0]))]
+        if name == "codex" and facet_limit > 0:
+            values = values[:facet_limit]
+        out[name] = {"count": len(groups), "values": values}
+    return out
+
+
 def search_lines(db, q: str, codex_id: str | None = None, limit: int = 20, offset: int = 0,
-                 pad: int = DEFAULT_PAD, manifestation: str | None = None, boxed: bool = False) -> dict:
+                 pad: int = DEFAULT_PAD, manifestation: str | None = None, boxed: bool = False,
+                 codex_type: str | None = None, regions: list[str] | tuple = (), date_from: int | None = None,
+                 date_to: int | None = None, facets: tuple[str, ...] = (), facet_limit: int = 50) -> dict:
     """Lines whose text matches q (the corpus search's syntax). codex_id: within one codex. manifestation:
-    <expression>/<witness>, within one work in one witness (a IIIF manifest's lines). boxed: only lines with a box."""
+    <expression>/<witness>, within one work in one witness (a IIIF manifest's lines). boxed: only lines with a box.
+    codex_type, regions, date_from, date_to: only in the codices that pass (_codices_by_filters). facets: counts of
+    the matching lines by codex, codexType, region, century (_line_facets). limit 0: the total and facets only."""
     query = search.parse(q)  # the corpus search's syntax and normalization; raises search.QueryError
     where, args = "line_fts MATCH ?", [query.fts]
     keys = []
@@ -365,8 +460,19 @@ def search_lines(db, q: str, codex_id: str | None = None, limit: int = 20, offse
         lo, hi = db.execute("SELECT min(key), max(key) FROM surface WHERE codex = ?", (codex_id,)).fetchone()
         if lo is None:
             raise NotFound(f"no codex {codex_id} in the line index")
-        where += " AND rowid BETWEEN ? AND ?"
+        where += " AND line_fts.rowid BETWEEN ? AND ?"
         args += [lo * LINE_ROW, (hi + 1) * LINE_ROW - 1]
+    regions = list(regions or ())
+    chosen = _codices_by_filters(db, codex_type, regions, date_from, date_to)
+    if chosen is not None:  # a codex's surfaces have consecutive keys (built one codex at a time)
+        spans = db.execute(f"SELECT min(key), max(key) FROM surface WHERE codex IN ({','.join('?' * len(chosen))}) "
+                           "GROUP BY codex", chosen).fetchall() if chosen else []
+        if spans:
+            where += " AND (" + " OR ".join("line_fts.rowid BETWEEN ? AND ?" for _ in spans) + ")"
+            for lo, hi in spans:
+                args += [lo * LINE_ROW, (hi + 1) * LINE_ROW - 1]
+        else:
+            where += " AND 0"
     if keys:  # a line of one of the manifestation's items (primary-key lookups, no scan)
         where += (f" AND EXISTS (SELECT 1 FROM line_text t WHERE t.surface = line_fts.rowid / {LINE_ROW}"
                   f" AND t.n = line_fts.rowid % {LINE_ROW} AND t.witness IN ({','.join('?' * len(keys))}))")
@@ -377,7 +483,8 @@ def search_lines(db, q: str, codex_id: str | None = None, limit: int = 20, offse
     try:
         total = db.execute(f"SELECT count(*) FROM line_fts WHERE {where}", args).fetchone()[0]
         rowids = [r[0] for r in db.execute(f"SELECT rowid FROM line_fts WHERE {where} ORDER BY rowid LIMIT ? OFFSET ?",
-                                           (*args, limit, offset))]
+                                           (*args, limit, offset))] if limit else []
+        facet_counts = _line_facets(db, where, args, facets, facet_limit) if facets else None
     except sqlite3.OperationalError as e:
         raise search.QueryError(f"can't search for {q!r}: {e}") from None
     results, surfaces = [], {}
@@ -388,5 +495,12 @@ def search_lines(db, q: str, codex_id: str | None = None, limit: int = 20, offse
         d = _line_dict(s, row, _texts(db, key, n).get(n), pad)
         d["surface"], d["canvas"] = s.id, s.canvas
         results.append(d)
-    return {"q": q, "codex": codex_id, "manifestation": manifestation, "total": total, "limit": limit,
-            "offset": offset, "results": results}
+    out = {"q": q, "codex": codex_id, "manifestation": manifestation}
+    filters = {k: v for k, v in (("codexType", codex_type), ("region", regions), ("dateFrom", date_from),
+                                 ("dateTo", date_to)) if v not in (None, [])}
+    if filters:
+        out["filters"] = filters
+    out |= {"total": total, "limit": limit, "offset": offset, "results": results}
+    if facet_counts is not None:
+        out["facets"] = facet_counts
+    return out
