@@ -273,6 +273,10 @@ def _entry(n: nav.Node, b: str) -> dict:
         e["level"] = n.level
     if n.canonical:
         e["canonical"] = True
+    if n.authors:
+        e["authors"] = [{"id": a, "title": t} for a, t in n.authors]
+    if n.question_title:
+        e["questionTitle"] = n.question_title
     e["nav"] = f"{b}/nav/{n.id}"
     if n.type in nav.TEXT_TYPES:
         e["text"] = f"{b}/texts/{n.id}"
@@ -303,6 +307,7 @@ def _navigation(the_id: str, request: Request, children: str) -> dict:
     out = _entry(node, b)
     p = nav.parent(the_id)
     out["parent"] = _entry(p, b) if p else None
+    out["ancestors"] = [_entry(a, b) for a in nav.ancestors(the_id)]
     out["childrenType"] = children
     out["children"] = [_entry(c, b) for c in nav.children(the_id, children)]
     vs = nav.versions(the_id, node.type)

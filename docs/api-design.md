@@ -101,9 +101,10 @@ parts (books, …) → items → divisions → paragraphs. Manifestations and tr
   "structureType": "structureCollection", "level": 1,
   "nav": ".../nav/plaoulcommentary", "text": ".../texts/plaoulcommentary",
   "parent": {"id": "sententiae", "title": "Sentences Commentaries", "type": "workGroup", "nav": ".../nav/sententiae"},
+  "ancestors": [{"id": "sententiae", "title": "Sentences Commentaries", "type": "workGroup", "nav": ".../nav/sententiae"}],
   "childrenType": "parts",
   "children": [{"id": "pp-principia", "title": "Principia", "type": "expression", "structureType": "structureCollection",
-                "level": 2, "nav": "...", "text": "..."}, ...],
+                "level": 2, "authors": [{"id": "peter-plaoul", "title": "Peter Plaoul"}], "nav": "...", "text": "..."}, ...],
   "manifestations": [{"id": "plaoulcommentary/critical", "canonical": true, "nav": "...", "text": "..."}, ...] }
 ```
 
@@ -111,6 +112,13 @@ parts (books, …) → items → divisions → paragraphs. Manifestations and tr
   `expressions`: every work of a work group.
 - Children are in `totalOrderNumber` order; transcriptions and manifestations use their expression's.
 - Every entry links to `/nav`, and to `/texts` when it has text (work groups don't).
+- Every entry has `authors` (`[{id, title}]`) and `questionTitle` when the graph has them (added 2026-12-11): a work
+  group's works are told apart by author, an item by its question ("Utrum …"). A blank `questionTitle` in the graph
+  (many are `" "`) is left out.
+- `ancestors` is the path from the top of the tree down to the parent (a paragraph's: work group, work, book, item,
+  division; added 2026-12-11), so a client can show where a resource sits, or open an outline to it, without walking
+  `parent` one request at a time. Where a resource is part of several (a work in two work groups), the path follows
+  the first by id; so does `parent`.
 - An expression lists its manifestations, and a manifestation its transcriptions, with the canonical one marked.
 - Links use `SCTA_PUBLIC_ORIGIN` if set; otherwise they're built from the request and the
   `X-Forwarded-Proto/Host` headers Traefik sends, so they come out as `https://scta.info/api/corpus/v1/...`

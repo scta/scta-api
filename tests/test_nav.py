@@ -25,6 +25,7 @@ def client(monkeypatch):
     monkeypatch.setattr(nav, "parent", lambda the_id: GROUP)
     monkeypatch.setattr(nav, "children", lambda the_id, kind="parts": [BOOK, DANGLING])
     monkeypatch.setattr(nav, "versions", lambda the_id, kind: [CRIT])
+    monkeypatch.setattr(nav, "ancestors", lambda the_id: [GROUP])
     return TestClient(app_module.app)
 
 
@@ -60,3 +61,56 @@ def test_nav_query_form(client):
     assert j.status_code == 200 and j.json()["id"] == "work1"
     assert j.headers["content-location"] == "http://testserver/api/corpus/v1/nav/work1?children=items"
     assert j.json()["nav"] == "http://testserver/api/corpus/v1/nav/work1"  # links use the path form
+
+
+def test_nav_ancestors_authors_and_question_titles(client, monkeypatch):
+    item = nav.Node("q1", "Quaestio 1", "expression", "structureItem", 3,
+                    authors=(("per-a", "Petrus"), ("per-b", None)), question_title="Utrum deus sit")
+    monkeypatch.setattr(nav, "children", lambda the_id, kind="parts": [item])
+    j = client.get("/api/corpus/v1/nav/work1").json()
+    assert j["ancestors"] == [j["parent"]]
+    child = j["children"][0]
+    assert child["authors"] == [{"id": "per-a", "title": "Petrus"}, {"id": "per-b", "title": None}]
+    assert child["questionTitle"] == "Utrum deus sit"
+    assert "authors" not in j["parent"] and "questionTitle" not in j["parent"]  # only when the graph has them
+
+
+# --- the graph lookups themselves, with sparql.select replaced by fixed rows ---------------------------------
+
+R = "http://scta.info/resource/"
+
+
+def test_children_merge_repeated_rows_and_keep_every_author(monkeypatch):
+    rows = [
+        {"x": R + "w1", "title": "Commentarius", "type": R + "expression", "author": R + "per-a", "authorTitle": "A"},
+        {"x": R + "w1", "title": "Commentarius", "type": R + "expression", "author": R + "per-b", "authorTitle": "B"},
+        {"x": R + "w1", "title": "Commentarius", "type": R + "expression", "author": R + "per-a", "authorTitle": "A"},
+        {"x": R + "w2", "title": "Lectura", "type": R + "expression", "qt": "  Utrum\n  deus sit "},
+        {"x": R + "w3", "title": "Quaestio", "type": R + "expression", "qt": " "},
+    ]
+    monkeypatch.setattr(nav.sparql, "select", lambda q: rows)
+    w1, w2, w3 = nav.children("sententiae")
+    assert w1.authors == (("per-a", "A"), ("per-b", "B"))
+    assert w2.question_title == "Utrum deus sit" and w2.authors == ()
+    assert w3.question_title is None  # a blank questionTitle is no question title
+
+
+def test_ancestors_follow_the_parent_chain_top_down(monkeypatch):
+    rows = [
+        {"x": R + "p1", "title": "Paragraph", "up": R + "d1"},
+        {"x": R + "d1", "title": "Quaestio", "up": R + "i1"},
+        {"x": R + "i1", "title": "Lectio 1", "up": R + "w1"},
+        {"x": R + "w1", "title": "Work", "up": R + "g1"},
+        {"x": R + "w1", "title": "Work", "up": R + "g2"},  # in two work groups: the first by id
+        {"x": R + "g1", "title": "Group 1"},
+        {"x": R + "g2", "title": "Group 2"},
+    ]
+    monkeypatch.setattr(nav.sparql, "select", lambda q: rows)
+    assert [a.id for a in nav.ancestors("p1")] == ["g1", "w1", "i1", "d1"]
+    assert nav.ancestors("g1") == []
+
+
+def test_ancestors_stop_at_a_cycle(monkeypatch):
+    rows = [{"x": R + "a", "up": R + "b", "title": "A"}, {"x": R + "b", "up": R + "a", "title": "B"}]
+    monkeypatch.setattr(nav.sparql, "select", lambda q: rows)
+    assert [a.id for a in nav.ancestors("a")] == ["b"]
