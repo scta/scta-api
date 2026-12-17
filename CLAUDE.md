@@ -31,8 +31,10 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
     tei-to-json shape; the planned `word-lines` and `lines` go to a separate `/api/lines/v1` instead: `docs/lines-redesign.md`); `/search` searches the canonical paragraphs (or, with
     `target=questions`, the question titles; with `target=incipits`, the incipits and the titles above them) with filters (within, workGroup, author, expressionType) and facets;
     each hit is a word range `<pid>@<start>-<end>` by the word rule. `/texts/<pid>@<start>-<end>` reads a word range back
-    (a segment id: paragraphs only; a range past the end is shortened and says so). Design and decisions: `docs/api-design.md`,
-    `docs/search.md`.
+    (a segment id: paragraphs only; a range past the end is shortened and says so). `POST /locate` (`locate.py`) says where
+    recorded passages are in the text being shown, after corrections or in another witness; it never gives a guess as a
+    find. Made for the planned annotation service (`../scta-annotations`), usable for citations and search hits.
+    Design and decisions: `docs/api-design.md`, `docs/search.md`.
   - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes and `tei-to-json.xq`, reproduced byte for byte
     (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.
     "CSV" is an output format, not the name of an API.

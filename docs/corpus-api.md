@@ -90,6 +90,45 @@ back:
 
 The index is rebuilt every morning from the texts on GitHub.
 
+## Finding a recorded passage again: `/locate`
+
+A segment such as `l1-eipdlt/reims/transcription@72` names words by their position in one transcription. That
+position stops being right when the text is corrected, and it was never right for another witness. `/locate` answers
+both cases: given passages recorded earlier, it says where each one is in the text you are showing now.
+
+```bash
+curl -X POST https://scta.info/api/corpus/v1/locate -H 'Content-Type: application/json' -d '{
+  "in": "l1-eipdlt/critical/transcription",
+  "passages": [{"source": "l1-eipdlt/reims/transcription", "start": 72, "end": 72, "exact": "primae"}]}'
+```
+
+```json
+{"in": "l1-eipdlt/critical/transcription", "transcription": "l1-eipdlt/critical/transcription",
+ "passages": [{"status": "different", "paragraph": "l1-eipdlt", "start": 73, "end": 73, "text": "secundae"}]}
+```
+
+`in` is a paragraph, a division or a whole question, in any witness (an expression means its canonical text), so one
+request can place every passage on a page, up to 200. Each passage has:
+
+- **`source`**: the paragraph it was recorded in (a transcription, manifestation or expression);
+- **`start`**, **`end`**: the word range there;
+- **`exact`**: the words themselves;
+- **`prefix`**, **`suffix`**: a few words before and after (five are used). An empty string means the paragraph
+  begins or ends there.
+
+A range or the words are enough, but record all of them if you can: without its neighbours, a common word can't be told
+from the others like it.
+
+| `status` | Meaning |
+| --- | --- |
+| `same` | The same words. In the transcription they were recorded in, at the same range too. |
+| `moved` | The same words, in the same transcription, now at another range (or in another paragraph, after a split). |
+| `different` | The same place, but it reads otherwise: `text` says how. |
+| `omitted` | Nothing is there: the passage would stand after word `after`. |
+| `lost` | Not found, with a `reason`. |
+
+Case, punctuation, spelling variants (v/u, j/i, ae/e) and words split or joined since don't count as differences.
+
 ## Views: `/views/{name}/{id}`
 
 A view is a prepared conversion of the TEI into a shape an application can use directly. `/views` lists them.

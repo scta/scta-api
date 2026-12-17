@@ -1,7 +1,7 @@
 """The SCTA corpus API, v1: the texts as a body of texts.
 
 /api/corpus/v1/texts/{id} (the text), /api/corpus/v1/nav/{id} (the structure) and /api/corpus/v1/views/{view}/{id}
-(prepared conversions, e.g. `tree`); later /search.
+(prepared conversions, e.g. `tree`); /search; /locate (where a recorded passage is in a text, `locate.py`).
 `?resource=<id or IRI>` is an alternative to the id in the path (docs/api-design.md, rule 8).
 (Was the "text API" at /api/text/v1 until 2026-11-27; renamed before anything depended on it.)
 """
@@ -14,11 +14,12 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from pydantic import BaseModel, Field, model_validator
 
 import sqlite3
 from pathlib import Path
 
-from .. import config, nav, search, text, tree
+from .. import config, locate, nav, search, text, tree
 from ..resolve import NotFound, resolve
 from ..web import OtherIRI, canonical, origin, require_texts, resource_id
 
@@ -45,6 +46,7 @@ def index(request: Request):
         "texts": f"{b}/texts/{{id}}{{?format,profile,quotes,punctuation}}",
         "search": f"{b}/search{{?q,target,title,within,workGroup,author,expressionType,sort,limit,offset,context,facets,facetLimit,questionFilter}}",
         "nav": f"{b}/nav/{{id}}{{?children}}",
+        "locate": f"{b}/locate (POST: where recorded passages are in a text, after corrections or in another witness)",
         "views": f"{b}/views (prepared conversions of the TEI, e.g. {b}/views/tree/{{id}})",
         "query form": f"{b}/texts{{?resource,...}} and {b}/nav{{?resource,children}}: resource is an SCTA id or "
                       "a full IRI (http://scta.info/resource/...); the answer names the path form as canonical",
@@ -220,6 +222,59 @@ def _segment(seg: "text.Segment", the_id: str, fmt: str, profile: str, quotes: s
                     "words": c.words, **({"shortened": True} if c.shortened else {})},
         "units": [{"id": c.segment.id, "item": unit.item, "transcription": unit.transcription, "text": c.text}],
     }, headers=headers)
+
+
+class RecordedPassage(BaseModel):
+    """Words of one paragraph, as they were recorded: a range, the words themselves, or (best) both, with the words
+    around them."""
+    source: str = Field(description="The paragraph they were counted in: a transcription "
+                                    "(l1-eipdlt/reims/transcription), manifestation or expression; an id or IRI.")
+    start: int | None = Field(None, ge=1, description="First word, counted from 1.")
+    end: int | None = Field(None, ge=1, description="Last word (included); by default the same as start.")
+    exact: str | None = Field(None, max_length=20_000, description="The words.")
+    prefix: str | None = Field(None, max_length=1000, description="The words before them (five are used). Empty: "
+                                                                  "nothing comes before.")
+    suffix: str | None = Field(None, max_length=1000, description="The words after them.")
+
+    @model_validator(mode="after")
+    def _enough(self):
+        if self.start is None and not (self.exact or "").strip():
+            raise ValueError("give start (and end), or exact, or both")
+        if self.end is None:
+            self.end = self.start
+        elif self.start is None or self.end < self.start:
+            raise ValueError("the range is start to end, words counted from 1")
+        return self
+
+
+class LocateRequest(BaseModel):
+    in_: str = Field(alias="in", description="The text being shown: a paragraph, division or item (a question, a "
+                                             "lecture), in one witness or, for an expression, its canonical text.")
+    passages: list[RecordedPassage] = Field(max_length=200)
+
+
+@router.post("/locate")
+def locate_passages(body: LocateRequest):
+    """Where recorded passages are in the text being shown: after the text was corrected, or in another witness of it.
+    One answer per passage, in order, with a `status`: `same`, `moved` (the same words at another range), `different`
+    (the same place reads otherwise), `omitted` (nothing is there; `after` is the word it would follow) or `lost`."""
+    require_texts()
+    the_id, _ = _named("", body.in_)
+    try:
+        shown = locate.Shown(the_id)
+    except NotFound as e:
+        raise HTTPException(404, f"no SCTA expression, manifestation or transcription {e}") from None
+    res = shown.resolution
+    if res.structure_type == "structureCollection":
+        raise HTTPException(400, f"{the_id} is a collection: ask for an item, division or paragraph of it")
+    if not shown.paragraphs:
+        raise HTTPException(404, f"{the_id} resolves to no text (transcription: {res.transcription or 'none'})")
+    out = []
+    for p in body.passages:
+        source, _ = _named("", p.source)
+        place = shown.locate(locate.Passage(source, p.start, p.end, p.exact, p.prefix, p.suffix))
+        out.append({k: v for k, v in vars(place).items() if v is not None})
+    return {"in": the_id, "transcription": res.transcription, "passages": out}
 
 
 VIEWS = {
