@@ -9,6 +9,7 @@ that can't set headers.
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from .. import config, resource
@@ -226,7 +227,7 @@ async def dereference(the_id: str, request: Request, view: str | None = None):
         r = await _html(request, the_id, concise)
     else:
         media = next((m for m, f in MEDIA.items() if f == fmt and m in (accept or "")), None)
-        r = _describe(request, the_id, fmt, media, concise)
+        r = await run_in_threadpool(_describe, request, the_id, fmt, media, concise)  # SPARQL: not on the event loop
         r.headers["Content-Location"] = _api_url(request, the_id, fmt, concise)
     r.headers["Vary"] = "Accept"
     return r
@@ -235,7 +236,7 @@ async def dereference(the_id: str, request: Request, view: str | None = None):
 async def _html(request: Request, the_id: str, concise: bool = False) -> Response:
     if not config.HTML_ORIGIN:
         try:
-            title = (resource.jsonld(the_id).get("dc:title") or [the_id])[0]
+            title = ((await run_in_threadpool(resource.jsonld, the_id)).get("dc:title") or [the_id])[0]
         except NotFound:
             raise HTTPException(404, f"no SCTA resource {the_id}") from None
         links = "".join(f'<li><a href="{_api_url(request, the_id, f)}">{m}</a></li>' for f, m in FORMATS.items())

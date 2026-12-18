@@ -100,8 +100,12 @@ for name in config.APIS:
         app.include_router(r)
 
 
+# /health and /ready are `async` so that they run on the event loop: plain functions wait for one of the thread pool's 40
+# threads, and when slow requests hold them all, Nomad's check times out and restarts an instance that is only busy
+# (scta.info's outage of 2026-12-18). They must therefore never block: in-memory state only. For the same reason an
+# `async` route must hand its SPARQL or other blocking work to the pool (run_in_threadpool), or it freezes the app.
 @app.get("/health")
-def health():
+async def health():
     return {"ok": True, "apis": config.APIS, "cache": sparql.CACHE.state(),
             "texts": {"source": "github" if texts_sync.enabled() else f"local ({config.TEXTS_DIR})",
                       **texts_sync.STATUS.as_dict()},
@@ -112,7 +116,7 @@ def health():
 
 
 @app.get("/ready")
-def ready():
+async def ready():
     """200 once this instance can answer every route it serves; 503 (with what is missing) before that.
 
     /health stays 200 while the app is up (Nomad restarts the task if it isn't); /ready is the second check, which
