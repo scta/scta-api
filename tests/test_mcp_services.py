@@ -124,3 +124,31 @@ def test_interpretations_not_built_yet(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "INTERPRETATION_INDEX", tmp_path / "none.sqlite")
     assert "still being built" in ms.get_interpretation("x")
     assert "still being built" in ms.search_interpretations(text="x")
+
+
+def test_search_interpretations_takes_works_in_turn(tmp_path, monkeypatch):
+    texts = tmp_path / "texts"
+    for work, n in (("a", 1), ("b", 3), ("c", 2)):
+        (texts / work / "s").mkdir(parents=True)
+        (texts / work / "s" / "interpretation.json").write_text(json.dumps({
+            **{f"s-{work}{x}": {"summary": "On charity.", "_metadata": {"level": "paragraph"}} for x in range(n)},
+            f"s-{work}q": {"summary": "On charity.", "_metadata": {"level": "item"}}}))
+    idx.build(texts, tmp_path / "i.sqlite")
+    monkeypatch.setattr(config, "INTERPRETATION_INDEX", tmp_path / "i.sqlite")
+    first = ms.search_interpretations(text="charity", limit=3)
+    assert [first.index(f"[s-{w}q]") for w in "bca"] == sorted(first.index(f"[s-{w}q]") for w in "bca")
+    assert "In 3 works: b (4), c (3), a (2)." in first and "Only 3 works have interpretations" in first
+    rest = ms.search_interpretations(text="charity", offset=3, limit=50)
+    ids = [line.split("[")[1].split("]")[0] for out in (first, rest) for line in out.splitlines() if "] (" in line]
+    assert len(ids) == len(set(ids)) == 9  # the pages neither repeat nor miss any
+    assert "Only 3 works" not in rest  # said once, on the first page
+    assert "Only 3 works have interpretations" in ms.search_interpretations(text="nihil")
+
+
+def test_find_text_reuse_says_what_else_to_try(fake):
+    hit = {**summary("p9", "T"), "score": 0.3, "scores": {"reuse": 0.3}}
+    fake({("GET", f"{SIM}/blocks/b1/text-reuse"): (200, {"resource": summary("b1", "B"), "covered": True,
+                                                         "results": [hit]})})
+    out = ms.find_text_reuse(id="b1")
+    assert "find_citations with id='b1'" in out and "search_texts" in out and "Only the best" not in out
+    assert "Only the best 1" in ms.find_text_reuse(id="b1", limit=1)

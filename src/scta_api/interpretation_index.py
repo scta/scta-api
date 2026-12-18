@@ -241,6 +241,33 @@ def by_text(q: str) -> list[str]:
     return [r[0] for r in rows]
 
 
+def by_work(ids: list[str]) -> dict[str, list[str]]:
+    """The ids grouped by work, the work with most first; in each, the larger parts before the paragraphs, otherwise
+    in the order given."""
+    found = {}
+    db = _connect()
+    try:
+        for n in range(0, len(ids), 900):
+            chunk = ids[n:n + 900]
+            q = f"SELECT id, work_id, level FROM interpretations WHERE id IN ({','.join('?' * len(chunk))})"
+            found.update({r["id"]: (r["work_id"], r["level"] == "paragraph") for r in db.execute(q, chunk)})
+    finally:
+        db.close()
+    works: dict[str, list[str]] = {}
+    for i in sorted((i for i in ids if i in found), key=lambda i: found[i][1]):
+        works.setdefault(found[i][0], []).append(i)
+    return dict(sorted(works.items(), key=lambda kv: (-len(kv[1]), kv[0])))
+
+
+def works_covered() -> int:
+    """How many works have any interpretation."""
+    db = _connect()
+    try:
+        return db.execute("SELECT count(DISTINCT work_id) FROM interpretations").fetchone()[0]
+    finally:
+        db.close()
+
+
 def count() -> int:
     db = _connect()
     try:

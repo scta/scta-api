@@ -68,14 +68,15 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
 - **MCP** (`mcp.py`, not a router): an MCP server for language models at `/mcp` (Streamable HTTP, JSON-RPC 2.0;
   stateless, JSON responses, public). Its route is added to the app and its session manager runs in the app's
   lifespan; `SCTA_APIS` name `mcp`. Tools call the core in process, never this app's HTTP API, and return
-  readable text in pages with SCTA ids. Tools: `get_text`, `get_structure`, `search_texts`, `describe_resource`, `locate_seg`, `get_line_image`
+  readable text in pages with SCTA ids. Tools: `get_text`, `get_structure`, `search_texts`, `get_metadata`, `locate_segment`, `get_line_image`
   (the page image of a line, lines, or a paragraph or word range in a witness, from the line index), `compare_witnesses`
   (one paragraph's witnesses collated by CollateX, `collate.py`, `SCTA_COLLATEX_URL`, by default the public demo)
   (paragraphs only: a segment id is `<paragraph id>@<first>-<last>`, by the word rule, like search).
   `mcp_services.py` adds `find_similar`, `find_text_reuse` (scta-vector-service, which keeps its own data and
   deployment: by HTTP to its public REST API, `SCTA_SIMILARITY_URL`; if it is down only those two say so) and
   `get_interpretation`, `search_interpretations` (the interpretation index, in process) and `find_citations` (the
-  citations index, in process). User docs:
+  citations index, in process). Answers end, on the first page only, with what they leave out and the tool that finds it
+  (specific, with the id filled in; the general approach is in the server's `instructions`). User docs:
   `docs/mcp.md` (published by scta-docs at `scta.info/docs/mcp/`; `test_user_docs_list_every_tool` keeps its tool table
   in step with the code: a new or changed tool updates it). Design: `docs/mcp-sketch.md`.
 - **Ids go in the path** (canonical); `?resource=<id or full IRI>` is an alternative on `/resources`,

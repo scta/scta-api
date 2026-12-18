@@ -27,11 +27,11 @@ the paragraphs."* The assistant decides which tools to call.
 
 | Tool | What it does |
 | --- | --- |
-| `get_text(id, offset, max_paragraphs)` | The Latin text of any resource (a work, question, article or paragraph), paragraph by paragraph, each with its id. Long texts come in pages. A manifestation id (e.g. `lectio1/reims`) gives that witness's text; a segment id (`l1-eipdlt@20-25`) gives just those words, with a few around them. |
+| `get_text(id, offset, limit)` | The Latin text of any resource (a work, question, article or paragraph), paragraph by paragraph, each with its id. Long texts come in pages of `limit` paragraphs (no effect on a single paragraph). A manifestation id (e.g. `lectio1/reims`) gives that witness's text; a segment id (`l1-eipdlt@20-25`) gives just those words, with a few around them. |
 | `get_structure(id, children, offset, limit)` | Where a resource sits and what it contains: what it is part of, its parts in order, its manifestations (manuscripts, printed editions, the critical edition), the default one marked. `children="items"` lists every question of a work at once. |
 | `search_texts(query, author, within, search_in, title, offset, limit)` | Full-text search of the default edition of every text. Each result is a paragraph, with its work, author and question, and each match as a segment id. `search_in="question_titles"` searches the titles of questions instead, to find where a topic is treated; `search_in="incipits"` the opening words of laws (and other divisions with an incipit), with `title` for the title a citation names, to identify a cited law. |
-| `describe_resource(id)` | What the SCTA knows about anything with an id: a work, paragraph, person, codex, surface. Title, author, dates, description, what it is part of, and its links to other resources. |
-| `locate_seg(id, substring)` | The segment id of a run of words in a paragraph: `<paragraph id>@<first>-<last>`. For citing or marking exactly part of a paragraph. |
+| `get_metadata(id)` | What the SCTA knows about anything with an id: a work, paragraph, person, codex, surface. Title, author, dates, description, what it is part of, and its links to other resources. |
+| `locate_segment(id, substring)` | The segment id of a run of words in a paragraph: `<paragraph id>@<first>-<last>`. For citing or marking exactly part of a paragraph. |
 | `get_line_image(id, padding)` | The page image of a line of a codex (`cod-d04s02/2r/7`), a few lines (`cod-d04s02/2r/7-9`), a paragraph in one witness (`<paragraph id>/<witness>`) or some of its words (`<paragraph id>/<witness>@<first>-<last>`), cropped from the IIIF image, with the transcribed text of each line. For codices whose line coordinates are in the SCTA. |
 | `compare_witnesses(id, witnesses, ignore_spelling, offset)` | Collates the witnesses of one paragraph (every manuscript and edition of it in the SCTA, not translations), word by word, and lists the places where they differ, each located in the canonical text as a segment id (or the word an addition follows), with each witness's reading and its word range in that witness. Case is ignored; `ignore_spelling=true` also ignores v/u, j/i, ae/e. The words are sent to the CollateX demo server (collatex.net). |
 | `find_similar(id, by, exclude_own_parts, exclude_work, include_paragraphs, offset, limit)` | The resources most like a work, question or article: other commentaries' treatments of the same question, related articles elsewhere. Ranked `by` their text (what they say, in any words), the authorities they cite, or their question titles, with each result's score by every measure. By default it leaves out the resource's own parts. From the SCTA [similarity API](https://scta.info/api/similarity/v1/). |
@@ -43,6 +43,21 @@ the paragraphs."* The assistant decides which tools to call.
 All the tools only read; none changes anything. `find_similar` and `find_text_reuse` ask another SCTA
 service (the similarity API); if it is down, those two say so and the rest work as usual.
 
+### Getting a fair picture
+
+No one tool sees everything, and each answer says briefly what it leaves out and which tool to try next:
+
+- **Quotations.** `find_citations` has only the quotations editors have marked. `find_text_reuse`, and
+  `search_texts` with a distinctive phrase in double quotes, find unmarked ones too.
+- **Topics.** `search_interpretations` and `get_interpretation` give an overview in English, but only of the texts
+  that have interpretations. `search_texts` with `search_in="question_titles"`, and `find_similar`, reach the others.
+- **The first page.** `search_interpretations` takes the matching works in turn, so its first page is a sample of
+  all of them, not the first work's matches; it and `search_texts` (when there is more than a page) say how the
+  matches spread over the works.
+
+The assistant is asked to start with a short overview, say what it checked, and offer to go deeper. You can ask for
+more at once: *"Check unmarked quotations too, and go through all the results."*
+
 ### Conventions they share
 
 - **SCTA ids.** Every tool takes an id or its full URI (`http://scta.info/resource/l1-cpspfs`). Every work,
@@ -52,10 +67,10 @@ service (the similarity API); if it is down, those two say so and the rest work 
   looked up.
 - **Segment ids.** A part of a paragraph is named by the paragraph's id, `@`, and a word range:
   `l1-eipdlt@32-38` is words 32 to 38 of paragraph `l1-eipdlt`. Words are counted from 1 on the text with
-  its punctuation removed. Search results and `locate_seg` both count this way, so a range from one is
+  its punctuation removed. Search results and `locate_segment` both count this way, so a range from one is
   valid in the other, and `get_text` reads it back. Segments exist only within a paragraph. A range that runs
   past the end of its paragraph is shortened to the last word, and the answer says so.
-- **Spelling.** Search and `locate_seg` ignore case, punctuation and common spelling variants (v/u, j/i,
+- **Spelling.** Search and `locate_segment` ignore case, punctuation and common spelling variants (v/u, j/i,
   ae/e, diacritics), so classical and medieval spellings both match.
 - **Pages.** No answer is the whole of a long text or list. Each says how many there are and how to ask
   for the next page (`offset`).
@@ -87,7 +102,7 @@ Manifestations (witnesses):
   …
 ```
 
-**`get_text(id="lectio1", max_paragraphs=2)`**
+**`get_text(id="lectio1", limit=2)`**
 
 ```
 lectio1 (expression), text of transcription lectio1/critical/transcription: paragraphs 1–2 of 40.
@@ -110,13 +125,14 @@ turrim vel potius munitam ostendere clypeis" etc., quaero istam quaestionem: …
 2. …
 
 (More: call search_texts again with offset=2.)
+(All 5 are in …)
 ```
 
 The query language: all words must occur in the paragraph; `"a phrase"` in double quotes; `prefix*`;
 `OR` and `NOT`; `NEAR(a b, 5)` for words within 5 of each other. Matches on neighbouring words are shown
 as one range.
 
-**`describe_resource(id="peter-plaoul")`**
+**`get_metadata(id="peter-plaoul")`**
 
 ```
 peter-plaoul (person)
@@ -137,7 +153,7 @@ l1-eipdlt@20-25: words 20–25 of 104 in paragraph l1-eipdlt (transcription l1-e
   …est una conclusio. Patet quia fides est donum »Dei supernaturale et est de illis« de quibus Iacobum Apostolus dicit quod "omne datum…
 ```
 
-**`locate_seg(id="l1-eipdlt", substring="omne datum optimum et omne donum perfectum")`**
+**`locate_segment(id="l1-eipdlt", substring="omne datum optimum et omne donum perfectum")`**
 
 ```
 Found 1 time in l1-eipdlt:

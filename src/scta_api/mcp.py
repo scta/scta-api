@@ -23,7 +23,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.routing import Route
 
-from . import collate, config, lines, nav, resource, search, sparql, text, texts_sync
+from . import collate, config, interpretation_index, lines, nav, resource, search, sparql, text, texts_sync
 from .resolve import NotFound, resolve
 from .search_index import normalize
 
@@ -40,7 +40,14 @@ server = MCPServer(
         "The SCTA (https://scta.info) holds medieval Latin texts, mostly commentaries on Peter Lombard's "
         "Sentences, transcribed in TEI. Every work, part of a work (book, question, article) and paragraph has "
         "an SCTA id, e.g. 'plaoulcommentary' (a work), 'lectio1' (a part of it), 'l1-cpspfs' (a paragraph). "
-        "Cite passages by their paragraph ids."),
+        "Cite passages by their paragraph ids.\n\n"
+        "No one tool sees everything, so don't answer from the first page of one. Who quotes or uses a passage: "
+        "find_citations has only the quotations editors have marked; find_text_reuse, and search_texts with a "
+        "distinctive phrase, find unmarked ones too. Who treats a topic: search_interpretations and "
+        "get_interpretation give an overview in English at little cost, but only some texts have them; search_texts "
+        "with search_in='question_titles', and find_similar, reach the others. Start with a short overview from the "
+        "first page of each source that fits the question, say which you checked and what they leave out, and offer "
+        "to go deeper; don't page through everything unless asked."),
     website_url="https://scta.info",
 )
 
@@ -59,16 +66,25 @@ def _short(the_id: str | None) -> str | None:
     return the_id.strip("/")
 
 
+def _has_interpretation(the_id: str) -> bool:
+    try:
+        return interpretation_index.get(the_id) is not None
+    except interpretation_index.Unavailable:
+        return False
+
+
 @server.tool(annotations=READ_ONLY, structured_output=False)  # text only: no JSON copy of it
 def get_text(
     id: Annotated[str, Field(description="An SCTA id (or its URI, http://scta.info/resource/<id>): a work, a part "
                                          "of one (book, question, article), or a paragraph, e.g. 'lectio1' or "
                                          "'l1-cpspfs'. A manifestation or transcription id (e.g. 'lectio1/reims') "
                                          "gives that witness's text. A segment id '<paragraph id>@<first>-<last>' "
-                                         "(e.g. 'l1-eipdlt@20-25', as search_texts and locate_seg give them) gives "
+                                         "(e.g. 'l1-eipdlt@20-25', as search_texts and locate_segment give them) gives "
                                          "just those words, with a few words around them.")],
     offset: Annotated[int, Field(ge=0, description="Paragraphs to skip, for the next page.")] = 0,
-    max_paragraphs: Annotated[int, Field(ge=1, le=MAX_PARAGRAPHS, description="Paragraphs to return.")] = 20,
+    limit: Annotated[int, Field(ge=1, le=MAX_PARAGRAPHS, description="How many paragraphs to return. No "
+                                                                     "effect when the id is a single paragraph or a "
+                                                                     "word range.")] = 20,
 ) -> str:
     """The Latin text of an SCTA resource, paragraph by paragraph, each paragraph with its SCTA id in brackets.
 
@@ -97,7 +113,7 @@ def get_text(
     if not units:
         return f"{id} has no transcribed text in the SCTA (transcription: {res.transcription or 'none'})."
 
-    page = units[offset:offset + max_paragraphs]
+    page = units[offset:offset + limit]
     head = f"{res.id} ({res.kind}), text of transcription {res.transcription}"
     if not page:
         return f"{head}: offset {offset} is past the end; there are {len(units)} paragraphs."
@@ -106,6 +122,8 @@ def get_text(
     lines += [f"[{u.id}] {u.text}" for u in page]
     if end < len(units):
         lines += ["", f"(More: call get_text with id={res.id!r} and offset={end}.)"]
+        if offset == 0 and _has_interpretation(id):
+            lines.append(f"(An English summary of the whole: get_interpretation with id={id!r}.)")
     if result.missing:
         lines += ["", f"(Note: {len(result.missing)} document(s) of this text are missing on this server.)"]
     return "\n".join(lines)
@@ -220,6 +238,17 @@ def _merged(hits: list[dict]) -> list[dict]:
     return out
 
 
+REWORDED = "A phrase matches only these exact words; find_text_reuse with the passage as text also finds it reworded."
+WORKS_SHOWN = 6
+
+
+def spread(works: list[tuple[str, int]]) -> str:
+    """How results spread over works, most first: '12 works: w1 (30), w2 (9), … and 4 more'."""
+    shown = ", ".join(f"{w} ({n})" for w, n in works[:WORKS_SHOWN])
+    more = len(works) - WORKS_SHOWN
+    return f"{len(works)} work{'s' if len(works) != 1 else ''}: {shown}" + (f" and {more} more" if more > 0 else "")
+
+
 @server.tool(annotations=READ_ONLY, structured_output=False)
 def search_texts(
     query: Annotated[str, Field(description=(
@@ -253,9 +282,10 @@ def search_texts(
     filters = {"author": [author] if author else [], "within": [within] if within else []}
     db = sqlite3.connect(f"file:{config.SEARCH_INDEX}?mode=ro", uri=True)
     target = {"question_titles": "questions"}.get(search_in, search_in)
+    facets = ("work",) if offset == 0 and search_in == "paragraphs" else ()  # the first page says how matches spread
     try:
         found = search.search(db, query, filters, limit=limit, offset=offset, context=8, target=target,
-                              title=title or "")
+                              title=title or "", facets=facets)
     except search.QueryError as e:
         return f"Search failed: {e}."
     finally:
@@ -265,7 +295,8 @@ def search_texts(
     asked = repr(query) + (f" with title {title!r}" if title else "")
     if not results:
         return (f"No {search_in.replace('_', ' ')} match {asked}" + (f" (offset {offset} is past the end)" if total else "")
-                + ". Try fewer words, a prefix*, or OR.")
+                + ". Try fewer words, a prefix*, or OR."
+                + (f" {REWORDED}" if '"' in query and search_in == "paragraphs" else ""))
     lines = [f"{total} {search_in.replace('_', ' ')} match {asked}; results {offset + 1}–{offset + len(results)}.", ""]
     for n, r in enumerate(results, offset + 1):
         by = ", ".join(a["title"] for a in r["author"]) or "anonymous"
@@ -290,10 +321,15 @@ def search_texts(
             lines.append(f"   (+{len(hits) - HITS_SHOWN} more in this paragraph)")
     if offset + len(results) < total:
         lines += ["", f"(More: call search_texts again with offset={offset + len(results)}.)"]
+        works = (found.get("facets") or {}).get("work")
+        if works:
+            lines.append(f"(All {total} are in " + spread([(w["id"], w["count"]) for w in works["values"]]) + ".)")
+    if offset == 0 and '"' in query and search_in == "paragraphs":
+        lines += ["", f"({REWORDED})"]
     return "\n".join(lines)
 
 
-# --- describe_resource ------------------------------------------------------------------------------------
+# --- get_metadata ------------------------------------------------------------------------------------
 
 SKIP = {"ldp:inbox", "sctap:dtsurn", "sctap:rcsid", "sctap:slug", "sctap:shortId", "rdf:type"}
 FIRST = ["dc:title", "sctap:longTitle", "role:AUT", "dc:description", "sctap:dateOfBirth", "sctap:dateOfDeath",
@@ -305,7 +341,7 @@ SURFACE_ORDER = "http://scta.info/property/order"
 
 
 @server.tool(annotations=READ_ONLY, structured_output=False)
-def describe_resource(
+def get_metadata(
     id: Annotated[str, Field(description="An SCTA id of anything: a work, part, paragraph, person (e.g. "
                                          "'peter-plaoul'), codex (e.g. 'reims'), manifestation, or surface.")],
 ) -> str:
@@ -357,13 +393,13 @@ def describe_resource(
     return "\n".join(lines)
 
 
-# --- locate_seg -------------------------------------------------------------------------------------------
+# --- locate_segment -------------------------------------------------------------------------------------------
 
 MIN_SIMILARITY = 0.8
 
 
 @server.tool(annotations=READ_ONLY, structured_output=False)
-def locate_seg(
+def locate_segment(
     id: Annotated[str, Field(description="The SCTA id of a paragraph (as get_text and search_texts show them, "
                                          "e.g. 'l1-cpspfs').")],
     substring: Annotated[str, Field(description="Any run of words from that paragraph, as they appear there "
@@ -385,7 +421,7 @@ def locate_seg(
         if res.structure_type != "structureBlock":
             return (f"{id} is not a paragraph ({res.structure_type.removeprefix('structure').lower()}). "
                     "Segments are word ranges within one paragraph: use get_text or search_texts to find the "
-                    "paragraph's id, then call locate_seg with it.")
+                    "paragraph's id, then call locate_segment with it.")
         units = text.units(res, STRIP).units
     except NotFound as e:
         return f"No text for {id!r}: {e}."

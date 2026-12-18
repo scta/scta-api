@@ -142,3 +142,12 @@ def test_mcp_find_citations(index):
     out = mcp_services.find_citations("wa", direction="from", group="work")
     assert "lombard" in out and "— 2" in out
     assert "No citations" in mcp_services.find_citations("nothing")
+
+
+def test_mcp_find_citations_says_what_it_leaves_out(index):
+    from scta_api.mcp_services import find_citations
+    assert "citing works: 2" in find_citations("l1") and "find_text_reuse with id='l1'" in find_citations("l1")
+    assert "with these words as text" in find_citations("l1@2-5")
+    assert "one paragraph at a time" in find_citations("lombard", group="work")
+    assert "find_text_reuse with id='wa-p1'" in find_citations("wa-p1", direction="from")
+    assert "find_text_reuse" not in find_citations("lombard", offset=2, limit=1)  # only on the first page

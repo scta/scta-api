@@ -49,12 +49,12 @@ def test_tools_list_describes_get_text(client):
     t = tools["get_text"]
     assert "paragraph by paragraph" in t["description"]
     assert t["inputSchema"]["required"] == ["id"]
-    assert t["inputSchema"]["properties"]["max_paragraphs"]["maximum"] == mcp.MAX_PARAGRAPHS
+    assert t["inputSchema"]["properties"]["limit"]["maximum"] == mcp.MAX_PARAGRAPHS
     assert t["annotations"]["readOnlyHint"] is True
 
 
 def test_get_text_pages(client):
-    first = call(client, id="item1", max_paragraphs=2)["content"][0]["text"]
+    first = call(client, id="item1", limit=2)["content"][0]["text"]
     assert "paragraphs 1–2 of 3" in first
     assert "[p1] Quaero utrum Deus sit, et sic patet." in first
     assert "offset=2" in first
@@ -62,9 +62,17 @@ def test_get_text_pages(client):
     assert "paragraphs 3–3 of 3" in rest and "[tmp:item1:2]" in rest and "More:" not in rest
 
 
+def test_get_text_names_the_interpretation_of_a_long_text(client, monkeypatch):
+    monkeypatch.setattr(mcp.interpretation_index, "get", lambda i: {"id": i})
+    text = lambda **kw: call(client, id="item1", **kw)["content"][0]["text"]
+    assert "get_interpretation with id='item1'" in text(limit=2)
+    assert "get_interpretation" not in text()  # it all fits: no need for a summary
+    assert "get_interpretation" not in text(offset=1, limit=1)
+
+
 def test_get_text_unknown_id_and_bad_args(client):
     assert "No text for 'nope'" in call(client, id="nope")["content"][0]["text"]
-    bad = call(client, id="item1", max_paragraphs=500)  # over the limit: the SDK rejects it
+    bad = call(client, id="item1", limit=500)  # over the limit: the SDK rejects it
     assert bad["isError"] is True
 
 
@@ -79,7 +87,7 @@ from scta_api import nav, resource
 
 def test_tools_list_has_all_tools(client):
     names = {t["name"] for t in rpc(client, "tools/list")["result"]["tools"]}
-    assert names == {"get_text", "get_structure", "search_texts", "describe_resource", "locate_seg", "get_line_image",
+    assert names == {"get_text", "get_structure", "search_texts", "get_metadata", "locate_segment", "get_line_image",
                      "compare_witnesses", "find_similar", "find_text_reuse", "get_interpretation",
                      "search_interpretations", "find_citations"}
 
@@ -130,6 +138,12 @@ def test_search_texts_merges_neighbouring_hits(monkeypatch, tmp_path):
     assert "1. [p1] Author One, Work One [w1], Quaestio 1 [q1]" in out
     assert "p1@6-7: …vtrum »caritas augeri« possit…" in out and "p1@13-13" in out
     assert "offset=1" in out
+    assert seen["facets"] == ("work",) and "find_text_reuse" not in out
+    found["facets"] = {"work": {"count": 2, "values": [{"id": "w1", "count": 11}, {"id": "w2", "count": 1}]}}
+    out = mcp.search_texts('"caritas augeri"', limit=1)
+    assert "(All 12 are in 2 works: w1 (11), w2 (1).)" in out and "find_text_reuse" in out
+    mcp.search_texts("caritas", offset=1)
+    assert seen["facets"] == ()
 
 
 def test_search_texts_incipits(monkeypatch, tmp_path):
@@ -157,7 +171,7 @@ def test_search_texts_without_index(monkeypatch):
     assert "isn't available" in mcp.search_texts("deus")
 
 
-def test_describe_resource(monkeypatch):
+def test_get_metadata(monkeypatch):
     S, P, D = "http://scta.info/resource/", "http://scta.info/property/", "http://purl.org/dc/elements/1.1/"
     V = resource.Value
     props = {resource.RDF_TYPE: [V(S + "codex", True)], D + "title": [V("Reims 506", False)],
@@ -165,28 +179,28 @@ def test_describe_resource(monkeypatch):
              "http://www.w3.org/ns/ldp#inbox": [V("http://inbox.scta.info/x", True)]}
     linked = {S + f"reims/{n}r": {D + "title": [f"{n}r"], P + "order": [f"{n:04}"]} for n in (10, 2, 1)}
     monkeypatch.setattr(resource, "triples", lambda i: (props, linked, {}))
-    out = mcp.describe_resource("reims")
+    out = mcp.get_metadata("reims")
     assert out.splitlines()[:2] == ["reims (codex)", "title: Reims 506"]
     assert "hasSurface (3):\n  reims/1r — 1r\n  reims/2r — 2r\n  reims/10r — 10r" in out  # in order; bare namespace dropped
     assert "inbox" not in out
 
 
-def test_locate_seg_exact_and_close(monkeypatch):
+def test_locate_segment_exact_and_close(monkeypatch):
     def para(the_id):
         r = Resolution(the_id, "expression", "structureBlock", f"{the_id}/critical/transcription", "work1")
         r.units.append(Unit("https://github.com/scta-texts/work1/raw/master/item1/item1.xml", FIX, the_id,
                             the_id, r.transcription))
         return r
     monkeypatch.setattr(mcp, "resolve", para)
-    exact = mcp.locate_seg("p2", "Ego, sum qui SUM")  # punctuation and case ignored
+    exact = mcp.locate_segment("p2", "Ego, sum qui SUM")  # punctuation and case ignored
     assert exact.startswith("Found 1 time in p2:") and "p2@4-7: " in exact and "»Ego sum qui sum«" in exact
-    close = mcp.locate_seg("p2", "Ego sum quis sum")
+    close = mcp.locate_segment("p2", "Ego sum quis sum")
     assert close.startswith("Not found exactly") and "»Ego sum qui sum«" in close
-    assert mcp.locate_seg("p2", "nihil omnino simile hic").startswith("Not found in p2")
+    assert mcp.locate_segment("p2", "nihil omnino simile hic").startswith("Not found in p2")
 
 
-def test_locate_seg_only_paragraphs(client):  # the client fixture resolves item1, a structureItem
-    out = mcp.locate_seg("item1", "Ego sum qui sum")
+def test_locate_segment_only_paragraphs(client):  # the client fixture resolves item1, a structureItem
+    out = mcp.locate_segment("item1", "Ego sum qui sum")
     assert out.startswith("item1 is not a paragraph (item)")
 
 

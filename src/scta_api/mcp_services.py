@@ -5,12 +5,13 @@ The rest of the MCP server calls this app's core in process. The similarity tool
 own data (3.5 GB of vectors) and is deployed on its own, so they call its public REST API over HTTP
 (config.SIMILARITY_URL), the way compare_witnesses calls CollateX, and say so plainly when it doesn't answer. The
 interpretation tools read interpretation_index in process (until 2026-12-07 a separate service, called over HTTP).
-What they add is the MCP part: readable text with SCTA ids, so a model can go on with get_text, describe_resource
-or locate_seg.
+What they add is the MCP part: readable text with SCTA ids, so a model can go on with get_text, get_metadata
+or locate_segment.
 
 Registered on mcp.server when mcp.py imports this module.
 """
 
+from itertools import chain, zip_longest
 from typing import Annotated, Literal
 
 import httpx
@@ -20,7 +21,7 @@ from pydantic import Field
 from . import citations_index as cites
 from . import config
 from . import interpretation_index as interp
-from .mcp import _short, server
+from .mcp import _short, server, spread
 from .text import SegmentError, parse_segment
 
 # read-only, and the answer comes from another service
@@ -100,7 +101,7 @@ def find_similar(
     except ServiceError as e:
         return str(e)
     if d is None:
-        return f"No resource {rid!r} in the similarity data. Check the id (describe_resource)."
+        return f"No resource {rid!r} in the similarity data. Check the id (get_metadata)."
     seed = d["resource"]
     head = f"{rid} ({_who(seed)})"
     if not d["covered"]:
@@ -135,7 +136,7 @@ def find_text_reuse(
     passages, parallel formulations. Compares phrases (word pairs and triples, allowing one word changed, added
     or left out; spelling normalized), not meaning; find_similar compares meaning. Each result is a paragraph id
     with its author, title and score (cosine of the phrase vectors, 1 = the same wording). To see the shared
-    words, read both with get_text, or find a phrase's segment with locate_seg.
+    words, read both with get_text, or find a phrase's segment with locate_segment.
     """
     if bool(id) == bool(text):
         return "Give either id (a paragraph) or text (a passage), not both and not neither."
@@ -144,7 +145,7 @@ def find_text_reuse(
             pid = _short(id)
             d = _call("similarity", "GET", f"{config.SIMILARITY_URL}/blocks/{pid}/text-reuse", params={"limit": limit})
             if d is None:
-                return f"No resource {pid!r} in the similarity data. Check the id (describe_resource)."
+                return f"No resource {pid!r} in the similarity data. Check the id (get_metadata)."
             if d.get("covered") is False:
                 return f"{pid}: {d.get('reason') or 'not a paragraph of the text-reuse model'}. Give a paragraph id."
             head = f"Paragraphs sharing wording with {pid} ({_who(d['resource'])})"
@@ -158,6 +159,11 @@ def find_text_reuse(
     lines = [f"{head}: {len(d['results'])}, best first.", ""]
     for n, r in enumerate(d["results"], 1):
         lines.append(f"{n}. [{r['id']}] {_who(r)} — {r['score']:.2f}")
+    if len(d["results"]) == limit and limit < 50:
+        lines += ["", f"(Only the best {limit}: there may be more with a higher limit, up to 50.)"]
+    marked = f"find_citations with id={pid!r} gives" if id else "find_citations gives"
+    lines += ["", f"(A low score may be only a common formula: check with get_text. {marked} the quotations editors "
+                  f"have marked; search_texts with a distinctive phrase in double quotes finds short ones.)"]
     return "\n".join(lines)
 
 
@@ -214,8 +220,9 @@ def search_interpretations(
 ) -> str:
     """Find paragraphs and parts of works by what their interpretations say: by a concept tag, or by words in the
     English summaries and claims. A way into the Latin texts by topic, in English. Each result is an SCTA id with
-    the start of its summary; get_interpretation gives the whole of it and get_text the text. Only texts that have
-    interpretations are covered.
+    the start of its summary; get_interpretation gives the whole of it and get_text the text. The works that match
+    take turns in the list, larger parts before paragraphs, so the first page is a sample of all of them. Only texts
+    that have interpretations are covered.
     """
     if bool(concept) == bool(text):
         return "Give either concept or text, not both and not neither."
@@ -224,15 +231,21 @@ def search_interpretations(
             ids, what = interp.by_concept(concept), f"concept {concept!r}"
         else:
             ids, what = interp.by_text(text), f"{text!r} in summaries or claims"
+        works = interp.by_work(ids)
+        # one from each work in turn: in the index's order the first page would be all from one or two works
+        ids = [i for i in chain.from_iterable(zip_longest(*works.values())) if i is not None]
+        covered = (f"Only {interp.works_covered()} works have interpretations, many of them only in part: for the "
+                   f"others, search the Latin with search_texts (search_in='question_titles' for a topic).")
         page = ids[offset:offset + limit]
         found = {i["id"]: i for i in interp.get_many(page)[0]}
     except interp.Unavailable:
         return NOT_READY
     if not ids:
-        return f"No interpretation matches {what}."
+        return f"No interpretation matches {what}. {covered}"
     if not page:
         return f"Offset {offset} is past the end: {len(ids)} interpretations match {what}."
-    lines = [f"{len(ids)} interpretations match {what}; results {offset + 1}–{offset + len(page)}.", ""]
+    lines = [f"{len(ids)} interpretations match {what}; results {offset + 1}–{offset + len(page)}.",
+             "In " + spread([(w, len(x)) for w, x in works.items()]) + ".", ""]
     for n, i in enumerate(page, offset + 1):
         it = found.get(i, {})
         summary = it.get("summary") or ""
@@ -241,6 +254,8 @@ def search_interpretations(
         lines.append(f"{n}. [{i}] ({it.get('level') or '?'}, work {it.get('work_id') or '?'}) {summary}")
     if offset + len(page) < len(ids):
         lines += ["", f"(More: call search_interpretations again with offset={offset + len(page)}.)"]
+    if offset == 0:
+        lines += ["", f"({covered})"]
     lines += ["", CAVEAT]
     return "\n".join(lines)
 
@@ -262,6 +277,20 @@ def _end(d: dict) -> str:
     title = d.get("title") or ""
     ref = d.get("segment") or d.get("id") or d.get("paragraph")
     return ", ".join(x for x in (who, title) if x) + f" [{ref}]"
+
+
+def _beyond_marked(q: cites.Query, rid: str, direction: str) -> str:
+    """What these citations leave out, and the call that finds it."""
+    end, by, verb = ("cited", "work", "citing") if direction == "to" else ("citing", "source_work", "cited")
+    works = q.groups(by, 1, 0)[1]
+    first = q.page(1, 0)[0][0]
+    said = f"Only citations editors have marked, {verb} works: {works}. For unmarked ones: "
+    if "@" in rid:
+        return said + "find_text_reuse with these words as text, or search_texts with them in double quotes."
+    if rid == (first["cited"]["id"] if end == "cited" else first["citing"]["paragraph"]):
+        return said + (f"find_text_reuse with id={rid!r}, or search_texts with a distinctive phrase of it in double "
+                       f"quotes.")
+    return said + "find_text_reuse, one paragraph at a time."
 
 
 @server.tool(annotations=LOCAL, structured_output=False)
@@ -315,6 +344,7 @@ def find_citations(
             items, total = q.groups(by, limit, offset)
         else:
             items, total = q.page(limit, offset)
+        beyond = _beyond_marked(q, rid, direction) if offset == 0 and total else ""
     except cites.Unavailable:
         return CITES_NOT_READY
     if not total:
@@ -340,4 +370,6 @@ def find_citations(
                 lines.append(f"   {detail}")
     if offset + len(items) < total:
         lines += ["", f"(More: call find_citations again with offset={offset + len(items)}.)"]
+    if beyond:
+        lines += ["", f"({beyond})"]
     return "\n".join(lines)

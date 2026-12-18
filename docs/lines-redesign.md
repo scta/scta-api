@@ -424,7 +424,7 @@ it); the line URIs are not yet dereferenceable through `/resource/{id}`.
   - *Positions per witness, on the plain text:* a witness's word range is a segment id on its manifestation,
     `<pid>/<witness>@<start>-<end>`, counted on that witness's text exactly as `/api/corpus/v1/texts/<pid>/<witness>`
     returns it (profile `plain`: `reg` kept, `orig` dropped). So a segment id means the same everywhere (search,
-    `locate_seg`, `get_text`, the lines API). Why not count on the diplomatic text: the same id form would then
+    `locate_segment`, `get_text`, the lines API). Why not count on the diplomatic text: the same id form would then
     count two ways (witness files have many `orig`/`reg` pairs: 28,829 in Plaoul's witnesses, 1,249 in Gracilis's,
     and the two forms can differ in word count, `inquantum` / `in quantum`).
     These pairs are older practice and increasingly rare: a diplomatic transcription is now taken to *be* the

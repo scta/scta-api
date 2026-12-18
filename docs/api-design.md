@@ -55,7 +55,7 @@ SCTA corpus API is the opposite: **it assumes the SCTA model and makes the commo
 
 9. **A segment id names words of a paragraph** (decided 2026-12-03). `/texts/l1-eipdlt@20-25` (or `@20`, one
    word; also as `?resource=http://scta.info/resource/l1-eipdlt@20-25`) gives words 20–25 of paragraph
-   `l1-eipdlt`, counted by the word rule (below): the same ranges search hits and the MCP server's `locate_seg`
+   `l1-eipdlt`, counted by the word rule (below): the same ranges search hits and the MCP server's `locate_segment`
    give. A segment isn't a resource in the graph; the API resolves the paragraph and cuts its words.
    - **Paragraphs only** (structureBlock, of any manifestation or transcription: the range counts that
      witness's words). Any other id with a range is a 400.
