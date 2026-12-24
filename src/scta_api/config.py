@@ -80,7 +80,7 @@ INTERPRETATION_BUILD_AT = os.environ.get("SCTA_INTERPRETATION_BUILD_AT", "04:45"
 
 # The citations index (citations_index.py, citations_build.py), a SQLite file copied from the triplestore (every
 # <quote>/<ref> with a source, and its word range): at startup if there is none, and daily at CITATIONS_BUILD_AT
-# (after the nightly build is loaded). About four minutes of SPARQL. Deployed: next to the texts; locally:
+# (after the nightly build is loaded). About seven minutes of SPARQL. Deployed: next to the texts; locally:
 # .scratch/citations.sqlite (build by hand: `python -m scta_api.citations_index .scratch/citations.sqlite`).
 CITATIONS_INDEX = os.environ.get("SCTA_CITATIONS_INDEX") or str(
     TEXTS_DIR.parent / "citations.sqlite" if TEXTS_SYNC == "github"

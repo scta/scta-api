@@ -62,7 +62,8 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
     scta-docs at `scta.info/docs/interpretation-api/`).
   - `citations.py` at `/api/citations/v1`: `/from/{id}` (what a resource quotes and refers to) and `/to/{id}` (who
     cites a resource, anything in it, or a word range `<pid>@a-b`, `match=overlap|within`), listed or counted
-    (`group=paragraph|work`), json/csv. The same data stays in SPARQL; this is the easier interface to it. User docs:
+    (`group=paragraph|work`), json/csv; `/export`, the whole index with the divisions above both ends, streamed as JSON
+    Lines (made for index-scholasticus's build). The same data stays in SPARQL; this is the easier interface to it. User docs:
     `docs/citations-api.md`.
   - Planned: DTS.
 - **MCP** (`mcp.py`, not a router): an MCP server for language models at `/mcp` (Streamable HTTP, JSON-RPC 2.0;

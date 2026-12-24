@@ -30,8 +30,9 @@ reads the cited words back.
 | `GET /from/{id}` | The citations made within a resource (a paragraph, a question, a book, a whole work), in the order of its text, each with what it cites. |
 | `GET /to/{id}` | The citations of a resource: a paragraph or verse, or anything larger (a question, a book, a work, `bible`), which gathers the citations of all of its parts. |
 | `GET /to/{pid}@{start}-{end}` | The citations of a range of words in one paragraph. Only citations that give a range are matched; those citing the whole paragraph are left out. |
+| `GET /export` | All of them at once, with the divisions above each paragraph: see [Everything at once](#everything-at-once). |
 
-Parameters:
+Parameters (`/export` takes none):
 
 | Parameter | Routes | Values |
 | --- | --- | --- |
@@ -74,6 +75,32 @@ quotation sits within its own paragraph, so `/from` takes a resource, not a rang
 
 A grouped answer (`group=work`) lists `{"id", "title", "count"}`.
 
+## Everything at once
+
+To build something from all the citations, such as an index or a graph of who cites whom, `GET /export` gives the whole
+index in one download, as [JSON Lines](https://jsonlines.org): one record per line, its kind in `record`. Ask for it
+compressed (`curl --compressed`).
+
+```json
+{"record": "index", "built": "2026-12-24T10:34:00+00:00", "works": 231, "resources": 150168, "citations": 119610}
+{"record": "work", "id": "graciliscommentary", "title": "...", "author": "...", "author_title": "..."}
+{"record": "resource", "id": "pl-l1d1c1", "title": "Sententiae, Liber 1, Distinctio 1, Capitulum 1", "label": "Capitulum 1",
+ "type": "structureItem", "level": 4, "order": 2, "parent": "pl-l1d1", "work": "lombardsententia"}
+{"record": "citation", "element": "pg-b1q2-Qd1e3742", "kind": "quote", "text": "Veteris ac novae legis", "citation": "...",
+ "citing": "pgb1q2-d1e3417", "cited": "pll1d1c1-vanspv", "start": 1, "end": 4}
+```
+
+(Each record is on one line; they are wrapped here to be read.)
+
+- **`index`**, the first line, says when the index was built and how many of each record follow. A download with fewer
+  was cut off.
+- **`resource`**: every citing paragraph, everything cited, and every division above them. Follow `parent` up to the
+  work (`null` there) for where a paragraph is; `order` sorts the parts of a resource. A few resources have no title or
+  parent, because the graph has none; `work` often still says which work they are in.
+- **`citation`**: `citing` and `cited` are the ids of resources; `start` and `end` are `null` when the whole source is
+  cited. Either id is `null` in the few cases where the text gives that paragraph
+  no id.
+
 ## Examples
 
 ```
@@ -83,6 +110,7 @@ GET /api/citations/v1/from/graciliscommentary?cited_within=bible&format=csv
 GET /api/citations/v1/to/pll1d1c1-vanspv                   who cites this paragraph of Lombard
 GET /api/citations/v1/to/pll1d1c1-vanspv@1-20              ... these words of it
 GET /api/citations/v1/to/bible-Icor13?group=work           who quotes 1 Corinthians 13, by work
+GET /api/citations/v1/export                               every citation, and the divisions above both ends
 ```
 
 The same questions are an MCP tool, `find_citations`, at [scta.info/mcp](../mcp/).

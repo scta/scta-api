@@ -2,18 +2,22 @@
 
 /from/{id}: the citations made within a resource (a paragraph up to a whole work), each with the source it cites.
 /to/{id}: the citations of a resource, or of a word range of a paragraph (`<pid>@<start>-<end>`), each with the
-passage that makes it. Both can be counted by the other end (`group=`). From the citations index
+passage that makes it. Both can be counted by the other end (`group=`).
+/export: all of them at once, with the divisions above each paragraph, for clients that build something from the whole.
+From the citations index
 (citations_index.py), a copy of what the graph says, rebuilt after each nightly build: SPARQL gives the same data.
 User docs: docs/citations-api.md.
 """
 
 import csv
 import io
+import json
+from itertools import batched
 from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from .. import citations_index as idx
 from ..text import SegmentError, parse_segment
@@ -43,6 +47,7 @@ def index(request: Request):
         "docs": f"{b}/docs",
         "from": f"{b}/from/{{id}}{{?kind,cited_within,group,limit,offset,format}}",
         "to": f"{b}/to/{{id or pid@start-end}}{{?kind,citing_within,match,group,limit,offset,format}}",
+        "export": f"{b}/export",
         "examples": [f"{b}/from/pg-b1q2",
                      f"{b}/from/pg-b1q2?group=work",
                      f"{b}/to/pll1d1c1-vanspv",
@@ -175,3 +180,16 @@ def citations_to(
         about = {"to": the_id}
     by = {"paragraph": "paragraph", "work": "work"}.get(group or "")
     return _answer(request, q, about, group, by, limit, offset, format, the_id, "to", named)
+
+
+@router.get("/export", response_class=StreamingResponse,
+            responses={200: {"content": {"application/x-ndjson": {}}, "description": "One JSON record per line."}})
+def export():
+    """Every citation at once, with the works, divisions and paragraphs at both ends, as JSON Lines: one record per
+    line, its kind in `record`. The first line is the header (`index`): when the index was built, and how many `work`,
+    `resource` and `citation` records follow, to check that the download is complete. A resource's `parent` leads to
+    the divisions above it."""
+    records = _run(idx.export)
+    lines = (json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in records)
+    return StreamingResponse(("".join(part) for part in batched(lines, 1000)), media_type="application/x-ndjson",
+                             headers={"Content-Disposition": 'inline; filename="scta-citations.jsonl"'})

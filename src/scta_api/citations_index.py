@@ -17,7 +17,9 @@ element (`sctap:structureElementType` sctar:structureElementQuote or sctar:struc
 An element may have several sources (each is a row here). Its text is `sctap:structureElementText`, the editor's
 reference `sctap:citation`, its paragraph `sctap:isPartOfStructureBlock`, its ancestors `sctap:isMemberOf`.
 
-- **Build:** about four minutes of SPARQL (five streamed queries), seconds of SQLite. A new file is written next to
+- **The tree:** `resource` holds both ends of every citation and everything they are part of, up to the work, each with
+  its parent (`dct:isPartOf`), so the divisions above a paragraph are read by following `parent`.
+- **Build:** about seven minutes of SPARQL (five streamed queries), seconds of SQLite. A new file is written next to
   the old one and renamed over it, so requests always read a whole index. When: citations_build.py.
 - `FORMAT`: raise it when a change makes an existing index wrong for this code (an inherited one is then rebuilt).
 
@@ -31,6 +33,7 @@ import os
 import re
 import sqlite3
 import sys
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,10 +43,11 @@ from .sparql import SCTA, SCTAP, short_id
 
 log = logging.getLogger("scta_api.citations_index")
 
-FORMAT = 1
+FORMAT = 2  # 2: resource has the divisions too, with label, level, type and parent
 
 DC_TITLE = "http://purl.org/dc/elements/1.1/title"
 AUT = "http://www.loc.gov/loc.terms/relators/AUT"
+IS_PART_OF = "http://purl.org/dc/terms/isPartOf"
 KINDS = {f"{SCTA}structureElementQuote": "quote", f"{SCTA}structureElementRef": "ref"}
 
 SCHEMA = """
@@ -69,8 +73,17 @@ CREATE TABLE element_member (element TEXT NOT NULL, ancestor TEXT NOT NULL, PRIM
 -- every ancestor of a source, and the source itself
 CREATE TABLE source_member (source TEXT NOT NULL, ancestor TEXT NOT NULL, PRIMARY KEY (ancestor, source))
     WITHOUT ROWID;
--- titles and order of the paragraphs and sources
-CREATE TABLE resource (id TEXT PRIMARY KEY, title TEXT, work TEXT, ord INTEGER);
+-- the paragraphs and sources, and everything they are part of up to the work
+CREATE TABLE resource (
+    id TEXT PRIMARY KEY,
+    title TEXT,                -- the long title ("Sententiae, Liber 1, Distinctio 1"), or the short one if there is none
+    work TEXT,
+    ord INTEGER,
+    label TEXT,                -- the short title ("Distinctio 1")
+    level INTEGER,             -- 1: the work
+    type TEXT,                 -- structureCollection | structureItem | structureDivision | structureBlock
+    parent TEXT                -- what it is directly part of; NULL for a work
+);
 CREATE TABLE work (id TEXT PRIMARY KEY, title TEXT, author TEXT, author_title TEXT);
 """
 
@@ -88,10 +101,15 @@ Q_CITATIONS = f"""SELECT ?e ?type ?para ?work ?text ?note ?src ?start ?end WHERE
   BIND(COALESCE(?s2, ?s) AS ?src) FILTER(isIRI(?src)) }}"""
 Q_ELEMENT_MEMBERS = f"SELECT DISTINCT ?e ?a WHERE {{ ?e <{SCTAP}source> ?s ; a <{SCTA}expression> ; <{SCTAP}isMemberOf> ?a }}"
 Q_SOURCE_MEMBERS = f"SELECT DISTINCT ?src ?a WHERE {{ {_SOURCE} ?src <{SCTAP}isMemberOf> ?a }}"
-Q_RESOURCES = f"""SELECT DISTINCT ?r ?lt ?t ?work ?ord WHERE {{
-  {{ {_SOURCE} BIND(?src AS ?r) }} UNION {{ ?e <{SCTAP}source> ?s ; a <{SCTA}expression> ; <{SCTAP}isPartOfStructureBlock> ?r }}
+Q_RESOURCES = f"""SELECT ?r ?lt ?t ?work ?ord ?level ?st ?up WHERE {{
+  {{ SELECT DISTINCT ?r WHERE {{
+    {{ {_SOURCE} BIND(?src AS ?r) }} UNION {{ {_SOURCE} ?src <{SCTAP}isMemberOf> ?r }}
+    UNION {{ ?e <{SCTAP}source> ?s ; a <{SCTA}expression> ; <{SCTAP}isPartOfStructureBlock> ?r }}
+    UNION {{ ?e <{SCTAP}source> ?s ; a <{SCTA}expression> ; <{SCTAP}isMemberOf> ?r }} }} }}
   OPTIONAL {{ ?r <{SCTAP}longTitle> ?lt }} OPTIONAL {{ ?r <{DC_TITLE}> ?t }}
-  OPTIONAL {{ ?r <{SCTAP}isPartOfTopLevelExpression> ?work }} OPTIONAL {{ ?r <{SCTAP}totalOrderNumber> ?ord }} }}"""
+  OPTIONAL {{ ?r <{SCTAP}isPartOfTopLevelExpression> ?work }} OPTIONAL {{ ?r <{SCTAP}totalOrderNumber> ?ord }}
+  OPTIONAL {{ ?r <{SCTAP}level> ?level }} OPTIONAL {{ ?r <{SCTAP}structureType> ?st }}
+  OPTIONAL {{ ?r <{IS_PART_OF}> ?up }} }}"""
 Q_WORKS = f"""SELECT ?w ?t ?au ?aut WHERE {{ ?w <{SCTAP}level> "1" ; a <{SCTA}expression> .
   OPTIONAL {{ ?w <{DC_TITLE}> ?t }} OPTIONAL {{ ?w <{AUT}> ?au . OPTIONAL {{ ?au <{DC_TITLE}> ?aut }} }} }}"""
 
@@ -109,6 +127,31 @@ def _int(s: str | None) -> int | None:
 
 def _sid(uri: str | None) -> str | None:
     return short_id(uri) if uri else None
+
+
+def _resources(found) -> list[tuple]:
+    """One row per id. A resource the graph gives two titles or two parents comes back once per combination: the first
+    parent by id is kept (as nav.py does), with the first row that has it. An IRI mistyped in a text
+    (`ihttp://scta.info/resource/io14_21`) has the same short id as the resource it means, but nothing is known of it:
+    the row with a parent wins. Divisions the texts give no id are all one resource in the graph (`.../resource/`), in
+    whichever work: it is left out, and its parts are put directly under their own work."""
+    def rank(r: dict) -> tuple:
+        return "up" not in r, r.get("up", "")
+
+    best: dict[str, dict] = {}
+    for r in found:
+        the_id = _sid(r["r"])
+        if not the_id:
+            continue
+        if the_id not in best or rank(r) < rank(best[the_id]):
+            best[the_id] = r
+    out = []
+    for the_id, r in best.items():
+        level = _int(r.get("level"))
+        work = _sid(r.get("work"))
+        out.append((the_id, _squash(r.get("lt") or r.get("t")), work, _int(r.get("ord")),
+                    _squash(r.get("t")), level, _sid(r.get("st")), None if level == 1 or "up" not in r else _sid(r["up"]) or work))
+    return out
 
 
 # --- build ----------------------------------------------------------------------------------------------------
@@ -148,10 +191,8 @@ def build(out: Path) -> dict:
                        ((_sid(r["src"]), _sid(r["a"])) for r in rows(Q_SOURCE_MEMBERS)))
         db.execute("INSERT OR IGNORE INTO source_member SELECT DISTINCT source, source FROM citation")
 
-        log.info("citations: titles of the paragraphs and sources")
-        db.executemany("INSERT OR IGNORE INTO resource VALUES (?, ?, ?, ?)",
-                       ((_sid(r["r"]), _squash(r.get("lt") or r.get("t")), _sid(r.get("work")), _int(r.get("ord")))
-                        for r in rows(Q_RESOURCES)))
+        log.info("citations: the paragraphs and sources, and what they are part of")
+        db.executemany("INSERT INTO resource VALUES (?, ?, ?, ?, ?, ?, ?, ?)", _resources(rows(Q_RESOURCES)))
         db.executemany("INSERT OR IGNORE INTO work VALUES (?, ?, ?, ?)",
                        ((_sid(r["w"]), _squash(r.get("t")), _sid(r.get("au")), _squash(r.get("aut")))
                         for r in rows(Q_WORKS)))
@@ -193,11 +234,11 @@ class Unavailable(Exception):
     """No index yet (the first build hasn't finished)."""
 
 
-def _connect() -> sqlite3.Connection:
+def _connect(**options) -> sqlite3.Connection:
     path = config.CITATIONS_INDEX
     if not path or not Path(path).is_file():
         raise Unavailable("the citations index isn't built yet")
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)  # per call: a rebuilt index is used at once
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, **options)  # per call: a rebuilt index is used at once
     db.row_factory = sqlite3.Row
     return db
 
@@ -293,6 +334,38 @@ class Query:
         finally:
             db.close()
         return [{"id": r["id"], "title": r["title"], "count": r["n"]} for r in found], total
+
+
+# The whole index as flat records, for export(): (record, SQL). Only the works that have a citation at either end.
+_EXPORT = [
+    ("work", """SELECT id, title, author, author_title FROM work
+                WHERE id IN (SELECT work FROM citation UNION SELECT source_work FROM citation) ORDER BY id"""),
+    ("resource", """SELECT id, title, label, type, level, ord AS "order", parent, work FROM resource
+                    ORDER BY work, level, ord, id"""),
+    ("citation", """SELECT c.element, c.kind, c.text, c.note AS citation,
+                    NULLIF(c.paragraph, '') AS citing, NULLIF(c.source, '') AS cited, c.start, c."end" FROM citation c LEFT JOIN resource rp ON rp.id = c.paragraph
+                    ORDER BY c.work, rp.ord, c.paragraph, c.element, c.source, c.start"""),
+]
+
+
+def export() -> Iterator[dict]:
+    """Everything in the index, one record at a time: first a header ({"record": "index", "built", and how many of each
+    record follow}), then the works, the resources and the citations. All from one index, also when a new one replaces
+    it meanwhile. Raises Unavailable at once, not at the first record."""
+    db = _connect(check_same_thread=False)  # a streamed response reads each part in whichever thread is free
+
+    def records():
+        try:
+            built = db.execute("SELECT value FROM meta WHERE name = 'built'").fetchone()
+            yield {"record": "index", "built": built and built[0],
+                   **{f"{name}s": db.execute(f"SELECT count(*) FROM ({sql})").fetchone()[0] for name, sql in _EXPORT}}
+            for name, sql in _EXPORT:
+                for r in db.execute(sql):
+                    yield {"record": name, **dict(r)}
+        finally:
+            db.close()
+
+    return records()
 
 
 def count() -> int:

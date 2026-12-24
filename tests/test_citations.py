@@ -1,5 +1,8 @@
 """The citations index (citations_index.py), built from a fake graph, and the citations API (routers/citations.py)."""
 
+import json
+import sqlite3
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -33,13 +36,28 @@ ELEMENT_MEMBERS = [{"e": f"{R}{e}", "a": f"{R}{a}"} for e, a in [
     ("wb-q1", "wb"), ("wb-q2", "wb")]]
 SOURCE_MEMBERS = [{"src": f"{R}{s}", "a": f"{R}{a}"} for s, a in [
     ("l1", "lombard"), ("l1", "lb1"), ("l2", "lombard"), ("l2", "lb1"), ("Icor13_13", "bible")]]
-RESOURCES = [{"r": f"{R}{r}", "lt": t, "work": f"{R}{w}", "ord": o} for r, t, w, o in [
-    ("l1", "Sententiae, Liber 1, l1", "lombard", "1"), ("l2", "Sententiae, Liber 1, l2", "lombard", "2"),
-    ("Icor13_13", "Biblia, I Cor 13:13", "bible", "1"), ("wa-p1", "Commentarius, wa-p1", "wa", "1"),
-    ("wa-p2", "Commentarius, wa-p2", "wa", "2"), ("wb-p1", "Lectura, wb-p1", "wb", "1")]]
+BLOCK, ITEM, COLLECTION = "structureBlock", "structureItem", "structureCollection"
+RESOURCES = [{"r": f"{R}{r}", "lt": lt, "t": t, "work": f"{R}{w}", "ord": o, "level": lv, "st": f"{R}{st}", "up": f"{R}{up}"}
+             for r, lt, t, w, o, lv, st, up in [
+    ("lombard", "Sententiae", "Sententiae", "lombard", "", "1", COLLECTION, "sententiae"),
+    ("lb1", "Sententiae, Liber 1", " Liber\n 1 ", "lombard", "0001", "2", COLLECTION, "lombard"),
+    ("l1", "Sententiae, Liber 1, l1", "l1", "lombard", "1", "3", BLOCK, "lb1"),
+    # in the graph twice, with a second parent: the first by id is kept
+    ("l2", "Sententiae, Liber 1, l2", "l2", "lombard", "2", "3", BLOCK, "zz-other"),
+    ("l2", "Sententiae, Liber 1, l2", "l2", "lombard", "2", "3", BLOCK, "lb1"),
+    ("Icor13_13", "Biblia, I Cor 13:13", "13", "bible", "1", "2", BLOCK, "bible"),
+    ("wa", "Commentarius", "Commentarius", "wa", "", "1", COLLECTION, "sententiae"),
+    ("wa-i1", "Commentarius, Quaestio 1", "Quaestio 1", "wa", "1", "2", ITEM, "wa"),
+    ("wa-p1", "Commentarius, wa-p1", "wa-p1", "wa", "1", "3", BLOCK, "wa-i1"),
+    ("wa-p2", "Commentarius, wa-p2", "wa-p2", "wa", "2", "3", BLOCK, "wa-i1"),
+    ("wb-p1", "Lectura, wb-p1", "wb-p1", "wb", "1", "2", BLOCK, "wb")]]
+# a division without an id, which the graph takes to be in one work, and a paragraph of another work in it
+RESOURCES += [{"r": R, "lt": "Sententiae, ?", "work": f"{R}lombard", "level": "2", "up": f"{R}lombard"},
+              {"r": f"{R}wa-p3", "lt": "Commentarius, wa-p3", "work": f"{R}wa", "level": "3", "up": R}]
+RESOURCES.insert(0, {"r": f"i{R}l1"})   # an IRI mistyped in a text: the same short id as l1, and nothing else
 WORKS = [{"w": f"{R}{w}", "t": t, "au": f"{R}{a}", "aut": at} for w, t, a, at in [
     ("wa", "Commentarius", "a1", "Author A"), ("wb", "Lectura", "a2", "Author B"),
-    ("lombard", "Sententiae", "pl", "Peter Lombard")]] + [{"w": f"{R}bible", "t": "Biblia"}]
+    ("lombard", "Sententiae", "pl", "Peter Lombard")]] + [{"w": f"{R}bible", "t": "Biblia"}, {"w": f"{R}uncited", "t": "Neither cites nor is cited"}]
 
 
 @pytest.fixture
@@ -151,3 +169,48 @@ def test_mcp_find_citations_says_what_it_leaves_out(index):
     assert "one paragraph at a time" in find_citations("lombard", group="work")
     assert "find_text_reuse with id='wa-p1'" in find_citations("wa-p1", direction="from")
     assert "find_text_reuse" not in find_citations("lombard", offset=2, limit=1)  # only on the first page
+
+
+def _export(client):
+    r = client.get(f"{P}/export")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/x-ndjson")
+    return [json.loads(line) for line in r.text.splitlines()]
+
+
+def test_export_has_everything_and_says_how_much(client):
+    head, *records = _export(client)
+    assert head["record"] == "index" and head["built"]
+    for kind in ("work", "resource", "citation"):
+        assert head[f"{kind}s"] == sum(r["record"] == kind for r in records)
+    assert head["citations"] == 6
+    assert {r["id"] for r in records if r["record"] == "work"} == {"wa", "wb", "lombard", "bible"}  # not "uncited"
+    q = next(r for r in records if r.get("element") == "wa-q1")
+    assert q == {"record": "citation", "element": "wa-q1", "kind": "quote", "text": "veteris ac novae",
+                 "citation": "Sent. I, d. 1", "citing": "wa-p1", "cited": "l1", "start": 1, "end": 4}
+
+
+def test_export_gives_null_for_a_paragraph_without_an_id(index, client):
+    db = sqlite3.connect(config.CITATIONS_INDEX)
+    db.execute("UPDATE citation SET paragraph = '' WHERE element = 'wa-r1'")
+    db.commit()
+    db.close()
+    assert next(r for r in _export(client) if r.get("element") == "wa-r1")["citing"] is None
+
+
+def test_export_leads_from_a_paragraph_up_to_its_work(client):
+    res = {r["id"]: r for r in _export(client) if r["record"] == "resource"}
+    assert res["lb1"] == {"record": "resource", "id": "lb1", "title": "Sententiae, Liber 1", "label": "Liber 1",
+                          "type": "structureCollection", "level": 2, "order": 1, "parent": "lombard", "work": "lombard"}
+    assert res["l2"]["parent"] == "lb1"
+    assert res["l1"]["title"] == "Sententiae, Liber 1, l1" and res["l1"]["parent"] == "lb1"
+    assert "" not in res and res["wa-p3"]["parent"] == "wa"
+    path, cur = [], "wa-p2"
+    while cur:
+        path.append(cur)
+        cur = res[cur]["parent"]
+    assert path == ["wa-p2", "wa-i1", "wa"]   # stops at the work, not at its work group
+
+
+def test_export_without_an_index_is_503(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CITATIONS_INDEX", str(tmp_path / "none.sqlite"))
+    assert TestClient(app_module.app).get(f"{P}/export").status_code == 503
