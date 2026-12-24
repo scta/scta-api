@@ -6,12 +6,13 @@ the same output bytes. Their design is not a model for the new API (docs/api-des
 this module exists for compatibility and as a test oracle.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import config, sparql
 from . import tree
-from .extract import Options, paragraphs, parse, NS
+from .extract import CONVERTING, Options, paragraphs
 from .resolve import repo_dir
 
 R = "http://scta.info/resource/"
@@ -108,7 +109,9 @@ def _render(targets: list[Target], opts: Options, fmt: str) -> str:
     for t in targets:
         if not t.path.is_file():
             continue  # eXist's doc() of a missing file is empty: no rows
-        for n, p in enumerate(paragraphs(t.path, opts, t.element_id)):
+        with CONVERTING:
+            ps = paragraphs(t.path, opts, t.element_id)
+        for n, p in enumerate(ps):
             pid = p.id if p.id is not None else f"tmp:{t.cid}:{n}"  # eXist's generate-id can't be reproduced
             out.append(p.text if fmt == "text" else f"{pid},{p.text}, {t.cid}\n")
     return "".join(out)
@@ -134,28 +137,35 @@ def csv_canonical(eid: str, quote: str = "true", pct: str = "false", fmt: str = 
     return _render(_targets(eid, rows), opts, fmt)
 
 
-def tree_nodes(targets: list[Target], exist_quirks: bool = False) -> list[list[dict]]:
-    """tei-to-json.xq's loop: per SPARQL row, the item's body div (or the element with the id) as a tree.
-    A missing file or element gives nothing for that row."""
-    out = []
+def tree_nodes(targets: list[Target], exist_quirks: bool = False) -> Iterator[str]:
+    """tei-to-json.xq's loop: per SPARQL row, the item's body div (or the element with the id) as a tree, already
+    written as eXist's JSON. A missing file or element gives nothing for that row. One document in memory at a time."""
     for t in targets:
-        if not t.path.is_file():
-            continue
-        doc = parse(t.path)
-        if t.element_id is None:
-            found = doc.xpath("/tei:TEI/tei:text/tei:body/tei:div", namespaces=NS)
-        else:
-            found = doc.xpath("/tei:TEI/tei:text/tei:body//*[@xml:id=$id]", namespaces=NS, id=t.element_id)
-        if found:
-            out.append([tree.element(found[0], exist_quirks)])
-    return out
+        with CONVERTING:
+            el = tree.top_element(t.path, t.element_id)
+            if el is None:
+                continue
+            node = tree.dumps([tree.element(el, exist_quirks)])
+            del el  # it keeps its whole document
+        yield node
 
 
-def tei_to_json(transcription_id: str) -> str:
-    """GET /tei-to-json.xq?transcriptionid= . eXist writes a single result as itself, several as an array."""
+def tei_to_json(transcription_id: str) -> Iterator[str]:
+    """GET /tei-to-json.xq?transcriptionid= , in pieces. eXist writes a single result as itself, several as an array."""
     try:
         rows = sparql.select(_tree_query(transcription_id))
     except sparql.NotFound:
         rows = []
     results = tree_nodes(_targets(transcription_id, rows), exist_quirks=True)
-    return tree.dumps(results[0] if len(results) == 1 else results)
+    first, second = next(results, None), next(results, None)
+    if first is None:
+        yield "[ ]"
+    elif second is None:
+        yield first
+    else:
+        yield "[ " + first
+        yield ", " + second
+        first = second = None
+        for node in results:
+            yield ", " + node
+        yield " ]"

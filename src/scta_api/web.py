@@ -1,6 +1,10 @@
 """Helpers shared by the routers."""
 
+from collections.abc import Iterator
+from itertools import chain, islice
+
 from fastapi import HTTPException, Request
+from fastapi.responses import Response, StreamingResponse
 
 from . import config, texts_sync
 
@@ -10,6 +14,17 @@ def require_texts():
     if not texts_sync.ready():
         raise HTTPException(503, "the texts are still loading (this instance just started); try again in a few minutes",
                             headers={"Retry-After": "120"})
+
+
+def in_pieces(pieces: Iterator[str | bytes], media_type: str) -> Response:
+    """A response from a generator that converts one document at a time. A short one (an item, a division, a paragraph:
+    up to three pieces) is sent whole, with its Content-Length; a longer one (a whole work) as it is made, so that it is
+    never all in memory. The first pieces are made here, so an error in them is still an ordinary error response; one
+    later on cuts the connection, which a client sees as a failed request, not as a complete answer."""
+    head = list(islice(pieces, 4))
+    if len(head) < 4:
+        return Response((b"" if head and isinstance(head[0], bytes) else "").join(head), media_type=media_type)
+    return StreamingResponse(chain(head, pieces), media_type=media_type)
 
 
 def origin(request: Request) -> str:

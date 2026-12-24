@@ -25,7 +25,7 @@ def texts(tmp_path, monkeypatch):
         ps = "".join(f'<p xml:id="{i}">{t}</p>' for i, t in paragraphs.items())
         (tmp_path / f"{witness}.xml").write_text(
             f'<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><div xml:id="item1">{ps}</div></body></text></TEI>')
-        locate.text._parsed.cache_clear()
+        locate.text.PARSED.clear()
 
     def resolve(the_id):
         head, *rest = the_id.split("/")

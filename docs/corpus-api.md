@@ -135,6 +135,10 @@ A view is a prepared conversion of the TEI into a shape an application can use d
 The first is **`tree`**, the TEI as a JSON tree of elements and text, which the LombardPress Reader and
 LombardPress Components use to display a text with its markup.
 
+A whole work can be tens of megabytes. It is sent as it is made, without a `Content-Length`; if the connection is cut
+before the end, the answer is incomplete: ask again, or ask for the work's items one at a time
+(`/nav/{id}?children=items` lists them).
+
 ## Also
 
 - **`?resource=`**: every route also takes the resource as a parameter, as an id or a full IRI

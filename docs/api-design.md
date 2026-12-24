@@ -143,6 +143,17 @@ maintain the conversion. Views replace the eXist XQueries that did this work.
   a new version, announced in `/views`.
 - JSON, compact (no indentation).
 
+**Whole works** (`/texts`, `/views/tree`, the legacy `tei-to-json.xq`; since 2026-12-24): a work can be thousands of
+documents, so the answer is written one document at a time (`web.in_pieces`), each document released before the next is
+read. The bytes are the same as before; the response has no `Content-Length`, and if something fails part-way the
+connection is cut, so a client sees a failed request, never a short answer that looks complete. Items, divisions and
+paragraphs are sent whole, as before. At most four documents are converted at once over all requests
+(`extract.CONVERTING`). Parsed documents of single items are kept for reuse up to 8 MB of files (`text.PARSED`), those of
+a work not at all. Measured in a container: the trees of `alalal`, `summahalensis` and `bonaventurecommentary` in a row,
+peak 753 MB before, 120 MB after (112 MB is the app itself); twenty whole works at once, killed at 2 GB before, 194 MB
+after; the 512 largest items one after the other, 1.9 GB before, 150 MB after. New code that reads a whole work must do
+the same: don't collect its documents, or its whole answer.
+
 **`tree` (v1)**: the TEI as a JSON tree of its elements and text, with line, column and page breaks removed.
 The shape of eXist's `tei-to-json.xq`, which the LombardPress Reader and lbp-components read:
 

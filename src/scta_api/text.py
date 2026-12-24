@@ -24,14 +24,16 @@ It also differs in the clean-up:
 """
 
 import os
+import threading
+from collections import OrderedDict
+from collections.abc import Iterator
 from dataclasses import dataclass
-from functools import lru_cache
 from pathlib import Path
 
 import regex
 from lxml import etree
 
-from .extract import NS, PLAIN_DROP, TEI, XML_ID, Options, _local, parse, render
+from .extract import CONVERTING, NS, PLAIN_DROP, TEI, XML_ID, Options, _local, parse, render
 from .resolve import Resolution
 
 PROFILES = {"plain": "Text of the edition: apparatus readings (rdg), deletions (del), notes, bibl, orig, headings "
@@ -76,13 +78,49 @@ def clean(text: str, opts: TextOptions) -> str:
     return _WS.sub(" ", text).strip()
 
 
-@lru_cache(maxsize=512)
-def _parsed(path: str, mtime: float):
-    return parse(Path(path))
+class ParsedCache:
+    """Recently parsed documents, for requests that come back to the same item (/locate, a page of paragraphs). Limited
+    by the size of the files, since a parsed document takes about ten times its file: a limit on their number (512, until
+    2026-12-24) kept hundreds of MB."""
+
+    def __init__(self, max_bytes: int):
+        self.max_bytes = max_bytes
+        self.size = 0
+        self._docs: OrderedDict[str, tuple] = OrderedDict()  # path -> (mtime, file size, document)
+        self._lock = threading.Lock()
+
+    def get(self, path: Path):
+        key, st = str(path), os.stat(path)
+        with self._lock:
+            hit = self._docs.get(key)
+            if hit and hit[:2] == (st.st_mtime, st.st_size):
+                self._docs.move_to_end(key)
+                return hit[2]
+        doc = parse(path)
+        with self._lock:
+            self._drop(key)
+            self._docs[key] = (st.st_mtime, st.st_size, doc)
+            self.size += st.st_size
+            while self.size > self.max_bytes:  # a file over the limit isn't kept at all
+                self._drop(next(iter(self._docs)))
+        return doc
+
+    def _drop(self, key: str):
+        if old := self._docs.pop(key, None):
+            self.size -= old[1]
+
+    def clear(self):
+        with self._lock:
+            self._docs.clear()
+            self.size = 0
 
 
-def _doc(path: Path):
-    return _parsed(str(path), os.path.getmtime(path))
+PARSED = ParsedCache(max_bytes=8_000_000)
+
+
+def _doc(path: Path, res: Resolution):
+    """The parsed document. A collection's are not kept: each is read once, and there can be thousands."""
+    return parse(path) if res.structure_type == "structureCollection" else PARSED.get(path)
 
 
 def _is_unit_p(p) -> bool:
@@ -108,43 +146,80 @@ def _elements(doc, fragment: str | None) -> list:
     return out
 
 
-def units(res: Resolution, opts: TextOptions) -> Result:
+def iter_units(res: Resolution, opts: TextOptions, missing: list[str]) -> Iterator[list[TextUnit]]:
+    """The units, one document's at a time (only that document is in memory); documents with no file are added to
+    `missing`. An unknown profile raises at once, not at the first document."""
     if opts.profile not in PROFILES:
         raise ValueError(f"unknown profile {opts.profile!r}; known: {', '.join(PROFILES)}")
     legacy_opts = Options(quotes=opts.quotes, punctuation=opts.punctuation, trim_quotes=True, drop=PLAIN_DROP)
-    out, missing = [], []
-    for u in res.units:
-        if u.path is None or not u.path.is_file():
-            missing.append(u.document)
-            continue
-        doc = _doc(u.path)
+
+    def read(u) -> list[TextUnit]:
         # the transcription the units are read from: the item's (lectio1/critical/transcription),
         # also when a division or paragraph was requested
         item_transcription = "/".join([u.item, *u.transcription.split("/")[1:]])
-        for n, el in enumerate(_elements(doc, u.fragment)):
+        out = []
+        for n, el in enumerate(_elements(_doc(u.path, res), u.fragment)):
             el_id = el.get(XML_ID)
             text = clean(render(el, legacy_opts), opts)
             out.append(TextUnit(el_id or f"tmp:{u.item}:{n}", u.item, item_transcription, text, el_id is None))
-    return Result(res, out, missing)
+        return out
+
+    def documents():
+        for u in res.units:
+            if u.path is None or not u.path.is_file():
+                missing.append(u.document)
+                continue
+            with CONVERTING:
+                found = read(u)
+            yield found
+
+    return documents()
 
 
-def xml(res: Resolution) -> bytes:
-    """The TEI itself: the requested element, the whole document for an item, or a <teiCorpus> of the
+def units(res: Resolution, opts: TextOptions) -> Result:
+    missing: list[str] = []
+    return Result(res, [u for found in iter_units(res, opts, missing) for u in found], missing)
+
+
+def xml(res: Resolution) -> Iterator[bytes]:
+    """The TEI itself, in pieces: the requested element, the whole document for an item, or a <teiCorpus> of the
     items' documents for a collection."""
     if len(res.units) == 1 and res.structure_type != "structureCollection":
         u = res.units[0]
-        doc = _doc(u.path)
-        if u.fragment:
-            el = doc.xpath("//*[@xml:id=$id]", namespaces=NS, id=u.fragment)
-            if not el:
-                raise FileNotFoundError(u.document)
-            return etree.tostring(el[0], encoding="utf-8", xml_declaration=True)
-        return etree.tostring(doc, encoding="utf-8", xml_declaration=True)
-    corpus = etree.Element(f"{{{TEI}}}teiCorpus", nsmap={None: TEI})
+        with CONVERTING:
+            doc = _doc(u.path, res)
+            if u.fragment:
+                el = doc.xpath("//*[@xml:id=$id]", namespaces=NS, id=u.fragment)
+                if not el:
+                    raise FileNotFoundError(u.document)
+                doc = el[0]
+            out = etree.tostring(doc, encoding="utf-8", xml_declaration=True)
+        yield out
+        return
+
+    def corpus(root=None) -> bytes:
+        el = etree.Element(f"{{{TEI}}}teiCorpus", nsmap={None: TEI})
+        if root is None:
+            el.text = ""  # written as <teiCorpus ...></teiCorpus>
+        else:
+            el.append(root)
+        return etree.tostring(el, encoding="utf-8")
+
+    # Each document is written inside a <teiCorpus> of its own, then cut out of it: the same bytes as one big tree
+    # (the namespace isn't declared again on each <TEI>), with one document in memory.
+    end = b"</teiCorpus>"
+    start = corpus().removesuffix(end)
+    empty = True
     for u in res.units:
         if u.path is not None and u.path.is_file():
-            corpus.append(_doc(u.path).getroot().__copy__())
-    return etree.tostring(corpus, encoding="utf-8", xml_declaration=True)
+            with CONVERTING:
+                piece = corpus(_doc(u.path, res).getroot().__copy__()).removeprefix(start).removesuffix(end)
+            yield (b"<?xml version='1.0' encoding='utf-8'?>\n" + start if empty else b"") + piece
+            empty = False
+    if empty:
+        yield b"<?xml version='1.0' encoding='utf-8'?>\n" + start.removesuffix(b">") + b"/>"
+    else:
+        yield end
 
 
 # --- segments: words of one paragraph ----------------------------------------------------------------------

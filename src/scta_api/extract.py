@@ -5,6 +5,7 @@ so the output can be checked against exist.scta.info. They are the *legacy* rule
 may grow other profiles (see docs/api-design.md).
 """
 
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -87,6 +88,12 @@ def clean(text: str, opts: Options) -> str:
 class Paragraph:
     id: str | None  # xml:id, or None when the <p> has none
     text: str
+
+
+# At most this many documents are parsed and converted at once, over all requests. A parsed document and its converted
+# form take many times the file's size, and the thread pool would otherwise allow 40 at a time. Held for one document
+# only, never while a client reads. The conversions are Python, one at a time in any case, so this costs no speed.
+CONVERTING = threading.BoundedSemaphore(4)
 
 
 def parse(path: Path):

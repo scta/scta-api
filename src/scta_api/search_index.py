@@ -208,7 +208,6 @@ class Builder:
         t1 = time.time()
         res = resolve(work)
         units = text.units(res, text.TextOptions(punctuation=False)).units
-        text._parsed.cache_clear()  # parsed TEI files: the build reads each once; keeping 512 cost ~0.5 GB
         t2 = time.time()
 
         wkey = self.key("work", work, info.get("title"), 1)

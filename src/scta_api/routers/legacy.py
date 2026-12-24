@@ -1,10 +1,10 @@
 """The old eXist text routes at their old paths, for a Traefik rule on exist.scta.info."""
 
 from fastapi import APIRouter, Query
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import PlainTextResponse
 
 from .. import legacy
-from ..web import require_texts
+from ..web import in_pieces, require_texts
 
 EXIST = "/exist/apps/scta-app"
 router = APIRouter(prefix=EXIST, tags=["legacy"])
@@ -29,4 +29,4 @@ def legacy_tei_to_json(transcriptionid: str = Query("lectio1/critical/transcript
     """tei-to-json.xq, byte-identical to eXist (quote, pct and format are accepted and ignored, as there).
     New clients: /api/corpus/v1/views/tree/{id}."""
     require_texts()
-    return Response(legacy.tei_to_json(transcriptionid), media_type="application/json;charset=utf-8")
+    return in_pieces(legacy.tei_to_json(transcriptionid), "application/json;charset=utf-8")

@@ -18,9 +18,12 @@ Two eXist bugs, reproduced only by the legacy route (`exist_quirks=True`), not b
 `dumps` writes JSON exactly as eXist does (Jackson's pretty printer), so the legacy route is byte-identical.
 """
 
+import json
+from collections.abc import Iterator
+
 from lxml import etree
 
-from .extract import NS, parse
+from .extract import CONVERTING, NS, parse
 
 BREAKS = {"lb", "cb", "pb"}
 XML_NS = "http://www.w3.org/XML/1998/namespace"
@@ -85,22 +88,37 @@ def element(el, exist_quirks: bool = False) -> dict:
 VERSION = "1"
 
 
-def view(res) -> list[dict]:
-    """The `tree` view of a resolved resource (resolve.resolve): one top node per document part, in reading
-    order: an item's body <div>, or the division/paragraph element. Parts whose file or element is missing are
-    skipped."""
-    out, docs = [], {}
+def top_element(path, element_id: str | None):
+    """The element a tree starts from: a document's (first) body <div>, or the element with the id. None if there is
+    no such file or element."""
+    if path is None or not path.is_file():
+        return None
+    doc = parse(path)
+    if element_id is None:
+        found = doc.xpath("/tei:TEI/tei:text/tei:body/tei:div", namespaces=NS)
+    else:
+        found = doc.xpath("/tei:TEI/tei:text/tei:body//*[@xml:id=$id]", namespaces=NS, id=element_id)
+    return found[0] if found else None
+
+
+def view(res) -> Iterator[str]:
+    """The `tree` view of a resolved resource (resolve.resolve) as pieces of one JSON array: a top node per document
+    part, in reading order: an item's body <div>, or the division/paragraph element. Parts whose file or element is
+    missing are skipped; nothing at all is yielded if every part is.
+
+    One document is in memory at a time: a whole work is thousands of them (docs/api-design.md, "Whole works")."""
+    first = True
     for u in res.units:
-        if u.path is None or not u.path.is_file():
-            continue
-        doc = docs.get(u.path) or docs.setdefault(u.path, parse(u.path))
-        if u.fragment is None:
-            found = doc.xpath("/tei:TEI/tei:text/tei:body/tei:div", namespaces=NS)
-        else:
-            found = doc.xpath("/tei:TEI/tei:text/tei:body//*[@xml:id=$id]", namespaces=NS, id=u.fragment)
-        if found:
-            out.append(element(found[0]))
-    return out
+        with CONVERTING:
+            el = top_element(u.path, u.fragment)
+            if el is None:
+                continue
+            node = json.dumps(element(el), ensure_ascii=False, separators=(",", ":"))
+            del el  # it keeps its whole document
+        yield ("[" if first else ",") + node
+        first = False
+    if not first:
+        yield "]"
 
 
 # --- JSON as eXist writes it (Jackson's DefaultPrettyPrinter) ----------------------------------------------

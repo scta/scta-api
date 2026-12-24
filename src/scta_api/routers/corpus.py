@@ -9,6 +9,7 @@
 import csv
 import io
 import json
+from itertools import chain
 from typing import Literal
 from urllib.parse import urlencode
 
@@ -21,7 +22,7 @@ from pathlib import Path
 
 from .. import config, locate, nav, search, text, tree
 from ..resolve import NotFound, resolve
-from ..web import OtherIRI, canonical, origin, require_texts, resource_id
+from ..web import OtherIRI, canonical, in_pieces, origin, require_texts, resource_id
 
 PREFIX = "/api/corpus/v1"
 router = APIRouter(prefix=PREFIX, tags=["corpus"])
@@ -145,25 +146,21 @@ def _texts(the_id: str, request: Request, format: str | None, profile: str, quot
 
     if fmt == "xml":
         try:
-            return Response(text.xml(res), media_type=FORMATS["xml"])
+            return in_pieces(text.xml(res), FORMATS["xml"])
         except FileNotFoundError as e:
             raise HTTPException(404, f"element not found in {e}") from None
 
+    missing: list[str] = []
     try:
-        result = text.units(res, text.TextOptions(profile, quotes == "include", punctuation == "keep"))
+        documents = text.iter_units(res, text.TextOptions(profile, quotes == "include", punctuation == "keep"), missing)
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
 
     if fmt == "txt":
-        return PlainTextResponse("".join(u.text + "\n" for u in result.units))
+        return in_pieces(("".join(u.text + "\n" for u in units) for units in documents), "text/plain; charset=utf-8")
     if fmt == "csv":
-        buf = io.StringIO()
-        w = csv.writer(buf, lineterminator="\n")
-        w.writerow(["id", "toplevel", "item", "transcription", "text"])
-        for u in result.units:
-            w.writerow([u.id, res.toplevel, u.item, u.transcription, u.text])
-        return Response(buf.getvalue(), media_type="text/csv; charset=utf-8")
-    return JSONResponse({
+        return in_pieces(_csv_pieces(res, documents), "text/csv; charset=utf-8")
+    return in_pieces(_json_pieces({
         "id": res.id,
         "type": res.kind,
         "structureType": res.structure_type,
@@ -171,10 +168,35 @@ def _texts(the_id: str, request: Request, format: str | None, profile: str, quot
         "transcription": res.transcription,
         "profile": profile,
         "options": {"quotes": quotes, "punctuation": punctuation},
-        "units": [{"id": u.id, "item": u.item, "transcription": u.transcription, "text": u.text,
-                   **({"temporaryId": True} if u.tmp_id else {})} for u in result.units],
-        **({"missing": result.missing} if result.missing else {}),
-    })
+    }, documents, missing), FORMATS["json"])
+
+
+def _csv_pieces(res, documents):
+    def rows(values) -> str:
+        buf = io.StringIO()
+        csv.writer(buf, lineterminator="\n").writerows(values)
+        return buf.getvalue()
+
+    yield rows([["id", "toplevel", "item", "transcription", "text"]])
+    for units in documents:
+        yield rows([u.id, res.toplevel, u.item, u.transcription, u.text] for u in units)
+
+
+def _json(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))  # as JSONResponse writes it
+
+
+def _json_pieces(head: dict, documents, missing: list[str]):
+    """`head` with "units" (a document's at a time) and, once all are read, "missing"."""
+    yield _json(head)[:-1] + ',"units":['
+    first = True
+    for units in documents:
+        if units:
+            yield ("" if first else ",") + _json([
+                {"id": u.id, "item": u.item, "transcription": u.transcription, "text": u.text,
+                 **({"temporaryId": True} if u.tmp_id else {})} for u in units])[1:-1]
+            first = False
+    yield "]" + (f',"missing":{_json(missing)}' if missing else "") + "}"
 
 
 def _segment(seg: "text.Segment", the_id: str, fmt: str, profile: str, quotes: str, punctuation: str):
@@ -314,10 +336,11 @@ def _view_tree(the_id: str) -> Response:
         res = resolve(the_id)
     except NotFound as e:
         raise HTTPException(404, f"no SCTA expression, manifestation or transcription {e}") from None
-    nodes = tree.view(res)
-    if not nodes:
+    pieces = tree.view(res)
+    first = next(pieces, None)
+    if first is None:
         raise HTTPException(404, f"{the_id} resolves to no TEI (transcription: {res.transcription or 'none'})")
-    return Response(json.dumps(nodes, ensure_ascii=False, separators=(",", ":")), media_type="application/json")
+    return in_pieces(chain([first], pieces), "application/json")
 
 
 def _entry(n: nav.Node, b: str) -> dict:

@@ -89,6 +89,9 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
   version; under the prefix, they move with the API if it's split into its own job). `/api/docs` is an HTML index
   of all of them, scta-vector-service's `/api/similarity/v1/docs` included. No app-wide schema. A new API
   gets an entry in `apidocs.APIS`.
+- **Whole works are answered one document at a time** (`web.in_pieces`; `tree.view`, `text.iter_units`, `text.xml` and
+  `legacy.tree_nodes` are generators): never collect a work's parsed documents or its whole answer, which can kill the
+  instance. Measurements: `docs/api-design.md`, "Whole works".
 - **Triplestore down → 503** (`sparql.Unavailable`, handled in `app.py`): unreachable, timed out, 5xx, or 404
   (what Fuseki answers while the nightly build swaps its dataset). 503 with `Retry-After: 120`; never cached.
   A 400 (malformed query) is a bug here and stays a 500.
