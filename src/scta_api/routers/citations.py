@@ -186,8 +186,8 @@ def citations_to(
             responses={200: {"content": {"application/x-ndjson": {}}, "description": "One JSON record per line."}})
 def export():
     """Every citation at once, with the works, divisions and paragraphs at both ends, as JSON Lines: one record per
-    line, its kind in `record`. The first line is the header (`index`): when the index was built, and how many `work`,
-    `resource` and `citation` records follow, to check that the download is complete. A resource's `parent` leads to
+    line, its kind in `record`. The first line is the header (`index`): when the index was built, and how many `group`,
+    `expression_type`, `work`, `resource` and `citation` records follow, to check that the download is complete. A resource's `parent` leads to
     the divisions above it."""
     records = _run(idx.export)
     lines = (json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in records)

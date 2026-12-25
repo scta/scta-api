@@ -19,7 +19,9 @@ reference `sctap:citation`, its paragraph `sctap:isPartOfStructureBlock`, its an
 
 - **The tree:** `resource` holds both ends of every citation and everything they are part of, up to the work, each with
   its parent (`dct:isPartOf`), so the divisions above a paragraph are read by following `parent`.
-- **Build:** about seven minutes of SPARQL (five streamed queries), seconds of SQLite. A new file is written next to
+- **To compare works by:** each work's groups and its author's dates, and the expression types of the divisions
+  (`liber1-distinctio17`: the same part of the Sentences in every commentary; search_index.specific_types).
+- **Build:** about seven minutes of SPARQL (eight streamed queries), seconds of SQLite. A new file is written next to
   the old one and renamed over it, so requests always read a whole index. When: citations_build.py.
 - `FORMAT`: raise it when a change makes an existing index wrong for this code (an inherited one is then rebuilt).
 
@@ -38,12 +40,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import config
-from .search_index import rows
+from .search_index import Q_TYPES, rows, specific_types
 from .sparql import SCTA, SCTAP, short_id
 
 log = logging.getLogger("scta_api.citations_index")
 
-FORMAT = 2  # 2: resource has the divisions too, with label, level, type and parent
+FORMAT = 3  # 2: resource has the divisions too, with label, level, type and parent. 3: dates, work groups, expression types
 
 DC_TITLE = "http://purl.org/dc/elements/1.1/title"
 AUT = "http://www.loc.gov/loc.terms/relators/AUT"
@@ -84,7 +86,12 @@ CREATE TABLE resource (
     type TEXT,                 -- structureCollection | structureItem | structureDivision | structureBlock
     parent TEXT                -- what it is directly part of; NULL for a work
 );
-CREATE TABLE work (id TEXT PRIMARY KEY, title TEXT, author TEXT, author_title TEXT);
+CREATE TABLE work (id TEXT PRIMARY KEY, title TEXT, author TEXT, author_title TEXT, born INTEGER, died INTEGER);
+CREATE TABLE work_group (id TEXT PRIMARY KEY, title TEXT);
+CREATE TABLE work_in_group (work TEXT NOT NULL, grp TEXT NOT NULL, PRIMARY KEY (work, grp)) WITHOUT ROWID;
+-- the specific expression types (liber1-distinctio17, not distinctio), and the resources that have them
+CREATE TABLE expression_type (id TEXT PRIMARY KEY, title TEXT, parent TEXT);
+CREATE TABLE resource_type (resource TEXT NOT NULL, type TEXT NOT NULL, PRIMARY KEY (resource, type)) WITHOUT ROWID;
 """
 
 # The elements that cite, and what they cite (with the range, if any): one row per (element, source).
@@ -110,8 +117,12 @@ Q_RESOURCES = f"""SELECT ?r ?lt ?t ?work ?ord ?level ?st ?up WHERE {{
   OPTIONAL {{ ?r <{SCTAP}isPartOfTopLevelExpression> ?work }} OPTIONAL {{ ?r <{SCTAP}totalOrderNumber> ?ord }}
   OPTIONAL {{ ?r <{SCTAP}level> ?level }} OPTIONAL {{ ?r <{SCTAP}structureType> ?st }}
   OPTIONAL {{ ?r <{IS_PART_OF}> ?up }} }}"""
-Q_WORKS = f"""SELECT ?w ?t ?au ?aut WHERE {{ ?w <{SCTAP}level> "1" ; a <{SCTA}expression> .
-  OPTIONAL {{ ?w <{DC_TITLE}> ?t }} OPTIONAL {{ ?w <{AUT}> ?au . OPTIONAL {{ ?au <{DC_TITLE}> ?aut }} }} }}"""
+Q_WORKS = f"""SELECT ?w ?t ?au ?aut ?born ?died WHERE {{ ?w <{SCTAP}level> "1" ; a <{SCTA}expression> .
+  OPTIONAL {{ ?w <{DC_TITLE}> ?t }} OPTIONAL {{ ?w <{AUT}> ?au . OPTIONAL {{ ?au <{DC_TITLE}> ?aut }}
+    OPTIONAL {{ ?au <{SCTAP}dateOfBirth> ?born }} OPTIONAL {{ ?au <{SCTAP}dateOfDeath> ?died }} }} }}"""
+Q_GROUPS = f"""SELECT ?g ?t ?w WHERE {{ ?g a <{SCTA}workGroup> ; <{SCTAP}hasExpression> ?w .
+  OPTIONAL {{ ?g <{DC_TITLE}> ?t }} }}"""
+Q_RESOURCE_TYPES = f"""SELECT ?r ?t WHERE {{ ?t a <{SCTA}expressionType> . ?r <{SCTAP}expressionType> ?t ; a <{SCTA}expression> }}"""
 
 
 def _squash(s: str | None) -> str | None:
@@ -193,9 +204,23 @@ def build(out: Path) -> dict:
 
         log.info("citations: the paragraphs and sources, and what they are part of")
         db.executemany("INSERT INTO resource VALUES (?, ?, ?, ?, ?, ?, ?, ?)", _resources(rows(Q_RESOURCES)))
-        db.executemany("INSERT OR IGNORE INTO work VALUES (?, ?, ?, ?)",
-                       ((_sid(r["w"]), _squash(r.get("t")), _sid(r.get("au")), _squash(r.get("aut")))
+        db.executemany("INSERT OR IGNORE INTO work VALUES (?, ?, ?, ?, ?, ?)",
+                       ((_sid(r["w"]), _squash(r.get("t")), _sid(r.get("au")), _squash(r.get("aut")),
+                         _int(r.get("born")), _int(r.get("died")))
                         for r in rows(Q_WORKS)))
+
+        log.info("citations: the work groups and the expression types")
+        groups = list(rows(Q_GROUPS))
+        db.executemany("INSERT OR IGNORE INTO work_group VALUES (?, ?)",
+                       ((_sid(r["g"]), _squash(r.get("t"))) for r in groups))
+        db.executemany("INSERT OR IGNORE INTO work_in_group VALUES (?, ?)", ((_sid(r["w"]), _sid(r["g"])) for r in groups))
+        types = specific_types(list(rows(Q_TYPES)))
+        db.executemany("INSERT INTO expression_type VALUES (?, ?, ?)",
+                       ((t, _squash(v["title"]), min(v["parents"], default=None)) for t, v in types.items()))
+        known = {r[0] for r in db.execute("SELECT id FROM resource")}
+        db.executemany("INSERT OR IGNORE INTO resource_type VALUES (?, ?)",
+                       ((r, t) for r, t in ((_sid(x["r"]), _sid(x["t"])) for x in rows(Q_RESOURCE_TYPES))
+                        if t in types and r in known))
         db.execute("UPDATE citation SET source_work = (SELECT work FROM resource WHERE id = citation.source)")
 
         n = db.execute("SELECT count(*), count(start), count(DISTINCT element), count(DISTINCT source) "
@@ -336,12 +361,22 @@ class Query:
         return [{"id": r["id"], "title": r["title"], "count": r["n"]} for r in found], total
 
 
-# The whole index as flat records, for export(): (record, SQL). Only the works that have a citation at either end.
+# The whole index as flat records, for export(): (record, SQL). Only the works that have a citation at either end, and
+# the groups and expression types that something exported is in. _LISTS are JSON in the SQL, lists in the record.
+_LISTS = {"groups", "expression_types"}
 _EXPORT = [
-    ("work", """SELECT id, title, author, author_title FROM work
+    ("group", """SELECT id, title FROM work_group WHERE id IN (SELECT grp FROM work_in_group WHERE work IN
+                 (SELECT work FROM citation UNION SELECT source_work FROM citation)) ORDER BY id"""),
+    ("expression_type", """SELECT id, title, parent FROM expression_type
+                           WHERE id IN (SELECT type FROM resource_type) ORDER BY id"""),
+    ("work", """SELECT id, title, author, author_title, born AS author_born, died AS author_died,
+                (SELECT json_group_array(grp) FROM (SELECT grp FROM work_in_group WHERE work = work.id ORDER BY grp)) AS groups
+                FROM work
                 WHERE id IN (SELECT work FROM citation UNION SELECT source_work FROM citation) ORDER BY id"""),
-    ("resource", """SELECT id, title, label, type, level, ord AS "order", parent, work FROM resource
-                    ORDER BY work, level, ord, id"""),
+    ("resource", """SELECT id, title, label, type, level, ord AS "order", parent, work,
+                    (SELECT json_group_array(type) FROM (SELECT type FROM resource_type WHERE resource = resource.id
+                     ORDER BY type)) AS expression_types
+                    FROM resource ORDER BY work, level, ord, id"""),
     ("citation", """SELECT c.element, c.kind, c.text, c.note AS citation,
                     NULLIF(c.paragraph, '') AS citing, NULLIF(c.source, '') AS cited, c.start, c."end" FROM citation c LEFT JOIN resource rp ON rp.id = c.paragraph
                     ORDER BY c.work, rp.ord, c.paragraph, c.element, c.source, c.start"""),
@@ -350,7 +385,7 @@ _EXPORT = [
 
 def export() -> Iterator[dict]:
     """Everything in the index, one record at a time: first a header ({"record": "index", "built", and how many of each
-    record follow}), then the works, the resources and the citations. All from one index, also when a new one replaces
+    record follow}), then the work groups, expression types, works, resources and citations. All from one index, also when a new one replaces
     it meanwhile. Raises Unavailable at once, not at the first record."""
     db = _connect(check_same_thread=False)  # a streamed response reads each part in whichever thread is free
 
@@ -361,7 +396,7 @@ def export() -> Iterator[dict]:
                    **{f"{name}s": db.execute(f"SELECT count(*) FROM ({sql})").fetchone()[0] for name, sql in _EXPORT}}
             for name, sql in _EXPORT:
                 for r in db.execute(sql):
-                    yield {"record": name, **dict(r)}
+                    yield {"record": name, **{k: json.loads(v) if k in _LISTS else v for k, v in dict(r).items()}}
         finally:
             db.close()
 

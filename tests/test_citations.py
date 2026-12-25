@@ -59,11 +59,22 @@ WORKS = [{"w": f"{R}{w}", "t": t, "au": f"{R}{a}", "aut": at} for w, t, a, at in
     ("wa", "Commentarius", "a1", "Author A"), ("wb", "Lectura", "a2", "Author B"),
     ("lombard", "Sententiae", "pl", "Peter Lombard")]] + [{"w": f"{R}bible", "t": "Biblia"}, {"w": f"{R}uncited", "t": "Neither cites nor is cited"}]
 
+WORKS[0] |= {"born": "1225", "died": "1274"}
+WORKS[1] |= {"born": "c. 1300"}   # not a year: no date
+GROUPS = [{"g": f"{R}{g}", "t": t, "w": f"{R}{w}"} for g, t, w in [
+    ("sententiae", "Sentences Commentaries", "wa"), ("scta", "SCTA", "wa"), ("scta", "SCTA", "lombard"), ("other", "Other", "uncited")]]
+# distinctio is the category of the other two; an "x" type is on a resource nothing cites
+TYPES = [{"t": f"{R}liber1", "title": "Book 1"}, {"t": f"{R}distinctio", "title": "Distinctio"}, {"t": f"{R}unused", "title": "Unused"},
+         {"t": f"{R}liber1-distinctio1", "title": "Book 1 Distinctio 1", "parent": f"{R}liber1", "cat": f"{R}distinctio"}]
+RESOURCE_TYPES = [{"r": f"{R}{r}", "t": f"{R}{t}"} for r, t in [
+    ("lb1", "liber1"), ("wa-i1", "liber1-distinctio1"), ("wa-i1", "liber1"), ("wa-i1", "distinctio"), ("elsewhere", "unused")]]
+
 
 @pytest.fixture
 def index(tmp_path, monkeypatch):
     answers = {idx.Q_CITATIONS: CITATIONS, idx.Q_ELEMENT_MEMBERS: ELEMENT_MEMBERS,
-               idx.Q_SOURCE_MEMBERS: SOURCE_MEMBERS, idx.Q_RESOURCES: RESOURCES, idx.Q_WORKS: WORKS}
+               idx.Q_SOURCE_MEMBERS: SOURCE_MEMBERS, idx.Q_RESOURCES: RESOURCES, idx.Q_WORKS: WORKS,
+               idx.Q_GROUPS: GROUPS, idx.Q_TYPES: TYPES, idx.Q_RESOURCE_TYPES: RESOURCE_TYPES}
     monkeypatch.setattr(idx, "rows", lambda q: iter(answers[q]))
     path = tmp_path / "citations.sqlite"
     summary = idx.build(path)
@@ -180,7 +191,7 @@ def _export(client):
 def test_export_has_everything_and_says_how_much(client):
     head, *records = _export(client)
     assert head["record"] == "index" and head["built"]
-    for kind in ("work", "resource", "citation"):
+    for kind in ("group", "expression_type", "work", "resource", "citation"):
         assert head[f"{kind}s"] == sum(r["record"] == kind for r in records)
     assert head["citations"] == 6
     assert {r["id"] for r in records if r["record"] == "work"} == {"wa", "wb", "lombard", "bible"}  # not "uncited"
@@ -200,7 +211,8 @@ def test_export_gives_null_for_a_paragraph_without_an_id(index, client):
 def test_export_leads_from_a_paragraph_up_to_its_work(client):
     res = {r["id"]: r for r in _export(client) if r["record"] == "resource"}
     assert res["lb1"] == {"record": "resource", "id": "lb1", "title": "Sententiae, Liber 1", "label": "Liber 1",
-                          "type": "structureCollection", "level": 2, "order": 1, "parent": "lombard", "work": "lombard"}
+                          "type": "structureCollection", "level": 2, "order": 1, "parent": "lombard", "work": "lombard",
+                          "expression_types": ["liber1"]}
     assert res["l2"]["parent"] == "lb1"
     assert res["l1"]["title"] == "Sententiae, Liber 1, l1" and res["l1"]["parent"] == "lb1"
     assert "" not in res and res["wa-p3"]["parent"] == "wa"
@@ -209,6 +221,21 @@ def test_export_leads_from_a_paragraph_up_to_its_work(client):
         path.append(cur)
         cur = res[cur]["parent"]
     assert path == ["wa-p2", "wa-i1", "wa"]   # stops at the work, not at its work group
+
+
+def test_export_says_what_works_can_be_compared_by(client):
+    records = _export(client)
+    works = {r["id"]: r for r in records if r["record"] == "work"}
+    assert works["wa"] == {"record": "work", "id": "wa", "title": "Commentarius", "author": "a1", "author_title": "Author A",
+                           "author_born": 1225, "author_died": 1274, "groups": ["scta", "sententiae"]}
+    assert works["wb"]["author_born"] is None and works["wb"]["groups"] == []
+    assert [r["id"] for r in records if r["record"] == "group"] == ["scta", "sententiae"]   # not "other": nothing in it cites
+    assert [r for r in records if r["record"] == "expression_type"] == [
+        {"record": "expression_type", "id": "liber1", "title": "Book 1", "parent": None},
+        {"record": "expression_type", "id": "liber1-distinctio1", "title": "Book 1 Distinctio 1", "parent": "liber1"}]
+    res = {r["id"]: r for r in records if r["record"] == "resource"}
+    assert res["wa-i1"]["expression_types"] == ["liber1", "liber1-distinctio1"]   # not the category
+    assert res["l1"]["expression_types"] == []
 
 
 def test_export_without_an_index_is_503(tmp_path, monkeypatch):

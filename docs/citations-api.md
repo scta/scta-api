@@ -82,10 +82,13 @@ index in one download, as [JSON Lines](https://jsonlines.org): one record per li
 compressed (`curl --compressed`).
 
 ```json
-{"record": "index", "built": "2026-12-24T10:34:00+00:00", "works": 231, "resources": 150168, "citations": 119610}
-{"record": "work", "id": "graciliscommentary", "title": "...", "author": "...", "author_title": "..."}
+{"record": "index", "built": "2026-12-24T10:34:00+00:00", "groups": 17, "expression_types": 230, "works": 231, "resources": 150168, "citations": 119610}
+{"record": "group", "id": "sententiae", "title": "Sentences Commentaries"}
+{"record": "expression_type", "id": "liber1-distinctio1", "title": "Book 1 Distinctio 1", "parent": "liber1"}
+{"record": "work", "id": "graciliscommentary", "title": "...", "author": "...", "author_title": "...",
+ "author_born": 1330, "author_died": null, "groups": ["scta", "sententiae"]}
 {"record": "resource", "id": "pl-l1d1c1", "title": "Sententiae, Liber 1, Distinctio 1, Capitulum 1", "label": "Capitulum 1",
- "type": "structureItem", "level": 4, "order": 2, "parent": "pl-l1d1", "work": "lombardsententia"}
+ "type": "structureItem", "level": 4, "order": 2, "parent": "pl-l1d1", "work": "lombardsententia", "expression_types": []}
 {"record": "citation", "element": "pg-b1q2-Qd1e3742", "kind": "quote", "text": "Veteris ac novae legis", "citation": "...",
  "citing": "pgb1q2-d1e3417", "cited": "pll1d1c1-vanspv", "start": 1, "end": 4}
 ```
@@ -94,6 +97,11 @@ compressed (`curl --compressed`).
 
 - **`index`**, the first line, says when the index was built and how many of each record follow. A download with fewer
   was cut off.
+- **`group`**: a work group (Sentences commentaries, canon law ...); a `work` lists its `groups`. `author_born` and
+  `author_died` are years, `null` when the graph has none.
+- **`expression_type`**: a part that many works have, such as distinction 1 of book 1 of the *Sentences*
+  (`liber1-distinctio1`), so that the same part of every commentary can be compared. Only these specific types are here, not
+  the general ones (`quaestio`, `distinctio`). A resource lists its own `expression_types`; what is inside it doesn't repeat them.
 - **`resource`**: every citing paragraph, everything cited, and every division above them. Follow `parent` up to the
   work (`null` there) for where a paragraph is; `order` sorts the parts of a resource. A few resources have no title or
   parent, because the graph has none; `work` often still says which work they are in.

@@ -113,14 +113,19 @@ def rows(query: str):
         raise sparql.Unavailable(f"{type(e).__name__}: {e}") from None
 
 
-def specific_types() -> dict[str, dict]:
+Q_TYPES = f"""SELECT ?t ?title ?parent ?cat WHERE {{ ?t a <{R}expressionType> .
+      OPTIONAL {{ ?t <{DC}title> ?title }} OPTIONAL {{ ?t <{DCT}isPartOf> ?parent }}
+      OPTIONAL {{ ?t <{P}expressionType> ?cat }} }}"""
+
+
+def specific_types(found: list[dict] | None = None) -> dict[str, dict]:
     """Expression types worth filtering by: {id: {"title", "parents"}}. A type counts if the graph declares it
     (`a scta:expressionType`) and no other type uses it as its own type: that leaves out the categories
     (distinctio, liber, prologus); the generic types on structures (quaestio, lectio, division, paragraph)
-    aren't declared at all. `parents`: the types above it (`dct:isPartOf`), e.g. liber1-distinctio17 -> liber1."""
-    found = sparql.select(f"""SELECT ?t ?title ?parent ?cat WHERE {{ ?t a <{R}expressionType> .
-      OPTIONAL {{ ?t <{DC}title> ?title }} OPTIONAL {{ ?t <{DCT}isPartOf> ?parent }}
-      OPTIONAL {{ ?t <{P}expressionType> ?cat }} }}""")
+    aren't declared at all. `parents`: the types above it (`dct:isPartOf`), e.g. liber1-distinctio17 -> liber1.
+    `found`: the answer to Q_TYPES, if the caller has it."""
+    if found is None:
+        found = sparql.select(Q_TYPES)
     categories = {_sid(r["cat"]) for r in found if "cat" in r}
     types: dict[str, dict] = {}
     for r in found:
