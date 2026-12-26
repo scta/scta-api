@@ -31,13 +31,14 @@ class FakeGitHub:
         self.repos = {}  # name -> (pushed_at, {path: text})
         self.downloads = []
         self.broken = set()
+        self.archived = set()
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         if request.url.host == "api.github.com":
             page = int(request.url.params["page"])
             names = sorted(self.repos)[(page - 1) * 100:page * 100]
-            return httpx.Response(200, json=[{"name": n, "pushed_at": self.repos[n][0]}
-                                             for n in names])
+            return httpx.Response(200, json=[{"name": n, "pushed_at": self.repos[n][0],
+                                              "archived": n in self.archived} for n in names])
         repo = request.url.path.split("/")[2]
         self.downloads.append(repo)
         if repo in self.broken:
@@ -79,6 +80,17 @@ def test_nightly_sync_downloads_only_what_changed_and_removes_deleted(gh, tmp_pa
     assert not (tmp_path / "gone").exists()
     assert sorted(p.name for p in (tmp_path / ".store").iterdir()) == sorted(
         p.resolve().name for p in (tmp_path / "plaoul", tmp_path / "rome"))  # nothing left behind
+
+
+def test_archived_repos_are_not_downloaded_and_are_removed_once_archived(gh, tmp_path):
+    gh.repos = {"plaoul": ("t1", {"l.xml": "x"}), "retired": ("t1", {"r.xml": "r"}), "old": ("t1", {"o.xml": "o"})}
+    gh.archived = {"old"}
+    assert texts_sync.sync(tmp_path, client=gh.client())["repos"] == 2
+    assert not (tmp_path / "old").exists()
+    gh.archived.add("retired")
+    result = texts_sync.sync(tmp_path, client=gh.client())
+    assert (result["repos"], result["removed"]) == (1, 1)
+    assert not (tmp_path / "retired").exists()
 
 
 def test_a_failed_repo_keeps_its_old_copy_and_is_retried(gh, tmp_path):

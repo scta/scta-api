@@ -3,12 +3,12 @@
 Turned on with `SCTA_TEXTS_SYNC=github` (deployment). Off by default, so local development reads the clones in
 `SCTA_TEXTS_DIR` and this module never touches them.
 
-- **At startup** every repo of the `scta-texts` org is downloaded (about 45 s on a fast
+- **At startup** every repo of the `scta-texts` org that isn't archived is downloaded (about 45 s on a fast
   connection, 2026-11-28); text routes answer 503
   until the first sync has finished (`ready()`), the SPARQL-only routes work at once.
 - **Nightly** (`SCTA_TEXTS_SYNC_AT`, default 04:00 in `SCTA_CACHE_TZ`: after the 02:30 scta-rdf build, before the
-  05:00 cache reset) only the repos pushed since the last sync are downloaded again, and repos deleted on
-  GitHub are removed.
+  05:00 cache reset) only the repos pushed since the last sync are downloaded again, and repos deleted or
+  archived on GitHub are removed.
 
 How:
 - Which repos, and which changed: the org's repo list from the GitHub API (three requests for ~290 repos; each
@@ -91,8 +91,9 @@ def ready() -> bool:
 # --- one sync ------------------------------------------------------------------------------------------
 
 def list_repos(client: httpx.Client, org: str) -> dict[str, str]:
-    """{repo name: pushed_at} for every repo of the org (the API pages 100 at a time). (The list's `size` is not
-    used: GitHub reports 0 for some repos that have files.)"""
+    """{repo name: pushed_at} for every repo of the org that isn't archived (the API pages 100 at a time). Archiving a
+    text's repo on GitHub is how it is retired: the next sync drops it. (The list's `size` is not used: GitHub reports 0
+    for some repos that have files.)"""
     repos, page = {}, 1
     headers = {"Accept": "application/vnd.github+json"}
     if config.GITHUB_TOKEN:
@@ -102,7 +103,7 @@ def list_repos(client: httpx.Client, org: str) -> dict[str, str]:
                        headers=headers)
         r.raise_for_status()
         batch = r.json()
-        repos.update({x["name"]: x["pushed_at"] for x in batch})
+        repos.update({x["name"]: x["pushed_at"] for x in batch if not x.get("archived")})
         if len(batch) < 100:
             return repos
         page += 1
