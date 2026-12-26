@@ -16,6 +16,15 @@ def legacy_csv(transcription_id: str, quote: str = "true", pct: str = "false", f
     return legacy.csv(transcription_id, quote, pct, format)
 
 
+@router.get("/document/{transcription_id:path}")
+def legacy_document(transcription_id: str):
+    """The address in every transcription's `hasXML`. New clients: /api/corpus/v1/texts/{id}?format=xml."""
+    require_texts()
+    r = in_pieces(legacy.document(transcription_id), "application/xml")
+    r.headers["Access-Control-Allow-Origin"] = "*"  # as eXist
+    return r
+
+
 @router.get("/doc/csv-canonical.xq", response_class=PlainTextResponse)
 def legacy_csv_canonical(eid: str = Query("plaoulreportatio"), quote: str = "true", pct: str = "false",
                          format: str = "json"):

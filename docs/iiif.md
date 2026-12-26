@@ -86,9 +86,8 @@ lists and search moved to the line index) the eXist URLs in `otherContent` and t
 - `/iiif/{e}/{m}/supplement/layer/translation`, `/layer/comments`, `/layer/translation`: scta-site answered
   these with `null` (an unhandled type).
 
-`/api/iiif/v2/` can go to this app whole. But the Traefik rule for the `/iiif` alias must not take all of `/iiif/`: it should match the ported patterns (e.g. a
-`PathRegexp` for `/iiif/[^/]+/collection`, `/iiif/codex/…`, `/iiif/custom/…`, and the two-segment
-`/iiif/{e}/{m}/…` routes), leaving one-segment `/iiif/{msname}/manifest` to scta-site.
+`/api/iiif/v2/` can go to this app whole. But the Traefik rule for the `/iiif` alias must not take all of `/iiif/`: it should match the ported patterns (the
+`scta-old-https` rule in scta-nomad's `jobs/scta-api.nomad`; a new `/iiif` route here needs its pattern there), leaving one-segment `/iiif/{msname}/manifest` to scta-site.
 
 ## eXist
 

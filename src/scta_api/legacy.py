@@ -2,17 +2,20 @@
 
 Ports of scta-app's doc/csv.xq (`/csv/<transcriptionid>`), doc/csv-canonical.xq
 (`/doc/csv-canonical.xq?eid=`) and tei-to-json.xq (`/tei-to-json.xq?transcriptionid=`), quirks included: the same SPARQL, the same file-path guessing,
-the same output bytes. Their design is not a model for the new API (docs/api-design.md);
+the same output bytes; and of doc/constructor.xq (`/document/<transcriptionid>`), the same XML up to white space. Their design is not a model for the new API (docs/api-design.md);
 this module exists for compatibility and as a test oracle.
 """
 
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from xml.sax.saxutils import escape
+
+from lxml import etree
 
 from . import config, sparql
 from . import tree
-from .extract import CONVERTING, Options, paragraphs
+from .extract import CONVERTING, NS, Options, paragraphs, parse
 from .resolve import repo_dir
 
 R = "http://scta.info/resource/"
@@ -54,6 +57,16 @@ def _tree_query(tid: str) -> str:
                ?m <{P}isManifestationOf> ?e . ?e <{P}totalOrderNumber> ?order . }}
   }}
   ORDER BY ?order"""
+
+
+def _document_query(tid: str) -> str:
+    """constructor.xq's query: tei-to-json.xq's, plus the elements inside a block (a quotation, a name)."""
+    s = sparql.iri(tid)
+    order = f"?item <{P}isTranscriptionOf> ?m . ?m <{P}isManifestationOf> ?e . ?e <{P}totalOrderNumber> ?order ."
+    element = (f"OPTIONAL {{ {s} <{P}isPartOfStructureBlock> ?block . ?block <{P}isPartOfStructureItem> ?item . "
+               f"{s} <{P}isPartOfTopLevelTranscription> ?topLevelTranscription . {order} }}")
+    head, tail = _tree_query(tid).rsplit("OPTIONAL", 1)
+    return f"{head}{element}\n    OPTIONAL{tail}"
 
 
 def _canonical_query(eid: str) -> str:
@@ -169,3 +182,31 @@ def tei_to_json(transcription_id: str) -> Iterator[str]:
         for node in results:
             yield ", " + node
         yield " ]"
+
+
+def document(transcription_id: str) -> Iterator[bytes]:
+    """GET /document/<transcriptionid> (constructor.xq), in pieces: always a TEI document with an empty header, whose
+    body holds the item's divs (each item's, for a collection), or the division, paragraph or element with the id.
+    Clients rely on that <body> (lbp-print-api, lbp-to-typst); /api/corpus/v1/texts/{id}?format=xml gives a bare <p>
+    for a paragraph. An id with no text (a wrong one, or an expression's) gives an empty body, as in eXist."""
+    try:
+        rows = sparql.select(_document_query(transcription_id))
+    except sparql.NotFound:
+        rows = []
+    title = escape(f"http://scta.info/resoure/{transcription_id}")  # "resoure": eXist's spelling
+    yield (f'<TEI xmlns="{NS["tei"]}"><teiHeader><fileDesc><titleStmt><title>{title}</title></titleStmt>'
+           "<publicationStmt><p/></publicationStmt><sourceDesc><p/></sourceDesc></fileDesc></teiHeader>"
+           "<text><body>").encode()
+    for t in _targets(transcription_id, rows):
+        if not t.path.is_file():
+            continue
+        with CONVERTING:
+            doc = parse(t.path)
+            if t.element_id is None:
+                els = doc.xpath("/tei:TEI/tei:text/tei:body/tei:div", namespaces=NS)
+            else:
+                els = doc.xpath("/tei:TEI/tei:text/tei:body//*[@xml:id=$id]", namespaces=NS, id=t.element_id)
+            piece = b"".join(etree.tostring(el, encoding="utf-8", with_tail=False) for el in els)
+            del doc, els  # one document in memory at a time
+        yield piece
+    yield b"</body></text></TEI>"

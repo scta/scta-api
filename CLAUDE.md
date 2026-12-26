@@ -35,8 +35,8 @@ parts of scta-site. See `../archived/REDESIGN-2026-11.md` for why, and `../CLAUD
     recorded passages are in the text being shown, after corrections or in another witness; it never gives a guess as a
     find. Made for the planned annotation service (`../scta-annotations`), usable for citations and search hits.
     Design and decisions: `docs/api-design.md`, `docs/search.md`.
-  - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes and `tei-to-json.xq`, reproduced byte for byte
-    (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.
+  - `legacy.py` at `/exist/apps/scta-app`: the old eXist CSV routes and `tei-to-json.xq`, reproduced byte for byte,
+    and `/document/{id}`, the address in `hasXML` (`docs/legacy-routes.md`). Keep them working, but **don't let their design shape the new APIs**.
     "CSV" is an output format, not the name of an API.
   - `oai.py` at `/oai`: OAI-PMH 2.0 (Dublin Core records of the `scta` work group's expressions). Identifiers,
     setSpec, format and datestamps are kept exactly as scta-site served them, for WorldCat; the protocol bugs
